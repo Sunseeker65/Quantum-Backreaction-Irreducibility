@@ -71,7 +71,7 @@ theorem triangular_kernel {n : ℕ} (A : ℕ → ℕ → ℝ) (x : ℕ → ℝ)
     ∀ i, i < n → x i = 0 := by
   intro i
   induction i using Nat.strong_induction_on with
-  | h i ih =>
+  | ind i ih =>
     intro hi
     have hs : ∑ j ∈ Finset.range i, A i j * x j = 0 := by
       apply Finset.sum_eq_zero
@@ -91,7 +91,7 @@ theorem factor_rank_bound {U V W : Type*}
     (E : U →ₗ[ℝ] V) (D : V →ₗ[ℝ] W)
     (h : Function.Injective (D.comp E)) :
     Module.finrank ℝ U ≤ Module.finrank ℝ V := by
-  apply LinearMap.finrank_le_finrank_of_injective E
+  apply LinearMap.finrank_le_finrank_of_injective (f := E)
   intro x y hxy
   apply h
   exact congrArg D hxy
@@ -114,7 +114,6 @@ theorem no_finite_factor {X V Y : Type*}
     exact hxy
   have hb := factor_rank_bound (E.comp J) D hi
   simp at hb
-  omega
 
 end QBI
 
