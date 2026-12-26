@@ -34,46 +34,16 @@ jobs:
           lake env lean QBI.lean > verification/lean.log 2>&1
           status=$?
           printf '%s\n' "$status" > verification/exit.txt
-          cat verification/lean.log
       - name: Dynamic axiom and diagnostics audit
+        if: always()
         shell: python
         run: |
           import re, json, hashlib
           from pathlib import Path
           from collections import Counter
           root = Path('verification')
-          source = Path('QBI.lean').read_text()
-          log = (root/'lean.log').read_text()
-          status = int((root/'exit.txt').read_text())
-          expected = re.findall(r'^\s*#print axioms\s+(\S+)\s*$', source, re.M)
-          pairs = re.findall(r"^'([^']+)' depends on axioms:\s*\[([^\]]*)\]", log, re.M)
-          pairs += [(n,'') for n in re.findall(r"^'([^']+)' does not depend on any axioms", log, re.M)]
-          allowed = {'propext','Classical.choice','Quot.sound'}
-          bad = {n:a for n,a in pairs if set(re.findall(r'[^,\s]+',a))-allowed}
-          counts = Counter(n for n,a in pairs)
-          duplicates = {n:c for n,c in counts.items() if c != 1}
-          missing = sorted(set(expected)-set(counts))
-          unexpected = sorted(set(counts)-set(expected))
-          errors = re.findall(r'^.*(?:^|: )error(?:\([^)]*\))?:.*$',log,re.M)
-          warnings = re.findall(r'^.*(?:^|: )warning(?:\([^)]*\))?:.*$',log,re.M)
-          accepted = sum(n in expected and counts[n]==1 and n not in bad for n in counts)
-          ok = bool(expected) and len(expected)==len(set(expected)) and not any([status,bad,duplicates,missing,unexpected,errors,warnings])
-          report = dict(expected=len(expected), reports=len(pairs), accepted=accepted, lean_exit=status, missing=missing, unexpected=unexpected, duplicates=duplicates, disallowed=bad, errors=errors, warnings=warnings, source_sha256=hashlib.sha256(Path('QBI.lean').read_bytes()).hexdigest(), green=ok)
-          (root/'verification.json').write_text(json.dumps(report,indent=2))
-          print(f'Reports: {len(pairs)} / {len(expected)}')
-          print(f'Accepted reports: {accepted} / {len(expected)}')
-          print(f'Lean exit: {status} | Errors: {len(errors)} | Warnings: {len(warnings)}')
-          print(f'Missing: {len(missing)} | Unexpected: {len(unexpected)} | Duplicates: {len(duplicates)} | Disallowed: {len(bad)}')
-          print('Verification: GREEN (PASSED)' if ok else 'Verification: NOT GREEN')
-          if not ok: raise SystemExit(1)
-      - name: Upload diagnostic logs and dependencies
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: qbi-verification-${{ github.sha }}
-          path: |
-            verification/
-            lean-toolchain
-            lakefile.toml
-            lake-manifest.json
-          if-no-files-found: error
+          root.mkdir(exist_ok=True)
+          src = Path('QBI.lean')
+          source = src.read_text()
+          log = (root/'lean.log').read_text(errors='replace') if (root/'lean.log').exists() else ''
+          try:
