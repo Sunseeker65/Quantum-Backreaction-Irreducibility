@@ -402,7 +402,7 @@ theorem causal_observation_injective (n : ℕ) (A : ℕ → ℕ → ℝ)
       apply Finset.sum_congr rfl
       intro j hj
       have hj' := Finset.mem_range.mp hj
-      simp only [z, dif_pos hj', mul_sub]
+      simp only [z, dite_eq_left hj', mul_sub]
     rw [hs]
     exact sub_eq_zero.mpr hh
   have hk := QBI.causal_response_kernel n A z hd hz he
@@ -459,3 +459,166 @@ end QBIRank
 #print axioms QBIRank.observed_no_finite_factor
 #print axioms QBIRank.robust_response_injective
 #print axioms QBIRank.nonlinear_reconstruction
+
+namespace FHTN2PositiveRigidity
+
+theorem affine_nonnegative_zero (a b : ℝ) (h : ∀ t : ℝ, 0 ≤ a+t*b) : b = 0 := by
+  by_contra hb
+  have ht := h ((-a-1)/b)
+  have he : (-a-1)/b*b = -a-1 := div_mul_cancel₀ _ hb
+  rw [he] at ht
+  linarith
+
+theorem quadratic_null_cross (a b c : ℝ) (hc : c = 0)
+    (h : ∀ t : ℝ, 0 ≤ a+t*b+t^2*c) : b = 0 := by
+  apply affine_nonnegative_zero a b
+  intro t
+  simpa [hc] using h t
+
+theorem midpoint_null (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (h : (a+b)/2 = 0) : a = 0 ∧ b = 0 := by
+  constructor <;> linarith
+
+section Algebra
+variable {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
+
+def Positive (φ : A →ₗ[ℂ] ℂ) : Prop := ∀ a : A, 0 ≤ (φ (star a*a)).re
+
+def Hermitian (φ : A →ₗ[ℂ] ℂ) : Prop := ∀ a : A, φ (star a) = star (φ a)
+
+theorem null_mixed_real (φ : A →ₗ[ℂ] ℂ) (hp : Positive φ) (a b : A)
+    (hb : (φ (star b*b)).re = 0) : (φ (star a*b + star b*a)).re = 0 := by
+  apply quadratic_null_cross (φ (star a*a)).re _ (φ (star b*b)).re hb
+  intro t
+  have h := hp (a + (t : ℂ) • b)
+  have he : star (a + (t : ℂ) • b) * (a + (t : ℂ) • b) =
+      star a*a + (t : ℂ) • (star a*b + star b*a) + ((t : ℂ)^2) • (star b*b) := by
+    rw [star_add,star_smul]
+    have ht : star (t : ℂ) = (t : ℂ) := by simp
+    rw [ht,add_mul,mul_add,mul_add]
+    simp only [mul_smul_comm,smul_mul_assoc,smul_smul,smul_add,pow_two]
+    abel
+  rw [he] at h
+  simpa only [map_add,map_smul,smul_eq_mul,Complex.add_re,Complex.mul_re,Complex.ofReal_re,Complex.ofReal_im,pow_two,Complex.mul_im,zero_mul,mul_zero,sub_zero,add_zero] using h
+
+theorem null_mixed (φ : A →ₗ[ℂ] ℂ) (hp : Positive φ) (hh : Hermitian φ) (a b : A)
+    (hb : (φ (star b*b)).re = 0) : φ (star a*b) = 0 := by
+  have hr := null_mixed_real φ hp a b hb
+  have hi := null_mixed_real φ hp (Complex.I • a) b hb
+  have hconj : φ (star b*a) = star (φ (star a*b)) := by
+    simpa only [star_mul,star_star] using hh (star a*b)
+  rw [map_add,hconj] at hr
+  rw [star_smul,smul_mul_assoc,mul_smul_comm,map_add,map_smul,map_smul,hconj] at hi
+  apply Complex.ext
+  · simp [Complex.add_re] at hr
+    simpa using hr
+  · simp [smul_eq_mul,Complex.add_re,Complex.mul_re] at hi
+    simpa using hi
+
+end Algebra
+end FHTN2PositiveRigidity
+
+#print axioms FHTN2PositiveRigidity.affine_nonnegative_zero
+#print axioms FHTN2PositiveRigidity.quadratic_null_cross
+#print axioms FHTN2PositiveRigidity.midpoint_null
+#print axioms FHTN2PositiveRigidity.null_mixed_real
+#print axioms FHTN2PositiveRigidity.null_mixed
+
+
+namespace QBIState
+
+/-- Positive normalized functionals on a specified cone of positive tests. -/
+def Admissible {A : Type*} [AddCommGroup A] [Module ℝ A]
+    (unit : A) (positive : Set A) (p : A →ₗ[ℝ] ℝ) : Prop :=
+  p unit = 1 ∧ ∀ a ∈ positive, 0 ≤ p a
+
+theorem mixture_admissible {A : Type*} [AddCommGroup A] [Module ℝ A]
+    (u : A) (P : Set A) (p q : A →ₗ[ℝ] ℝ) (t : ℝ)
+    (hp : Admissible u P p) (hq : Admissible u P q) (ht : 0 ≤ t) (ht1 : t ≤ 1) :
+    Admissible u P ((1-t) • p + t • q) := by
+  constructor
+  · simp [hp.1, hq.1]
+  · intro a ha
+    change 0 ≤ (1-t)*p a + t*q a
+    exact add_nonneg (mul_nonneg (sub_nonneg.mpr ht1) (hp.2 a ha)) (mul_nonneg ht (hq.2 a ha))
+
+/-- A dominated signed perturbation gives a two-sided admissible interval. -/
+theorem dominated_perturbation {A : Type*} [AddCommGroup A] [Module ℝ A]
+    (u : A) (P : Set A) (p d : A →ₗ[ℝ] ℝ) (t C : ℝ)
+    (hp : Admissible u P p) (hd : d u = 0)
+    (hb : ∀ a ∈ P, |d a| ≤ C * p a) (ht : |t| * C ≤ 1) :
+    Admissible u P (p + t • d) := by
+  constructor
+  · simp [hp.1, hd]
+  · intro a ha
+    change 0 ≤ p a + t*d a
+    have h1 := mul_le_mul_of_nonneg_left (hb a ha) (abs_nonneg t)
+    have h2 := mul_le_mul_of_nonneg_right ht (hp.2 a ha)
+    have h3 : |t*d a| ≤ p a := by
+      rw [abs_mul]
+      calc |t| * |d a| ≤ |t| * (C*p a) := h1
+        _ = (|t|*C)*p a := by ring
+        _ ≤ p a := by simpa using h2
+    linarith [(abs_le.mp h3).1]
+
+/-- A finite positive mixture preserves every linear symmetry constraint. -/
+theorem mixture_symmetry {A : Type*} [AddCommGroup A] [Module ℝ A]
+    (p q : A →ₗ[ℝ] ℝ) (g : A → A) (t : ℝ)
+    (hp : ∀ a, p (g a) = p a) (hq : ∀ a, q (g a) = q a) :
+    ∀ a, ((1-t) • p + t • q) (g a) = ((1-t) • p + t • q) a := by
+  intro a
+  change (1-t)*p (g a) + t*q (g a) = (1-t)*p a + t*q a
+  rw [hp, hq]
+
+/-- An affine response to a state mixture retains its exact signed direction. -/
+theorem mixture_response {X Y : Type*} [AddCommGroup X] [Module ℝ X]
+    [AddCommGroup Y] [Module ℝ Y] (B : X →ₗ[ℝ] Y) (p d : X) (t : ℝ) :
+    B (p + t • d) - B p = t • B d := by
+  simp
+
+/-- A positive scaling of an injective linear response remains injective. -/
+theorem scaled_response_injective {X Y : Type*} [AddCommGroup X] [Module ℝ X]
+    [AddCommGroup Y] [Module ℝ Y] (B : X →ₗ[ℝ] Y) (t : ℝ)
+    (ht : t ≠ 0) (hB : Function.Injective B) :
+    Function.Injective (fun x => t • B x) := by
+  intro x y h
+  apply hB
+  have hh := congrArg (fun z : Y => t⁻¹ • z) h
+  simpa [smul_smul, ht] using hh
+
+/-- A finite-dimensional affine chart cannot identify distinct coefficients. -/
+theorem affine_chart_injective {X Y : Type*} [AddCommGroup Y] [Module ℝ Y]
+    (B : X → Y) (p : Y) (t : ℝ) (ht : t ≠ 0) (hB : Function.Injective B) :
+    Function.Injective (fun x => p + t • B x) := by
+  intro x y h
+  have hh := congrArg (fun z : Y => t⁻¹ • z) (add_left_cancel h)
+  apply hB
+  simpa [smul_smul, ht] using hh
+
+/-- Exact reconstruction on a restricted admissible family. -/
+theorem restricted_geometry_separates {X Y Z : Type*} (S : Set X)
+    (R : X → Y) (B : X → Z) (L : Y → Z)
+    (hB : Set.InjOn B S) (h : ∀ x ∈ S, L (R x) = B x) : Set.InjOn R S := by
+  intro x hx y hy he
+  apply hB hx hy
+  rw [← h x hx, ← h y hy, he]
+
+/-- An observable vanishing on all source variations cannot witness a rank. -/
+theorem invisible_direction {X Y Z : Type*} [AddCommGroup X] [Module ℝ X]
+    [AddCommGroup Y] [Module ℝ Y] [AddCommGroup Z] [Module ℝ Z]
+    (B : X →ₗ[ℝ] Y) (O : Y →ₗ[ℝ] Z) (d : X) (hd : d ≠ 0)
+    (h : O (B d) = 0) : ¬ Function.Injective (O.comp B) := by
+  intro hi
+  apply hd
+  apply hi
+  simpa using h
+
+end QBIState
+
+#print axioms QBIState.mixture_admissible
+#print axioms QBIState.dominated_perturbation
+#print axioms QBIState.mixture_symmetry
+#print axioms QBIState.mixture_response
+#print axioms QBIState.scaled_response_injective
+#print axioms QBIState.affine_chart_injective
+#print axioms QBIState.restricted_geometry_separates
+#print axioms QBIState.invisible_direction
