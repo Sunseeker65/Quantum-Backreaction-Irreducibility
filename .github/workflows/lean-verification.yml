@@ -36,14 +36,16 @@ jobs:
           printf '%s\n' "$status" > verification/exit.txt
       - name: Dynamic axiom and diagnostics audit
         if: always()
-        shell: python
-        run: |
-          import re, json, hashlib
-          from pathlib import Path
-          from collections import Counter
-          root = Path('verification')
-          root.mkdir(exist_ok=True)
-          src = Path('QBI.lean')
-          source = src.read_text()
-          log = (root/'lean.log').read_text(errors='replace') if (root/'lean.log').exists() else ''
-          try:
+        shell: bash
+        run: python3 report.py
+      - name: Upload diagnostic logs and dependencies
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qbi-verification-${{ github.sha }}
+          path: |
+            verification/
+            lean-toolchain
+            lakefile.toml
+            lake-manifest.json
+          if-no-files-found: error
