@@ -353,3 +353,109 @@ end QBIStability
 #print axioms QBIStability.damped_energy_antitone
 #print axioms QBIStability.damped_bounded
 #print axioms QBIStability.family_not_damped
+
+
+namespace FHTContinuation
+open Set Filter
+open scoped NNReal Topology
+variable {E : Type*} [NormedRing E] [NormedAlgebra ℝ E]
+omit [NormedAlgebra ℝ E] in
+theorem linear_lipschitz (A : ℝ → E) (K : ℝ≥0) (hK : ∀ t, ‖A t‖ ≤ K) (t : ℝ) :
+    LipschitzWith K (fun x : E => A t*x) := by
+  apply LipschitzWith.of_dist_le_mul
+  intro x y
+  simp only [dist_eq_norm, ← mul_sub]
+  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (hK t) (norm_nonneg _))
+
+theorem global_unique (A U V : ℝ → E) (K : ℝ≥0) (hK : ∀ t, ‖A t‖ ≤ K)
+    (hU : ∀ t, HasDerivAt U (A t*U t) t)
+    (hV : ∀ t, HasDerivAt V (A t*V t) t) (s : ℝ) (h0 : U s = V s) : U = V := by
+  apply ODE_solution_unique_univ (v := fun t x => A t*x) (s := fun _ => Set.univ) (K := K) (t₀ := s)
+  · intro t
+    exact (linear_lipschitz A K hK t).lipschitzOnWith
+  · intro t
+    exact ⟨hU t, mem_univ _⟩
+  · intro t
+    exact ⟨hV t, mem_univ _⟩
+  · exact h0
+end FHTContinuation
+#print axioms FHTContinuation.linear_lipschitz
+#print axioms FHTContinuation.global_unique
+
+namespace QBIRank
+
+/-- A causal observation family separates all finite coefficient vectors. -/
+theorem causal_observation_injective (n : ℕ) (A : ℕ → ℕ → ℝ)
+    (hd : ∀ i, i < n → A i i ≠ 0)
+    (hz : ∀ i j, i < j → j < n → A i j = 0) :
+    Function.Injective (fun x : Fin n → ℝ => fun i : Fin n =>
+      ∑ j ∈ Finset.range n, A i.val j * (if hj : j < n then x ⟨j,hj⟩ else 0)) := by
+  intro x y h
+  let z : ℕ → ℝ := fun j => if hj : j < n then x ⟨j,hj⟩ - y ⟨j,hj⟩ else 0
+  have he : ∀ i, i < n → ∑ j ∈ Finset.range n, A i j * z j = 0 := by
+    intro i hi
+    have hh := congrFun h (⟨i,hi⟩ : Fin n)
+    have hs : ∑ j ∈ Finset.range n, A i j * z j =
+        (∑ j ∈ Finset.range n, A i j * (if hj : j < n then x ⟨j,hj⟩ else 0)) -
+        (∑ j ∈ Finset.range n, A i j * (if hj : j < n then y ⟨j,hj⟩ else 0)) := by
+      rw [← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro j hj
+      have hj' := Finset.mem_range.mp hj
+      simp only [z, dif_pos hj', mul_sub]
+    rw [hs]
+    exact sub_eq_zero.mpr hh
+  have hk := QBI.causal_response_kernel n A z hd hz he
+  funext i
+  have hi := hk i.val i.isLt
+  simpa [z, i.isLt, sub_eq_zero] using hi
+
+/-- Observation injectivity implies response injectivity without requiring an inverse. -/
+theorem observation_separates {X Y Z : Type*} (R : X → Y) (O : Y → Z)
+    (h : Function.Injective (fun x => O (R x))) : Function.Injective R := by
+  intro x y he
+  exact h (congrArg O he)
+
+/-- A finite-dimensional observation factor cannot hide arbitrarily many independent responses. -/
+theorem observed_no_finite_factor {X Y Z V : Type*}
+    [AddCommGroup X] [Module ℝ X] [AddCommGroup Y] [Module ℝ Y]
+    [AddCommGroup Z] [Module ℝ Z] [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
+    (R : X →ₗ[ℝ] Y) (O : Y →ₗ[ℝ] Z) (E : X →ₗ[ℝ] V) (D : V →ₗ[ℝ] Y)
+    (hf : R = D.comp E)
+    (hw : ∀ n : ℕ, ∃ J : (Fin n → ℝ) →ₗ[ℝ] X,
+      Function.Injective ((O.comp R).comp J)) : False := by
+  apply QBI.no_finite_factor R E D hf
+  intro n
+  obtain ⟨J,hJ⟩ := hw n
+  refine ⟨J, ?_⟩
+  intro x y he
+  exact hJ (congrArg O he)
+
+/-- Quantitative separation survives a perturbation smaller than the lower response bound. -/
+theorem robust_response_injective {X Y : Type*} [NormedAddCommGroup X]
+    [NormedAddCommGroup Y] (B R : X → Y) (c δ : ℝ) (hδ : δ < c)
+    (hB : ∀ x y, c * ‖x-y‖ ≤ ‖B x-B y‖)
+    (hR : ∀ x y, ‖(B x-B y)-(R x-R y)‖ ≤ δ * ‖x-y‖) :
+    Function.Injective R := by
+  intro x y he
+  by_contra hn
+  have hp : 0 < ‖x-y‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hn)
+  have hh := hR x y
+  rw [he, sub_self, sub_zero] at hh
+  exact (not_lt_of_ge ((hB x y).trans hh)) (mul_lt_mul_of_pos_right hδ hp)
+
+/-- A nonlinear feedback law retains distinguishability even with state-dependent sources,
+provided the source can be reconstructed from the solution. -/
+theorem nonlinear_reconstruction {X Y Z : Type*} (R : X → Y) (B : X → Z)
+    (L : Y → Z) (hB : Function.Injective B) (h : ∀ x, L (R x) = B x) :
+    Function.Injective R := by
+  intro x y he
+  apply hB
+  exact (h x).symm.trans ((congrArg L he).trans (h y))
+
+end QBIRank
+#print axioms QBIRank.causal_observation_injective
+#print axioms QBIRank.observation_separates
+#print axioms QBIRank.observed_no_finite_factor
+#print axioms QBIRank.robust_response_injective
+#print axioms QBIRank.nonlinear_reconstruction
