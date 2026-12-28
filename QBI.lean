@@ -824,3 +824,93 @@ end QBIRegularVariation
 #print axioms QBIRegularVariation.smooth_difference_transitive
 #print axioms QBIRegularVariation.smooth_difference_symmetric
 #print axioms QBIRegularVariation.smooth_affine_difference
+
+namespace QBIWitness
+open scoped BigOperators
+
+/-- Finite diagonal density matrices: explicit positive normalized weights.
+    This is a finite state model, not a construction of a field Hadamard state. -/
+def weights {n : ℕ} (t : Fin n → ℝ) : Option (Fin n) → ℝ
+  | none => 1 - ∑ i, t i
+  | some i => t i
+
+theorem weights_positive {n : ℕ} (t : Fin n → ℝ)
+    (ht : ∀ i, 0 ≤ t i) (hs : ∑ i, t i ≤ 1) : ∀ j, 0 ≤ weights t j := by
+  intro j
+  cases j with
+  | none => exact sub_nonneg.mpr hs
+  | some i => exact ht i
+
+theorem weights_normalized {n : ℕ} (t : Fin n → ℝ) :
+    weights t none + ∑ i, weights t (some i) = 1 := by
+  simp [weights]
+
+theorem weights_injective (n : ℕ) : Function.Injective (@weights n) := by
+  intro t s h
+  funext i
+  exact congrFun h (some i)
+
+/-- A finite family of affine observations separates the explicit simplex. -/
+theorem affine_observations {n : ℕ} (c : Fin n → ℝ) (t : Fin n → ℝ)
+    (hc : ∀ i, c i ≠ 0) : Function.Injective (fun s : Fin n → ℝ => fun i => c i * (s i - t i)) := by
+  intro x y h
+  funext i
+  have hi := congrFun h i
+  have hh : c i * (x i - y i) = 0 := by
+    change c i * (x i - t i) = c i * (y i - t i) at hi
+    linarith
+  exact sub_eq_zero.mp ((mul_eq_zero.mp hh).resolve_left (hc i))
+
+/-- An explicit causal response basis: truncated sums with nonzero diagonal. -/
+theorem prefix_response_injective (n : ℕ) :
+    Function.Injective (fun t : Fin n → ℝ => fun i : Fin n =>
+      ∑ j ∈ Finset.univ.filter (fun j : Fin n => j ≤ i), t j) := by
+  classical
+  intro t s h
+  funext i
+  have aux : ∀ k : ℕ, ∀ j : Fin n, j.val = k → t j = s j := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | ind k ih =>
+      intro j hj
+      let F := Finset.univ.filter (fun l : Fin n => l ≤ j)
+      have hm : j ∈ F := by simp [F]
+      have he : ∑ l ∈ F, t l = ∑ l ∈ F, s l := congrFun h j
+      have hr : ∑ l ∈ F.erase j, t l = ∑ l ∈ F.erase j, s l := by
+        apply Finset.sum_congr rfl
+        intro l hl
+        have hn := (Finset.mem_erase.mp hl).1
+        have hle := (Finset.mem_filter.mp (Finset.mem_erase.mp hl).2).2
+        have hlt : l.val < k := by
+          have hlt' : l < j := lt_of_le_of_ne hle hn
+          exact hj ▸ hlt'
+        exact ih l.val hlt l rfl
+      have ht := Finset.sum_erase_add _ _ hm (f := t)
+      have hs := Finset.sum_erase_add _ _ hm (f := s)
+      linarith
+  exact aux i.val i rfl
+
+/-- A reconstructed finite state chart transfers its exact separation to geometry. -/
+theorem reconstructed_weights {n : ℕ} {G : Type*} (R : (Fin n → ℝ) → G)
+    (L : G → Option (Fin n) → ℝ) (h : ∀ t, L (R t) = weights t) :
+    Function.Injective R := by
+  intro t s he
+  apply weights_injective n
+  rw [← h t, ← h s, he]
+
+/-- A finite simplex has a strictly positive uniform coefficient budget. -/
+theorem positive_budget (n : ℕ) : ∃ r : ℝ, 0 < r ∧ (n : ℝ) * r < 1 := by
+  refine ⟨1 / ((n : ℝ) + 1), by positivity, ?_⟩
+  have hp : 0 < (n : ℝ) + 1 := by positivity
+  rw [mul_one_div, div_lt_iff₀ hp]
+  linarith
+
+end QBIWitness
+
+#print axioms QBIWitness.weights_positive
+#print axioms QBIWitness.weights_normalized
+#print axioms QBIWitness.weights_injective
+#print axioms QBIWitness.affine_observations
+#print axioms QBIWitness.prefix_response_injective
+#print axioms QBIWitness.reconstructed_weights
+#print axioms QBIWitness.positive_budget
