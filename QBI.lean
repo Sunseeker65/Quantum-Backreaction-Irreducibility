@@ -998,3 +998,84 @@ end QBIQuadraticSource
 #print axioms QBICausalConstruction.powerRamp_continuous
 #print axioms QBIQuadraticSource.quadratic_variation
 #print axioms QBIQuadraticSource.central_variation
+
+namespace QBICoherentKernel
+open scoped BigOperators
+
+/-- Finite sums of real rank-one covariance increments. -/
+def increment {X ι : Type*} [Fintype ι] (w : ι → ℝ) (f : ι → X → ℝ)
+    (x y : X) : ℝ := ∑ i, w i * f i x * f i y
+
+theorem increment_symmetry {X ι : Type*} [Fintype ι] (w : ι → ℝ)
+    (f : ι → X → ℝ) (x y : X) : increment w f x y = increment w f y x := by
+  unfold increment
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+theorem increment_diagonal_nonnegative {X ι : Type*} [Fintype ι]
+    (w : ι → ℝ) (f : ι → X → ℝ) (hw : ∀ i, 0 ≤ w i) (x : X) :
+    0 ≤ increment w f x x := by
+  unfold increment
+  apply Finset.sum_nonneg
+  intro i _
+  calc
+    0 ≤ w i * (f i x)^2 := mul_nonneg (hw i) (sq_nonneg _)
+    _ = w i * f i x * f i x := by ring
+
+/-- Positivity on arbitrary finite real test combinations. -/
+theorem covariance_positive {ι J : Type*} [Fintype ι] [Fintype J]
+    (w : ι → ℝ) (f : ι → J → ℝ) (c : J → ℝ) (hw : ∀ i, 0 ≤ w i) :
+    0 ≤ ∑ i, w i * (∑ j, c j * f i j)^2 := by
+  exact Finset.sum_nonneg (fun i _ => mul_nonneg (hw i) (sq_nonneg _))
+
+/-- A finite coherent increment is smooth on the product domain. -/
+theorem increment_smooth {X ι : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [Fintype ι] (w : ι → ℝ) (f : ι → X → ℝ)
+    (hf : ∀ i, ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (f i)) :
+    ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (fun z : X × X => increment w f z.1 z.2) := by
+  unfold increment
+  apply ContDiff.sum
+  intro i _
+  exact (contDiff_const.mul ((hf i).comp contDiff_fst)).mul ((hf i).comp contDiff_snd)
+
+/-- A linear field equation annihilates the covariance in each argument
+    when all constituent classical solutions satisfy that equation. -/
+theorem bisolution_left {V W ι : Type*} [AddCommGroup V] [Module ℝ V]
+    [AddCommGroup W] [Module ℝ W] [Fintype ι]
+    (P : V →ₗ[ℝ] W) (f : ι → V) (c : ι → ℝ) (hf : ∀ i, P (f i) = 0) :
+    P (∑ i, c i • f i) = 0 := by
+  simp [hf]
+
+/-- Local quadratic energy separates modes with disjoint observation jets. -/
+theorem jet_energy_separation {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (u v : ι → ι → ℝ) (hu : ∀ i j, u i j = if i = j then 1 else 0)
+    (hv : ∀ i j, v i j = 0) (w : ι → ℝ) (i : ι) :
+    (∑ j, w j * ((u i j)^2 + (v i j)^2)) = w i := by
+  classical
+  simp [hu, hv, eq_comm]
+
+/-- Rank follows from actual localized jet witnesses, rather than a stipulated
+    independent source map. The existence of field solutions with these jets
+    is a separate PDE obligation. -/
+theorem jet_source_injective {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (u v : ι → ι → ℝ) (hu : ∀ i j, u i j = if i = j then 1 else 0)
+    (hv : ∀ i j, v i j = 0) :
+    Function.Injective (fun w : ι → ℝ => fun i => ∑ j, w j * ((u i j)^2 + (v i j)^2)) := by
+  intro w z h
+  funext i
+  have hi := congrFun h i
+  change (∑ j, w j * ((u i j)^2 + (v i j)^2)) =
+    (∑ j, z j * ((u i j)^2 + (v i j)^2)) at hi
+  rw [jet_energy_separation u v hu hv w i, jet_energy_separation u v hu hv z i] at hi
+  exact hi
+
+end QBICoherentKernel
+
+#print axioms QBICoherentKernel.increment_symmetry
+#print axioms QBICoherentKernel.increment_diagonal_nonnegative
+#print axioms QBICoherentKernel.covariance_positive
+#print axioms QBICoherentKernel.increment_smooth
+#print axioms QBICoherentKernel.bisolution_left
+#print axioms QBICoherentKernel.jet_energy_separation
+#print axioms QBICoherentKernel.jet_source_injective
