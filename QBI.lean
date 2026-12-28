@@ -697,7 +697,7 @@ theorem dual_separation (B : X →ₗ[ℝ] Y) (d : ι → X)
   have hh := congrArg (fun y => L i y) he
   simpa [h, eq_comm] using hh
 
-/-- Reconstruction of the full source transfers separation to the geometry. -/
+/- Reconstruction of the full source transfers separation to the geometry. -/
 omit [AddCommGroup Z] [Module ℝ Z] in
 theorem reconstructed_superposition (B : X →ₗ[ℝ] Y) (d : ι → X)
     (R : (ι → ℝ) → Z) (L : Z → Y)
@@ -885,8 +885,8 @@ theorem prefix_response_injective (n : ℕ) :
           have hlt' : l < j := lt_of_le_of_ne hle hn
           exact hj ▸ hlt'
         exact ih l.val hlt l rfl
-      have ht := Finset.sum_erase_add _ _ hm (f := t)
-      have hs := Finset.sum_erase_add _ _ hm (f := s)
+      have ht := Finset.sum_erase_add F t hm
+      have hs := Finset.sum_erase_add F s hm
       linarith
   exact aux i.val i rfl
 
@@ -1079,3 +1079,387 @@ end QBICoherentKernel
 #print axioms QBICoherentKernel.bisolution_left
 #print axioms QBICoherentKernel.jet_energy_separation
 #print axioms QBICoherentKernel.jet_source_injective
+
+namespace FHTN2Microlocal
+open scoped FourierTransform
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+  [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
+
+def RapidOn (S : Set X) (f : X → ℂ) : Prop :=
+  ∀ n : ℕ, ∃ C : ℝ, ∀ x ∈ S, ‖x‖^n * ‖f x‖ ≤ C
+
+omit [InnerProductSpace ℝ X] [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem rapid_restrict {S U : Set X} {f : X → ℂ} (h : RapidOn U f) (hS : S ⊆ U) : RapidOn S f := by
+  intro n
+  obtain ⟨C,hC⟩ := h n
+  exact ⟨C, fun x hx => hC x (hS hx)⟩
+
+omit [InnerProductSpace ℝ X] [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem rapid_add {S : Set X} {f g : X → ℂ} (hf : RapidOn S f) (hg : RapidOn S g) :
+    RapidOn S (fun x => f x + g x) := by
+  intro n
+  obtain ⟨A,hA⟩ := hf n
+  obtain ⟨B,hB⟩ := hg n
+  refine ⟨A+B, fun x hx => ?_⟩
+  calc
+    ‖x‖^n * ‖f x+g x‖ ≤ ‖x‖^n * (‖f x‖+‖g x‖) :=
+      mul_le_mul_of_nonneg_left (norm_add_le _ _) (pow_nonneg (norm_nonneg _) _)
+    _ = ‖x‖^n * ‖f x‖ + ‖x‖^n * ‖g x‖ := by ring
+    _ ≤ A+B := add_le_add (hA x hx) (hB x hx)
+
+omit [InnerProductSpace ℝ X] [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem rapid_neg {S : Set X} {f : X → ℂ} (hf : RapidOn S f) : RapidOn S (fun x => -f x) := by
+  intro n
+  obtain ⟨C,hC⟩ := hf n
+  exact ⟨C, fun x hx => by simpa only [norm_neg] using hC x hx⟩
+
+omit [InnerProductSpace ℝ X] [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem rapid_perturbation {S : Set X} {f g : X → ℂ} (hg : RapidOn S g) :
+    RapidOn S (fun x => f x+g x) ↔ RapidOn S f := by
+  constructor
+  · intro h
+    have he := rapid_add h (rapid_neg hg)
+    simpa only [add_neg_cancel_right] using he
+  · intro h
+    exact rapid_add h hg
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem schwartz_rapid (f : SchwartzMap X ℂ) (S : Set X) : RapidOn S f := by
+  intro n
+  exact ⟨SchwartzMap.seminorm ℂ n 0 f, fun x _ => SchwartzMap.norm_pow_mul_le_seminorm ℂ f n x⟩
+
+theorem localized_fourier_rapid (f χ : X → ℂ)
+    (hf : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) f)
+    (hc : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) χ) (hs : HasCompactSupport χ)
+    (S : Set X) : RapidOn S (FourierTransform.fourier (fun x => χ x * f x)) := by
+  let ψ : SchwartzMap X ℂ := (hs.mul_right (f' := f)).toSchwartzMap (hc.mul hf)
+  have he : (ψ : X → ℂ) = fun x => χ x*f x := rfl
+  have h := schwartz_rapid (FourierTransform.fourier ψ) S
+  rw [← he]
+  simpa only [SchwartzMap.fourier_coe] using h
+
+theorem localized_transfer (f χ A B : X → ℂ)
+    (hf : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) f)
+    (hc : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) χ) (hs : HasCompactSupport χ)
+    (hAB : ∀ x, A x = B x + FourierTransform.fourier (fun y => χ y*f y) x)
+    (S : Set X) : RapidOn S A ↔ RapidOn S B := by
+  rw [show A = fun x => B x + FourierTransform.fourier (fun y => χ y*f y) x from funext hAB]
+  exact rapid_perturbation (localized_fourier_rapid f χ hf hc hs S)
+
+end FHTN2Microlocal
+
+#print axioms FHTN2Microlocal.rapid_restrict
+#print axioms FHTN2Microlocal.rapid_add
+#print axioms FHTN2Microlocal.rapid_neg
+#print axioms FHTN2Microlocal.rapid_perturbation
+#print axioms FHTN2Microlocal.schwartz_rapid
+#print axioms FHTN2Microlocal.localized_fourier_rapid
+#print axioms FHTN2Microlocal.localized_transfer
+
+namespace FHTN3Wavefront
+open MeasureTheory Filter Topology FHTN2Microlocal
+open scoped FourierTransform
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+  [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
+
+structure Cutoff (X : Type*) [NormedAddCommGroup X] [NormedSpace ℝ X] where
+  value : X → ℂ
+  smooth : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) value
+  compact : HasCompactSupport value
+
+def oscillation (ξ : X) (x : X) : ℂ :=
+  Complex.exp (Complex.I * ↑(-(2 * Real.pi * inner ℝ x ξ)))
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem oscillation_smooth (ξ : X) : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (oscillation ξ) := by
+  unfold oscillation
+  have h : ContDiff ℝ ((⊤ : ENat) : WithTop ENat)
+      (fun x : X => -(2 * Real.pi * inner ℝ x ξ)) := by
+    have hi : ContDiff ℝ ((⊤ : ENat) : WithTop ENat)
+        (fun x : X => inner ℝ x ξ) := (Function.hasTemperateGrowth_inner_left ξ).1
+    exact (contDiff_const.mul hi).neg
+  exact Complex.contDiff_exp.comp (contDiff_const.mul (Complex.ofRealCLM.contDiff.comp h))
+
+def localizedTest (χ : Cutoff X) (ξ : X) : SchwartzMap X ℂ :=
+  (χ.compact.mul_right (f' := oscillation ξ)).toSchwartzMap (χ.smooth.mul (oscillation_smooth ξ))
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem localized_test_apply (χ : Cutoff X) (ξ x : X) : localizedTest χ ξ x = χ.value x * oscillation ξ x := rfl
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem localized_test_compact (χ : Cutoff X) (ξ : X) : HasCompactSupport (localizedTest χ ξ : X → ℂ) :=
+  χ.compact.mul_right
+
+def amplitude (u : TemperedDistribution X ℂ) (χ : Cutoff X) (ξ : X) : ℂ := u (localizedTest χ ξ)
+
+def IsOpenCone (Γ : Set X) : Prop := IsOpen Γ ∧ ∀ ξ ∈ Γ, ∀ r : ℝ, 0 < r → r • ξ ∈ Γ
+
+def RegularAt (u : TemperedDistribution X ℂ) (x ξ : X) : Prop :=
+  ∃ χ : Cutoff X, (∀ᶠ y in 𝓝 x, χ.value y = 1) ∧
+    ∃ Γ : Set X, IsOpenCone Γ ∧ ξ ∈ Γ ∧ RapidOn Γ (amplitude u χ)
+
+def wavefront (u : TemperedDistribution X ℂ) : Set (X × X) :=
+  {p | p.2 ≠ 0 ∧ ¬ RegularAt u p.1 p.2}
+
+def SmoothDifference (u v : TemperedDistribution X ℂ) (K : X → ℂ) : Prop :=
+  ∀ f : SchwartzMap X ℂ, HasCompactSupport (f : X → ℂ) → u f - v f = ∫ x, f x * K x
+
+theorem localized_difference (u v : TemperedDistribution X ℂ) (K : X → ℂ)
+    (h : SmoothDifference u v K) (χ : Cutoff X) (ξ : X) :
+    amplitude u χ ξ = amplitude v χ ξ + FourierTransform.fourier (fun x => χ.value x * K x) ξ := by
+  have he := h (localizedTest χ ξ) (localized_test_compact χ ξ)
+  have hF : u (localizedTest χ ξ) - v (localizedTest χ ξ) =
+      FourierTransform.fourier (fun x => χ.value x * K x) ξ := by
+    rw [he,Real.fourier_eq']
+    apply integral_congr_ae
+    filter_upwards with x
+    simp only [localized_test_apply,oscillation,smul_eq_mul]
+    ring
+  change u (localizedTest χ ξ) = v (localizedTest χ ξ) + _
+  calc
+    _ = v (localizedTest χ ξ) + (u (localizedTest χ ξ) - v (localizedTest χ ξ)) := by ring
+    _ = _ := by rw [hF]
+
+theorem regularAt_smooth_transfer (u v : TemperedDistribution X ℂ) (K : X → ℂ)
+    (hK : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) K) (h : SmoothDifference u v K) (x ξ : X) :
+    RegularAt u x ξ ↔ RegularAt v x ξ := by
+  constructor
+  · rintro ⟨χ,hχ,Γ,hΓ,hξ,hR⟩
+    exact ⟨χ,hχ,Γ,hΓ,hξ,(localized_transfer K χ.value (amplitude u χ) (amplitude v χ) hK χ.smooth χ.compact
+      (localized_difference u v K h χ) Γ).mp hR⟩
+  · rintro ⟨χ,hχ,Γ,hΓ,hξ,hR⟩
+    exact ⟨χ,hχ,Γ,hΓ,hξ,(localized_transfer K χ.value (amplitude u χ) (amplitude v χ) hK χ.smooth χ.compact
+      (localized_difference u v K h χ) Γ).mpr hR⟩
+
+theorem wavefront_smooth_transfer (u v : TemperedDistribution X ℂ) (K : X → ℂ)
+    (hK : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) K) (h : SmoothDifference u v K) :
+    wavefront u = wavefront v := by
+  ext p
+  change (p.2 ≠ 0 ∧ ¬ RegularAt u p.1 p.2) ↔ (p.2 ≠ 0 ∧ ¬ RegularAt v p.1 p.2)
+  rw [regularAt_smooth_transfer u v K hK h]
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem wavefront_nonzero (u : TemperedDistribution X ℂ) (p : X × X) (h : p ∈ wavefront u) : p.2 ≠ 0 := h.1
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem regularAt_positive_scale (u : TemperedDistribution X ℂ) (x ξ : X) (r : ℝ) (hr : 0 < r) :
+    RegularAt u x ξ ↔ RegularAt u x (r • ξ) := by
+  constructor
+  · rintro ⟨χ,hχ,Γ,hΓ,hξ,hR⟩
+    exact ⟨χ,hχ,Γ,hΓ,hΓ.2 ξ hξ r hr,hR⟩
+  · rintro ⟨χ,hχ,Γ,hΓ,hξ,hR⟩
+    have hh := hΓ.2 (r • ξ) hξ r⁻¹ (inv_pos.mpr hr)
+    rw [smul_smul,inv_mul_cancel₀ (ne_of_gt hr),one_smul] at hh
+    exact ⟨χ,hχ,Γ,hΓ,hh,hR⟩
+
+end FHTN3Wavefront
+
+#print axioms FHTN3Wavefront.oscillation_smooth
+#print axioms FHTN3Wavefront.localized_test_apply
+#print axioms FHTN3Wavefront.localized_test_compact
+#print axioms FHTN3Wavefront.localized_difference
+#print axioms FHTN3Wavefront.regularAt_smooth_transfer
+#print axioms FHTN3Wavefront.wavefront_smooth_transfer
+#print axioms FHTN3Wavefront.wavefront_nonzero
+#print axioms FHTN3Wavefront.regularAt_positive_scale
+
+namespace FHTN38Ward
+set_option maxHeartbeats 20000000
+
+def energy (a E : ℝ → ℝ) (t : ℝ) : ℝ := E t/(a t)^4
+def pressure (a M E S : ℝ → ℝ) (t : ℝ) : ℝ := (E t-M t*S t)/(3*(a t)^4)
+def trace (a M S : ℝ → ℝ) (t : ℝ) : ℝ := -(M t*S t)/(a t)^4
+
+theorem reconstructed_trace (a M E S : ℝ → ℝ) (t : ℝ) (ha : a t≠0) :
+    -energy a E t+3*pressure a M E S t=trace a M S t := by
+  unfold energy pressure trace
+  field_simp [ha]
+  ring
+
+theorem energy_derivative (a E : ℝ → ℝ) (t da dE : ℝ) (ha : a t≠0)
+    (hA : HasDerivAt a da t) (hE : HasDerivAt E dE t) :
+    HasDerivAt (energy a E) (dE/(a t)^4-4*da*E t/(a t)^5) t := by
+  have h := hE.div (hA.pow 4) (pow_ne_zero 4 ha)
+  change HasDerivAt (energy a E) _ t at h
+  convert h using 1
+  norm_num
+  field_simp [ha]
+
+theorem conformal_ward (a M E S : ℝ → ℝ) (m t da : ℝ) (ha : a t≠0)
+    (hA : HasDerivAt a da t) (hM : M=fun u=>m*a u)
+    (hE : HasDerivAt E (m*da*S t) t) :
+    deriv (energy a E) t+3*(da/a t)*(energy a E t+pressure a M E S t)=0 := by
+  rw [(energy_derivative a E t da _ ha hA hE).deriv,hM]
+  unfold energy pressure
+  field_simp [ha]
+  ring
+
+theorem mass_profile_derivative (a M : ℝ → ℝ) (m t da : ℝ) (hA : HasDerivAt a da t)
+    (hM : M=fun u=>m*a u) : deriv M t=m*da := by
+  rw [hM]
+  exact (hA.const_mul m).deriv
+
+theorem weighted_trace_derivative (a R : ℝ → ℝ) (t da dR A : ℝ) (ha : a t≠0)
+    (hA : HasDerivAt a da t) (hR : HasDerivAt R dR t)
+    (h : dR+(da/a t)*(4*R t+A)=0) :
+    HasDerivAt (fun u=>a u^4*R u) (-(a t)^3*da*A) t := by
+  have he : a t*dR+da*(4*R t+A)=0 := by
+    have ht := congrArg (fun x : ℝ=>a t*x) h
+    field_simp [ha] at ht
+    nlinarith only [ht]
+  have hd := (hA.pow 4).mul hR
+  have hz : 4*(a t)^3*da*R t+(a t)^4*dR = -(a t)^3*da*A := by
+    calc
+      _ = (a t)^3*(a t*dR+da*(4*R t+A))-(a t)^3*da*A := by ring
+      _ = _ := by rw [he]; ring
+  apply hd.congr_deriv
+  norm_num
+  linear_combination hz
+
+theorem same_trace_weighted_difference (a R Q : ℝ → ℝ) (t da dR dQ A : ℝ) (ha : a t≠0)
+    (hA : HasDerivAt a da t) (hR : HasDerivAt R dR t) (hQ : HasDerivAt Q dQ t)
+    (hr : dR+(da/a t)*(4*R t+A)=0) (hq : dQ+(da/a t)*(4*Q t+A)=0) :
+    HasDerivAt (fun u=>a u^4*(R u-Q u)) 0 t := by
+  have h := (weighted_trace_derivative a R t da dR A ha hA hR hr).sub
+    (weighted_trace_derivative a Q t da dQ A ha hA hQ hq)
+  have hd := h.congr_deriv (sub_self (-(a t)^3*da*A))
+  convert hd using 1
+  funext u
+  change a u^4*(R u-Q u) = a u^4*R u-a u^4*Q u
+  ring
+
+theorem same_trace_radiation (a R Q da dR dQ A : ℝ → ℝ) (ha : ∀ t,a t≠0)
+    (hA : ∀ t,HasDerivAt a (da t) t) (hR : ∀ t,HasDerivAt R (dR t) t) (hQ : ∀ t,HasDerivAt Q (dQ t) t)
+    (hr : ∀ t,dR t+(da t/a t)*(4*R t+A t)=0) (hq : ∀ t,dQ t+(da t/a t)*(4*Q t+A t)=0) :
+    ∃ C : ℝ,∀ t,R t-Q t=C/(a t)^4 := by
+  let F := fun u=>a u^4*(R u-Q u)
+  have h (t : ℝ) : HasDerivAt F 0 t := same_trace_weighted_difference a R Q t (da t) (dR t) (dQ t) (A t) (ha t) (hA t) (hR t) (hQ t) (hr t) (hq t)
+  refine ⟨F 0,?_⟩
+  intro t
+  have he := is_const_of_deriv_eq_zero (fun u=>(h u).differentiableAt) (fun u=>(h u).deriv) t 0
+  apply (eq_div_iff (pow_ne_zero 4 (ha t))).2
+  change a t^4*(R t-Q t)=F 0 at he
+  simpa only [mul_comm] using he
+
+theorem same_trace_initial_unique (a R Q da dR dQ A : ℝ → ℝ) (ha : ∀ t,a t≠0)
+    (hA : ∀ t,HasDerivAt a (da t) t) (hR : ∀ t,HasDerivAt R (dR t) t) (hQ : ∀ t,HasDerivAt Q (dQ t) t)
+    (hr : ∀ t,dR t+(da t/a t)*(4*R t+A t)=0) (hq : ∀ t,dQ t+(da t/a t)*(4*Q t+A t)=0)
+    (t₀ : ℝ) (h₀ : R t₀=Q t₀) : R=Q := by
+  obtain ⟨C,hC⟩ := same_trace_radiation a R Q da dR dQ A ha hA hR hQ hr hq
+  have hz := hC t₀
+  rw [h₀,sub_self] at hz
+  have hc : C=0 := (div_eq_zero_iff.mp hz.symm).resolve_right (pow_ne_zero 4 (ha t₀))
+  funext t
+  exact sub_eq_zero.mp (by simpa [hc] using hC t)
+
+end FHTN38Ward
+
+#print axioms FHTN38Ward.reconstructed_trace
+#print axioms FHTN38Ward.energy_derivative
+#print axioms FHTN38Ward.conformal_ward
+#print axioms FHTN38Ward.mass_profile_derivative
+#print axioms FHTN38Ward.weighted_trace_derivative
+#print axioms FHTN38Ward.same_trace_weighted_difference
+#print axioms FHTN38Ward.same_trace_radiation
+#print axioms FHTN38Ward.same_trace_initial_unique
+
+namespace QBIR10
+open scoped BigOperators
+
+/-- Spatial translation invariance of a difference kernel, independent of dynamics. -/
+theorem translation_kernel {V : Type*} [AddCommGroup V] (K : V → ℝ)
+    (x y a : V) : K ((x+a)-(y+a)) = K (x-y) := by
+  congr 1
+  abel
+
+/-- A radial kernel is invariant under any transformation preserving the norm. -/
+theorem radial_kernel {V : Type*} [NormedAddCommGroup V] (K : ℝ → ℝ)
+    (T : V → V) (hT : ∀ x, ‖T x‖ = ‖x‖) (x : V) :
+    K ‖T x‖ = K ‖x‖ := by rw [hT]
+
+/-- Independent source responses survive multiplication by a nowhere-zero scale. -/
+theorem scale_response {I : Type*} (a : I → ℝ) (ha : ∀ i, a i ≠ 0)
+    {X : Type*} (R : X → I → ℝ) (hR : Function.Injective R) :
+    Function.Injective (fun x i => a i * R x i) := by
+  intro x y h
+  apply hR
+  funext i
+  exact mul_left_cancel₀ (ha i) (congrFun h i)
+
+/-- Fixed-background source differences cannot be removed by a common counterterm. -/
+theorem counterterm_response {I X : Type*} (C : I → ℝ) (R : X → I → ℝ)
+    (hR : Function.Injective R) : Function.Injective (fun x i => R x i - C i) := by
+  intro x y h
+  apply hR
+  funext i
+  have hi := congrFun h i
+  change R x i - C i = R y i - C i at hi
+  linarith
+
+/-- A common smooth correction preserves the reference wavefront set. -/
+theorem coherent_wavefront {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+    [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
+    (u v : TemperedDistribution X ℂ) (K : X → ℂ)
+    (hK : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) K)
+    (h : FHTN3Wavefront.SmoothDifference u v K) (H : Set (X × X))
+    (hv : FHTN3Wavefront.wavefront v = H) : FHTN3Wavefront.wavefront u = H :=
+  (FHTN3Wavefront.wavefront_smooth_transfer u v K hK h).trans hv
+
+/-- A common fixed geometry and trace leave at most a radiation constant. -/
+theorem trace_anchor (a R Q da dR dQ A : ℝ → ℝ) (ha : ∀ t, a t ≠ 0)
+    (hA : ∀ t, HasDerivAt a (da t) t) (hR : ∀ t, HasDerivAt R (dR t) t)
+    (hQ : ∀ t, HasDerivAt Q (dQ t) t)
+    (hr : ∀ t, dR t+(da t/a t)*(4*R t+A t)=0)
+    (hq : ∀ t, dQ t+(da t/a t)*(4*Q t+A t)=0)
+    (t u : ℝ) : a t ^ 4 * (R t-Q t) = a u ^ 4 * (R u-Q u) := by
+  obtain ⟨C,hC⟩ := FHTN38Ward.same_trace_radiation a R Q da dR dQ A ha hA hR hQ hr hq
+  rw [hC t, hC u]
+  field_simp [ha t, ha u]
+
+/-- Equal geometry with a recoverable source excludes any distinct source labels. -/
+theorem geometry_source_separation {X G S : Type*} (R : X → G) (B : X → S)
+    (L : G → S) (h : ∀ x, L (R x) = B x) (hi : Function.Injective B) :
+    Function.Injective R := by
+  intro x y he
+  apply hi
+  exact (h x).symm.trans ((congrArg L he).trans (h y))
+
+/-- Explicit finite interpolation on distinct spatial or momentum labels. -/
+theorem cardinal_observation {I : Type*} [Fintype I] [DecidableEq I]
+    (k : I → ℝ) (hk : Function.Injective k) (i j : I) :
+    (∏ l ∈ Finset.univ.erase i, (k j - k l)/(k i - k l)) =
+      if i = j then 1 else 0 := by
+  classical
+  by_cases h : i = j
+  · subst j
+    rw [if_pos rfl]
+    apply Finset.prod_eq_one
+    intro l hl
+    exact div_self (sub_ne_zero.mpr (fun he => (Finset.mem_erase.mp hl).1 (hk he).symm))
+  · rw [if_neg h]
+    apply Finset.prod_eq_zero (i := j)
+    · simp [Ne.symm h]
+    · simp
+
+/-- Interpolation separates finite signed shell weights by polynomial tests.
+    These tests are not yet identified with stress-energy histories. -/
+theorem shell_test_injective {I : Type*} [Fintype I] [DecidableEq I]
+    (k : I → ℝ) (hk : Function.Injective k) :
+    Function.Injective (fun w : I → ℝ => fun i : I =>
+      ∑ j, w j * (∏ l ∈ Finset.univ.erase i, (k j-k l)/(k i-k l))) := by
+  intro w z he
+  funext i
+  have h := congrFun he i
+  simpa [cardinal_observation k hk] using h
+
+end QBIR10
+
+#print axioms QBIR10.translation_kernel
+#print axioms QBIR10.radial_kernel
+#print axioms QBIR10.scale_response
+#print axioms QBIR10.counterterm_response
+#print axioms QBIR10.coherent_wavefront
+#print axioms QBIR10.trace_anchor
+#print axioms QBIR10.geometry_source_separation
+#print axioms QBIR10.cardinal_observation
+#print axioms QBIR10.shell_test_injective
