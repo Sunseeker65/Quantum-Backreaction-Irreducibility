@@ -37,7 +37,14 @@ jobs:
       - name: Dynamic axiom and diagnostics audit
         if: always()
         shell: bash
-        run: python3 report.py
+        run: |
+          set -euo pipefail
+          rm -f verification/verification.json verification/report.txt
+          python3 -u report.py | tee verification/console.txt
+          test -s verification/console.txt
+          test -s verification/verification.json
+          python3 -c 'import json; r=json.load(open("verification/verification.json")); assert r["green"] is True and r["expected"] > 0 and r["accepted"] == r["expected"]'
+          grep -Fx 'Verification: GREEN (PASSED)' verification/console.txt >/dev/null
       - name: Upload diagnostic logs and dependencies
         if: always()
         uses: actions/upload-artifact@v4
