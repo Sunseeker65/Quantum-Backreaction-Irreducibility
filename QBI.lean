@@ -1630,7 +1630,7 @@ theorem oscillator_square_second (q p : ℝ → ℝ) (K t : ℝ)
     HasDerivAt (fun u => 2*q u*p u) (2*((p t)^2-K*(q t)^2)) t := by
   convert (hq.mul hp).const_mul 2 using 1
   · funext u
-    change 2 * q u * p u = q u * p u * 2
+    change 2 * q u * p u = 2 * (q u * p u)
     ring
   · ring
 
