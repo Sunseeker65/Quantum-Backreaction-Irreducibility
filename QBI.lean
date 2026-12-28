@@ -623,3 +623,111 @@ end QBIState
 #print axioms QBIState.affine_chart_injective
 #print axioms QBIState.restricted_geometry_separates
 #print axioms QBIState.invisible_direction
+
+namespace QBIMultiState
+
+variable {A : Type*} [AddCommGroup A] [Module ℝ A]
+variable {ι : Type*} [Fintype ι]
+open scoped BigOperators
+
+/-- Simultaneous perturbations with a shared positivity budget. -/
+theorem budget_admissible (u : A) (P : Set A) (p : A →ₗ[ℝ] ℝ)
+    (d : ι → A →ₗ[ℝ] ℝ) (t C : ι → ℝ)
+    (hp : QBIState.Admissible u P p) (hd : ∀ i, d i u = 0)
+    (hb : ∀ i a, a ∈ P → abs (d i a) ≤ C i * p a)
+    (ht : ∑ i, abs (t i) * C i ≤ 1) :
+    QBIState.Admissible u P (p + ∑ i, t i • d i) := by
+  classical
+  constructor
+  · simp [hp.1, hd]
+  · intro a ha
+    have hterm (i : ι) : -(abs (t i) * C i * p a) ≤ t i * d i a := by
+      have h := mul_le_mul_of_nonneg_left (hb i a ha) (abs_nonneg (t i))
+      have h' : abs (t i * d i a) ≤ abs (t i) * C i * p a := by
+        rw [abs_mul, mul_assoc]
+        exact h
+      linarith [(abs_le.mp h').1]
+    have hs := Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) => hterm i)
+    rw [Finset.sum_neg_distrib, ← Finset.sum_mul] at hs
+    have hh := mul_le_mul_of_nonneg_right ht (hp.2 a ha)
+    simp only [one_mul] at hh
+    simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
+    linarith
+
+/-- A uniform coefficient cube fits inside a finite positivity budget. -/
+theorem cube_budget (t C : ι → ℝ) (r : ℝ)
+    (hC : ∀ i, 0 ≤ C i) (ht : ∀ i, abs (t i) ≤ r)
+    (hr : r * (∑ i, C i) ≤ 1) : ∑ i, abs (t i) * C i ≤ 1 := by
+  classical
+  calc
+    _ ≤ ∑ i, r * C i := Finset.sum_le_sum (fun i _ => mul_le_mul_of_nonneg_right (ht i) (hC i))
+    _ = r * (∑ i, C i) := by rw [Finset.mul_sum]
+    _ ≤ 1 := hr
+
+/-- Finite perturbations preserve an invariant linear constraint. -/
+theorem sum_symmetry (p : A →ₗ[ℝ] ℝ) (d : ι → A →ₗ[ℝ] ℝ)
+    (t : ι → ℝ) (g : A → A) (hp : ∀ a, p (g a) = p a)
+    (hd : ∀ i a, d i (g a) = d i a) (a : A) :
+    (p + ∑ i, t i • d i) (g a) = (p + ∑ i, t i • d i) a := by
+  classical
+  simp [hp, hd]
+
+end QBIMultiState
+
+namespace QBIResponse
+
+variable {X Y Z : Type*} [AddCommGroup X] [Module ℝ X]
+  [AddCommGroup Y] [Module ℝ Y] [AddCommGroup Z] [Module ℝ Z]
+variable {ι : Type*} [Fintype ι]
+open scoped BigOperators
+
+/-- Exact finite superposition of signed source variations. -/
+theorem superposition (B : X →ₗ[ℝ] Y) (p : X) (d : ι → X) (t : ι → ℝ) :
+    B (p + ∑ i, t i • d i) - B p = ∑ i, t i • B (d i) := by
+  classical
+  simp
+
+/-- Independent source directions can be certified by dual observations. -/
+theorem dual_separation (B : X →ₗ[ℝ] Y) (d : ι → X)
+    (L : ι → Y →ₗ[ℝ] ℝ) [DecidableEq ι]
+    (h : ∀ i j, L i (B (d j)) = if i = j then 1 else 0) :
+    Function.Injective (fun t : ι → ℝ => ∑ j, t j • B (d j)) := by
+  intro t s he
+  funext i
+  have hh := congrArg (fun y => L i y) he
+  simpa [h, eq_comm] using hh
+
+/-- Reconstruction of the full source transfers separation to the geometry. -/
+theorem reconstructed_superposition (B : X →ₗ[ℝ] Y) (d : ι → X)
+    (R : (ι → ℝ) → Z) (L : Z → Y)
+    (h : ∀ t, L (R t) = ∑ i, t i • B (d i))
+    (hi : Function.Injective (fun t : ι → ℝ => ∑ i, t i • B (d i))) :
+    Function.Injective R := by
+  intro t s he
+  apply hi
+  rw [← h t, ← h s, he]
+
+/-- A differentiable factorization with a finite-dimensional intermediate
+    space is obstructed whenever its derivative is injective on a larger space.
+    The derivative factorization itself is an explicit hypothesis here. -/
+theorem derivative_dimension_obstruction [FiniteDimensional ℝ X]
+    [FiniteDimensional ℝ Y] (E : X →ₗ[ℝ] Y) (D : Y →ₗ[ℝ] Z)
+    (h : Module.finrank ℝ Y < Module.finrank ℝ X) :
+    ¬ Function.Injective (D.comp E) := by
+  intro hi
+  have he : Function.Injective E := by
+    intro x y heq
+    apply hi
+    change D (E x) = D (E y)
+    rw [heq]
+  exact (not_le_of_gt h) (LinearMap.finrank_le_finrank_of_injective he)
+
+end QBIResponse
+
+#print axioms QBIMultiState.budget_admissible
+#print axioms QBIMultiState.cube_budget
+#print axioms QBIMultiState.sum_symmetry
+#print axioms QBIResponse.superposition
+#print axioms QBIResponse.dual_separation
+#print axioms QBIResponse.reconstructed_superposition
+#print axioms QBIResponse.derivative_dimension_obstruction
