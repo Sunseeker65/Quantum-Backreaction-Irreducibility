@@ -1680,7 +1680,7 @@ theorem variable_energy (q p K : ℝ → ℝ) (t d : ℝ)
     (hq : HasDerivAt q (p t) t) (hp : HasDerivAt p (-K t*q t) t)
     (hk : HasDerivAt K d t) :
     HasDerivAt (fun u => (p u)^2 + K u*(q u)^2) (d*(q t)^2) t := by
-  convert (hp.pow 2).add (hk.mul (hq.pow 2)) using 1; ring
+  convert (hp.pow 2).add (hk.mul (hq.pow 2)) using 1 <;> simp only [Pi.pow_apply] <;> ring
 
 /-- Damped mode energy balance. -/
 theorem damped_energy (q p K : ℝ → ℝ) (t d H : ℝ)
@@ -1688,7 +1688,7 @@ theorem damped_energy (q p K : ℝ → ℝ) (t d H : ℝ)
     (hk : HasDerivAt K d t) :
     HasDerivAt (fun u => (p u)^2 + K u*(q u)^2)
       (d*(q t)^2-2*H*(p t)^2) t := by
-  convert (hp.pow 2).add (hk.mul (hq.pow 2)) using 1; ring
+  convert (hp.pow 2).add (hk.mul (hq.pow 2)) using 1 <;> simp only [Pi.pow_apply] <;> ring
 
 /-- A triangular observation transformation with nonzero diagonal is injective. -/
 theorem triangular_transform (A : ℕ → ℕ → ℝ) (x : ℕ → ℝ)
@@ -1697,7 +1697,7 @@ theorem triangular_transform (A : ℕ → ℕ → ℝ) (x : ℕ → ℝ)
     ∀ n, x n = 0 := by
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     have hs : (∑ j ∈ Finset.range n, A n j*x j) = 0 := by
       apply Finset.sum_eq_zero
       intro j hj
