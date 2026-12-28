@@ -698,6 +698,7 @@ theorem dual_separation (B : X →ₗ[ℝ] Y) (d : ι → X)
   simpa [h, eq_comm] using hh
 
 /-- Reconstruction of the full source transfers separation to the geometry. -/
+omit [AddCommGroup Z] [Module ℝ Z] in
 theorem reconstructed_superposition (B : X →ₗ[ℝ] Y) (d : ι → X)
     (R : (ι → ℝ) → Z) (L : Z → Y)
     (h : ∀ t, L (R t) = ∑ i, t i • B (d i))
@@ -732,3 +733,94 @@ end QBIResponse
 #print axioms QBIResponse.dual_separation
 #print axioms QBIResponse.reconstructed_superposition
 #print axioms QBIResponse.derivative_dimension_obstruction
+
+namespace QBIFHTRegularity
+open scoped Topology BigOperators
+theorem smooth_series {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (f : ℕ → X → ℂ) (b : ℕ → ℕ → ℝ)
+    (hf : ∀ i, ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (f i))
+    (hb : ∀ k, Summable (b k))
+    (hd : ∀ k i x, ‖iteratedFDeriv ℝ k (f i) x‖ ≤ b k i) :
+    ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (fun x => ∑' i, f i x) := by
+  exact contDiff_tsum (N := (⊤ : ENat)) hf (fun k _ => hb k) (fun k i x _ => hd k i x)
+
+end QBIFHTRegularity
+#print axioms QBIFHTRegularity.smooth_series
+
+namespace QBISimplex
+open scoped BigOperators
+variable {A : Type*} [AddCommGroup A] [Module ℝ A]
+variable {ι : Type*} [Fintype ι]
+
+/-- A finite probability mixture of positive normalized states is admissible. -/
+theorem finite_mixture (u : A) (P : Set A) (q : ι → A →ₗ[ℝ] ℝ)
+    (w : ι → ℝ) (hq : ∀ i, QBIState.Admissible u P (q i))
+    (hw : ∀ i, 0 ≤ w i) (hs : ∑ i, w i = 1) :
+    QBIState.Admissible u P (∑ i, w i • q i) := by
+  classical
+  constructor
+  · simpa [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, fun i => (hq i).1] using hs
+  · intro a ha
+    simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
+    exact Finset.sum_nonneg (fun i _ => mul_nonneg (hw i) ((hq i).2 a ha))
+
+/-- Differences of positive states are dominated by their sum on positive tests. -/
+theorem difference_bound (u : A) (P : Set A) (p q : A →ₗ[ℝ] ℝ)
+    (hp : QBIState.Admissible u P p) (hq : QBIState.Admissible u P q)
+    (a : A) (ha : a ∈ P) : abs ((p-q) a) ≤ (p+q) a := by
+  change abs (p a - q a) ≤ p a + q a
+  apply abs_le.mpr
+  constructor <;> linarith [hp.2 a ha, hq.2 a ha]
+
+/-- Differences preserve normalization to first order. -/
+theorem difference_normalization (u : A) (P : Set A) (p q : A →ₗ[ℝ] ℝ)
+    (hp : QBIState.Admissible u P p) (hq : QBIState.Admissible u P q) :
+    (p-q) u = 0 := by
+  simp [hp.1, hq.1]
+
+/-- A uniform mixture dominates every constituent on positive tests. -/
+theorem constituent_bound (u : A) (P : Set A) (q : ι → A →ₗ[ℝ] ℝ)
+    (hq : ∀ i, QBIState.Admissible u P (q i)) (i : ι) (a : A) (ha : a ∈ P) :
+    q i a ≤ ∑ j, q j a := by
+  classical
+  exact Finset.single_le_sum (fun j _ => (hq j).2 a ha) (Finset.mem_univ i)
+
+end QBISimplex
+
+namespace QBIRegularVariation
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+
+/-- Smooth kernel differences form an additive class. This is not a wavefront theorem. -/
+theorem smooth_difference_transitive (f g h : X → ℝ)
+    (hfg : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (fun x => f x - g x))
+    (hgh : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (fun x => g x - h x)) :
+    ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (fun x => f x - h x) := by
+  convert hfg.add hgh using 1
+  funext x
+  ring
+
+theorem smooth_difference_symmetric (f g : X → ℝ)
+    (h : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (fun x => f x - g x)) :
+    ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (fun x => g x - f x) := by
+  convert h.neg using 1
+  funext x
+  ring
+
+/-- Affine interpolation preserves the smooth difference from a reference. -/
+theorem smooth_affine_difference (f g : X → ℝ) (t : ℝ)
+    (h : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (fun x => g x - f x)) :
+    ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (fun x => (1-t)*f x + t*g x - f x) := by
+  have hh := (contDiff_const : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (fun _ : X => t)).mul h
+  convert hh using 1
+  funext x
+  ring
+
+end QBIRegularVariation
+
+#print axioms QBISimplex.finite_mixture
+#print axioms QBISimplex.difference_bound
+#print axioms QBISimplex.difference_normalization
+#print axioms QBISimplex.constituent_bound
+#print axioms QBIRegularVariation.smooth_difference_transitive
+#print axioms QBIRegularVariation.smooth_difference_symmetric
+#print axioms QBIRegularVariation.smooth_affine_difference
