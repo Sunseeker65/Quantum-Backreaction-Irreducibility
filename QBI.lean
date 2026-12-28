@@ -1800,10 +1800,10 @@ theorem quadratic_system (q p K : ℝ → ℝ) (t : ℝ)
     HasDerivAt (fun x => q x*p x) (p t^2-K t*q t^2) t ∧
     HasDerivAt (fun x => p x*p x) (-2*K t*q t*p t) t := by
   constructor
-  · convert hq.mul hq using 1 <;> ring
+  · convert hq.mul hq using 1 ; ring
   constructor
-  · convert hq.mul hp using 1 <;> ring
-  · convert hp.mul hp using 1 <;> ring
+  · convert hq.mul hp using 1 ; ring
+  · convert hp.mul hp using 1 ; ring
 
 /-- The energy channel and the amplitude channel jointly recover momentum. -/
 theorem quadratic_channels (u v e K : ℝ) (h : e = v+K*u) : v=e-K*u := by
@@ -1816,7 +1816,7 @@ theorem observable_derivative (a b c q p K : ℝ → ℝ) (t A B C : ℝ)
     HasDerivAt (fun x => a x*(q x*q x)+b x*(q x*p x)+c x*(p x*p x))
       ((A-K t*b t)*(q t*q t)+(2*a t+B-2*K t*c t)*(q t*p t)+(b t+C)*(p t*p t)) t := by
   obtain ⟨hu, hv, hw⟩ := quadratic_system q p K t hq hp
-  convert ((ha.mul hu).add (hb.mul hv)).add (hc.mul hw) using 1 <;> ring
+  convert ((ha.mul hu).add (hb.mul hv)).add (hc.mul hw) using 1 ; ring
 
 /-- Exact cancellation criterion for a quadratic observation derivative. -/
 theorem cancellation_criterion (A B C : ℝ)
@@ -1921,3 +1921,200 @@ end QBIR14
 #print axioms QBIR14.constant_channel
 #print axioms QBIR14.channel_necessary
 #print axioms QBIR14.channel_sufficient
+
+
+namespace QBIR15
+
+/-- The trace channel for a massive conformally coupled scalar is injective
+on amplitude differences, once the physical trace identity is supplied. -/
+theorem massive_trace_injective (m : ℝ) (hm : m ≠ 0) :
+    Function.Injective (fun u : ℝ => -m^2*u) := by
+  apply QBIR14.channel_sufficient
+  exact neg_ne_zero.mpr (pow_ne_zero 2 hm)
+
+/-- State-independent trace anomaly cancels on a common background. -/
+theorem trace_difference (m u v A : ℝ) :
+    (-m^2*u+A)-(-m^2*v+A) = -m^2*(u-v) := by ring
+
+/-- Massless conformal trace is blind to the amplitude channel. -/
+theorem massless_trace (u A : ℝ) : -(0:ℝ)^2*u+A=A := by ring
+
+/-- The trace and density recover isotropic pressure (signature -+++). -/
+theorem pressure_recovery (rho p T : ℝ) (h : T = -rho+3*p) :
+    p=(T+rho)/3 := by linarith
+
+/-- Conservation in conformal time expressed through the trace. -/
+theorem trace_conservation (rho p T H drho : ℝ)
+    (ht : T = -rho+3*p) (hc : drho = -3*H*(rho+p)) :
+    drho = -H*(4*rho+T) := by rw [hc, ht]; ring
+
+/-- Algebraic rescaled density identity, the product-rule expression. -/
+theorem rescaled_density_balance (a da rho dr T : ℝ)
+    (hc : a*dr = -da*(4*rho+T)) :
+    4*a^3*da*rho+a^4*dr = -a^3*da*T := by
+  linear_combination a^3 * hc
+
+/-- Einstein trace algebra: common curvature fixes common trace. -/
+theorem einstein_trace_difference (R L g T U : ℝ) (hg : g ≠ 0)
+    (hT : -R+4*L=g*T) (hU : -R+4*L=g*U) : T=U := by
+  apply mul_left_cancel₀ hg
+  rw [← hT, ← hU]
+
+/-- Conditional transfer from amplitude separation to curvature separation. -/
+theorem curvature_trace_injective {S X : Type*} (u : S → X → ℝ)
+    (R : S → X → ℝ) (A : X → ℝ) (m g L : ℝ)
+    (hm : m ≠ 0) (hg : g ≠ 0) (hu : Function.Injective u)
+    (h : ∀ s x, -R s x+4*L=g*(-m^2*u s x+A x)) :
+    Function.Injective R := by
+  intro s t he
+  apply hu
+  funext x
+  have hs := h s x
+  have ht := h t x
+  rw [congrFun he x] at hs
+  have htr := einstein_trace_difference _ _ _ _ _ hg hs ht
+  apply massive_trace_injective m hm
+  exact add_right_cancel htr
+
+/-- A common nonzero scale factor preserves pointwise amplitude separation. -/
+theorem scale_amplitude_injective {S X : Type*} (u : S → X → ℝ)
+    (a : X → ℝ) (ha : ∀ x, a x ≠ 0) (hu : Function.Injective u) :
+    Function.Injective (fun s x => (a x)^2*u s x) := by
+  exact QBIR13.weighted_observation_injective u _ (fun x => pow_ne_zero 2 (ha x)) hu
+
+/-- Finite shell trace jets retain the full moment rank. -/
+theorem massive_shell_separation {I : Type*} [Fintype I] [DecidableEq I]
+    (k w : I → ℝ) (A : ℕ → ℕ → ℝ) (m : ℝ)
+    (hk : Function.Injective k) (ha : ∀ n, A n n ≠ 0) (hm : m ≠ 0)
+    (h : ∀ n, -m^2*(A n n*(∑ i, w i*k i^n)+
+      ∑ j ∈ Finset.range n, A n j*(∑ i, w i*k i^j))=0) : ∀ i, w i=0 := by
+  exact QBIR14.weighted_jet_separation k w A (fun _ => -m^2) hk ha
+    (fun _ => neg_ne_zero.mpr (pow_ne_zero 2 hm)) h
+
+/-- Exact even-jet hierarchy in the constant potential model. -/
+theorem constant_even_jets (k : ℝ) (u : ℕ → ℝ)
+    (h : ∀ n, u (n+1)= -4*k*u n) : ∀ n, u n=(-4*k)^n*u 0 := by
+  intro n
+  induction n with
+  | zero => simp
+  | succ n ih => rw [h n, ih, pow_succ]; ring
+
+/-- General lower triangular recurrence: equality of all jets forces equality
+of all moments, including when the coefficients depend on the background. -/
+theorem moment_difference_separation {I : Type*} [Fintype I] [DecidableEq I]
+    (k w z : I → ℝ) (A : ℕ → ℕ → ℝ)
+    (hk : Function.Injective k) (ha : ∀ n, A n n ≠ 0)
+    (h : ∀ n, A n n*(∑ i, (w i-z i)*k i^n)+
+      ∑ j ∈ Finset.range n, A n j*(∑ i, (w i-z i)*k i^j)=0) : w=z := by
+  have hz := QBIR12.triangular_moments k (fun i => w i-z i) A hk ha h
+  funext i
+  exact sub_eq_zero.mp (hz i)
+
+end QBIR15
+
+#print axioms QBIR15.massive_trace_injective
+#print axioms QBIR15.trace_difference
+#print axioms QBIR15.massless_trace
+#print axioms QBIR15.pressure_recovery
+#print axioms QBIR15.trace_conservation
+#print axioms QBIR15.rescaled_density_balance
+#print axioms QBIR15.einstein_trace_difference
+#print axioms QBIR15.curvature_trace_injective
+#print axioms QBIR15.scale_amplitude_injective
+#print axioms QBIR15.massive_shell_separation
+#print axioms QBIR15.constant_even_jets
+#print axioms QBIR15.moment_difference_separation
+
+
+namespace QBIR15Hierarchy
+
+/-- A degree filtration represented by polynomial coefficients. -/
+def Lower (n : ℕ) (f : ℝ → ℝ) : Prop :=
+  ∃ c : ℕ → ℝ, ∀ x, f x = ∑ j ∈ Finset.range n, c j*x^j
+
+ theorem lower_zero (n : ℕ) : Lower n (fun _ => 0) := by
+  refine ⟨fun _ => 0, ?_⟩
+  intro x
+  simp
+
+ theorem lower_add {n : ℕ} {f g : ℝ → ℝ} (hf : Lower n f) (hg : Lower n g) :
+    Lower n (fun x => f x+g x) := by
+  obtain ⟨c,hc⟩ := hf
+  obtain ⟨d,hd⟩ := hg
+  refine ⟨fun j => c j+d j, ?_⟩
+  intro x
+  simp only [hc x, hd x, add_mul, Finset.sum_add_distrib]
+
+ theorem lower_scale {n : ℕ} {f : ℝ → ℝ} (hf : Lower n f) (a : ℝ) :
+    Lower n (fun x => a*f x) := by
+  obtain ⟨c,hc⟩ := hf
+  refine ⟨fun j => a*c j, ?_⟩
+  intro x
+  rw [hc x, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j hj
+  ring
+
+ theorem lower_succ {n : ℕ} {f : ℝ → ℝ} (hf : Lower n f) : Lower (n+1) f := by
+  obtain ⟨c,hc⟩ := hf
+  refine ⟨fun j => if j<n then c j else 0, ?_⟩
+  intro x
+  rw [hc x, Finset.sum_range_succ]
+  simp only [lt_irrefl, ite_false, zero_mul, add_zero]
+  apply Finset.sum_congr rfl
+  intro j hj
+  simp [Finset.mem_range.mp hj]
+
+/-- Multiplication by the spectral parameter raises the filtration by one. -/
+ theorem lower_mul_x {n : ℕ} {f : ℝ → ℝ} (hf : Lower n f) :
+    Lower (n+1) (fun x => x*f x) := by
+  obtain ⟨c,hc⟩ := hf
+  refine ⟨fun j => match j with | 0 => 0 | j+1 => c j, ?_⟩
+  intro x
+  rw [hc x, Finset.mul_sum, Finset.sum_range_succ']
+  simp only [zero_mul, add_zero]
+  apply Finset.sum_congr rfl
+  intro j hj
+  rw [pow_succ]
+  ring
+
+/-- A leading term and strictly lower remainder propagate under the recurrence. -/
+ theorem hierarchy_step (n : ℕ) (c : ℝ) (r s : ℝ → ℝ)
+    (hr : Lower n r) (hs : Lower (n+1) s) :
+    ∃ t : ℝ → ℝ, Lower (n+1) t ∧
+      ∀ x, -4*x*(c*x^n+r x)+s x=(-4*c)*x^(n+1)+t x := by
+  refine ⟨fun x => -4*(x*r x)+s x, lower_add (lower_scale (lower_mul_x hr) (-4)) hs, ?_⟩
+  intro x
+  rw [pow_succ]
+  ring
+
+/-- All orders, not just a fixed list of jets: conditional degree-controlled
+recursion implies a nonzero leading coefficient at every order. -/
+ theorem hierarchy_all (J S : ℕ → ℝ → ℝ)
+    (h0 : ∀ x, J 0 x=1)
+    (hs : ∀ n, Lower (n+1) (S n))
+    (h : ∀ n x, J (n+1) x= -4*x*J n x+S n x) :
+    ∀ n, ∃ r : ℝ → ℝ, Lower n r ∧ ∀ x, J n x=(-4:ℝ)^n*x^n+r x := by
+  intro n
+  induction n with
+  | zero =>
+    refine ⟨fun _ => 0, lower_zero 0, ?_⟩
+    intro x
+    simp [h0 x]
+  | succ n ih =>
+    obtain ⟨r,hr,he⟩ := ih
+    obtain ⟨t,ht,ht'⟩ := hierarchy_step n ((-4:ℝ)^n) r (S n) hr (hs n)
+    refine ⟨t,ht, ?_⟩
+    intro x
+    rw [h n x, he x, ht' x, pow_succ (-4:ℝ) n]
+    ring
+
+end QBIR15Hierarchy
+
+#print axioms QBIR15Hierarchy.lower_zero
+#print axioms QBIR15Hierarchy.lower_add
+#print axioms QBIR15Hierarchy.lower_scale
+#print axioms QBIR15Hierarchy.lower_succ
+#print axioms QBIR15Hierarchy.lower_mul_x
+#print axioms QBIR15Hierarchy.hierarchy_step
+#print axioms QBIR15Hierarchy.hierarchy_all
