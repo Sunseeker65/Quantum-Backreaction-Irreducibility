@@ -705,6 +705,7 @@ theorem reconstructed_superposition (B : X →ₗ[ℝ] Y) (d : ι → X)
     Function.Injective R := by
   intro t s he
   apply hi
+  change (∑ i, t i • B (d i)) = (∑ i, s i • B (d i))
   rw [← h t, ← h s, he]
 
 /-- A differentiable factorization with a finite-dimensional intermediate
