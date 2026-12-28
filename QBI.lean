@@ -1672,3 +1672,62 @@ end QBIR11
 #print axioms QBIR11.oscillator_square_second
 #print axioms QBIR11.jet_recurrence
 #print axioms QBIR11.jet_response_injective
+
+namespace QBIR12
+
+/-- Time-dependent oscillator energy balance. -/
+theorem variable_energy (q p K : ℝ → ℝ) (t d : ℝ)
+    (hq : HasDerivAt q (p t) t) (hp : HasDerivAt p (-K t*q t) t)
+    (hk : HasDerivAt K d t) :
+    HasDerivAt (fun u => (p u)^2 + K u*(q u)^2) (d*(q t)^2) t := by
+  convert (hp.pow 2).add (hk.mul (hq.pow 2)) using 1; ring
+
+/-- Damped mode energy balance. -/
+theorem damped_energy (q p K : ℝ → ℝ) (t d H : ℝ)
+    (hq : HasDerivAt q (p t) t) (hp : HasDerivAt p (-K t*q t-H*p t) t)
+    (hk : HasDerivAt K d t) :
+    HasDerivAt (fun u => (p u)^2 + K u*(q u)^2)
+      (d*(q t)^2-2*H*(p t)^2) t := by
+  convert (hp.pow 2).add (hk.mul (hq.pow 2)) using 1; ring
+
+/-- A triangular observation transformation with nonzero diagonal is injective. -/
+theorem triangular_transform (A : ℕ → ℕ → ℝ) (x : ℕ → ℝ)
+    (hd : ∀ n, A n n ≠ 0)
+    (hz : ∀ n, A n n*x n + ∑ j ∈ Finset.range n, A n j*x j = 0) :
+    ∀ n, x n = 0 := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    have hs : (∑ j ∈ Finset.range n, A n j*x j) = 0 := by
+      apply Finset.sum_eq_zero
+      intro j hj
+      rw [ih j (Finset.mem_range.mp hj), mul_zero]
+    have hn := hz n
+    rw [hs, add_zero] at hn
+    exact (mul_eq_zero.mp hn).resolve_left (hd n)
+
+/-- Lower-order mixing of moments cannot conceal a nonzero weight. -/
+theorem triangular_moments {I : Type*} [Fintype I] [DecidableEq I]
+    (k w : I → ℝ) (A : ℕ → ℕ → ℝ) (hk : Function.Injective k)
+    (hd : ∀ n, A n n ≠ 0)
+    (hz : ∀ n, A n n*(∑ i, w i*k i^n) +
+      ∑ j ∈ Finset.range n, A n j*(∑ i, w i*k i^j) = 0) :
+    ∀ i, w i = 0 := by
+  have hm := triangular_transform A (fun n => ∑ i, w i*k i^n) hd hz
+  exact QBIR11.moments_separate k w hk hm
+
+/-- Geometric reconstruction with an injective source map. -/
+theorem reconstruction_injective {S G O : Type*} (source : S → O)
+    (geometry : S → G) (observe : G → O)
+    (hs : Function.Injective source) (h : ∀ s, observe (geometry s) = source s) :
+    Function.Injective geometry := by
+  intro x y he
+  apply hs
+  rw [← h x, ← h y, he]
+
+end QBIR12
+#print axioms QBIR12.variable_energy
+#print axioms QBIR12.damped_energy
+#print axioms QBIR12.triangular_transform
+#print axioms QBIR12.triangular_moments
+#print axioms QBIR12.reconstruction_injective
