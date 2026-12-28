@@ -1612,23 +1612,27 @@ theorem moment_map_injective {I : Type*} [Fintype I] [DecidableEq I]
 theorem oscillator_energy (q p : ℝ → ℝ) (K t : ℝ)
     (hq : HasDerivAt q (p t) t) (hp : HasDerivAt p (-K*q t) t) :
     HasDerivAt (fun u => (p u)^2 + K*(q u)^2) 0 t := by
-  convert (hp.pow 2).add ((hq.pow 2).const_mul K) using 1 <;> ring
+  convert (hp.pow 2).add ((hq.pow 2).const_mul K) using 1; ring
 
 /-- The squared mode amplitude obeys a third-order differential identity.
     The derivative of 2(p²-Kq²) is -4K times the derivative of q². -/
 theorem oscillator_square_third (q p : ℝ → ℝ) (K t : ℝ)
     (hq : HasDerivAt q (p t) t) (hp : HasDerivAt p (-K*q t) t) :
     HasDerivAt (fun u => 2*((p u)^2-K*(q u)^2)) (-4*K*(2*q t*p t)) t := by
-  convert ((hp.pow 2).sub ((hq.pow 2).const_mul K)).const_mul 2 using 1 <;> ring
+  convert ((hp.pow 2).sub ((hq.pow 2).const_mul K)).const_mul 2 using 1; ring
 
 theorem oscillator_square_first (q p : ℝ → ℝ) (t : ℝ)
     (hq : HasDerivAt q (p t) t) : HasDerivAt (fun u => (q u)^2) (2*q t*p t) t := by
-  convert hq.pow 2 using 1 <;> ring
+  convert hq.pow 2 using 1; ring
 
 theorem oscillator_square_second (q p : ℝ → ℝ) (K t : ℝ)
     (hq : HasDerivAt q (p t) t) (hp : HasDerivAt p (-K*q t) t) :
     HasDerivAt (fun u => 2*q u*p u) (2*((p t)^2-K*(q t)^2)) t := by
-  convert (hq.mul hp).const_mul 2 using 1 <;> ring
+  convert (hq.mul hp).const_mul 2 using 1
+  · funext u
+    change 2 * q u * p u = q u * p u * 2
+    ring
+  · ring
 
 /-- Even derivative data of the squared modes, once their recurrence is
     established, determine the power moments. -/
