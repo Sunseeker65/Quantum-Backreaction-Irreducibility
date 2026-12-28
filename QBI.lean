@@ -1680,7 +1680,7 @@ theorem variable_energy (q p K : ℝ → ℝ) (t d : ℝ)
     (hq : HasDerivAt q (p t) t) (hp : HasDerivAt p (-K t*q t) t)
     (hk : HasDerivAt K d t) :
     HasDerivAt (fun u => (p u)^2 + K u*(q u)^2) (d*(q t)^2) t := by
-  convert (hp.pow 2).add (hk.mul (hq.pow 2)) using 1 <;> simp only [Pi.pow_apply] <;> ring
+  convert (hp.pow 2).add (hk.mul (hq.pow 2)) using 1; simp only [Pi.pow_apply]; ring
 
 /-- Damped mode energy balance. -/
 theorem damped_energy (q p K : ℝ → ℝ) (t d H : ℝ)
@@ -1688,7 +1688,7 @@ theorem damped_energy (q p K : ℝ → ℝ) (t d H : ℝ)
     (hk : HasDerivAt K d t) :
     HasDerivAt (fun u => (p u)^2 + K u*(q u)^2)
       (d*(q t)^2-2*H*(p t)^2) t := by
-  convert (hp.pow 2).add (hk.mul (hq.pow 2)) using 1 <;> simp only [Pi.pow_apply] <;> ring
+  convert (hp.pow 2).add (hk.mul (hq.pow 2)) using 1; simp only [Pi.pow_apply]; ring
 
 /-- A triangular observation transformation with nonzero diagonal is injective. -/
 theorem triangular_transform (A : ℕ → ℕ → ℝ) (x : ℕ → ℝ)
@@ -1731,3 +1731,61 @@ end QBIR12
 #print axioms QBIR12.triangular_transform
 #print axioms QBIR12.triangular_moments
 #print axioms QBIR12.reconstruction_injective
+
+namespace QBIR13
+
+/-- The third derivative of the squared mode on a variable background. -/
+theorem variable_square_third (q p K : ℝ → ℝ) (t d : ℝ)
+    (hq : HasDerivAt q (p t) t) (hp : HasDerivAt p (-K t*q t) t)
+    (hk : HasDerivAt K d t) :
+    HasDerivAt (fun u => 2*((p u)^2-K u*(q u)^2))
+      (-4*K t*(2*q t*p t)-2*d*(q t)^2) t := by
+  convert ((hp.pow 2).sub (hk.mul (hq.pow 2))).const_mul 2 using 1
+  simp only [Pi.pow_apply]
+  ring
+
+/-- Energy and squared amplitude determine the squared momentum. -/
+theorem momentum_recovery (p q K : ℝ) :
+    (p^2+K*q^2)-K*q^2=p^2 := by ring
+
+/-- The variable part of the energy derivative vanishes in the constant-potential case. -/
+theorem constant_potential_energy (q p K : ℝ → ℝ) (t : ℝ)
+    (hq : HasDerivAt q (p t) t) (hp : HasDerivAt p (-K t*q t) t)
+    (hk : HasDerivAt K 0 t) :
+    HasDerivAt (fun u => (p u)^2+K u*(q u)^2) 0 t := by
+  simpa using QBIR12.variable_energy q p K t 0 hq hp hk
+
+/-- A nonzero common potential derivative permits recovery of amplitude differences. -/
+theorem energy_response_separation (d x y : ℝ) (hd : d ≠ 0)
+    (h : d*x=d*y) : x=y := mul_left_cancel₀ hd h
+
+/-- Nonzero common multipliers preserve injectivity of an observation family. -/
+theorem weighted_observation_injective {S T : Type*} (F : S → T → ℝ)
+    (d : T → ℝ) (hd : ∀ t, d t ≠ 0) (hF : Function.Injective F) :
+    Function.Injective (fun s t => d t * F s t) := by
+  intro x y h
+  apply hF
+  funext t
+  exact mul_left_cancel₀ (hd t) (congrFun h t)
+
+/-- A common state-independent contribution cannot erase differences. -/
+theorem common_offset_injective {S T : Type*} (F : S → T → ℝ)
+    (b : T → ℝ) (hF : Function.Injective F) :
+    Function.Injective (fun s t => F s t + b t) := by
+  intro x y h
+  apply hF
+  funext t
+  exact add_right_cancel (congrFun h t)
+
+/-- A vanishing multiplier erases all information at that observation. -/
+theorem vanishing_response (d x y : ℝ) (hd : d = 0) : d*x=d*y := by
+  simp [hd]
+
+end QBIR13
+#print axioms QBIR13.variable_square_third
+#print axioms QBIR13.momentum_recovery
+#print axioms QBIR13.constant_potential_energy
+#print axioms QBIR13.energy_response_separation
+#print axioms QBIR13.weighted_observation_injective
+#print axioms QBIR13.common_offset_injective
+#print axioms QBIR13.vanishing_response
