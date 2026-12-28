@@ -2050,6 +2050,7 @@ def Lower (n : ℕ) (f : ℝ → ℝ) : Prop :=
   obtain ⟨c,hc⟩ := hf
   refine ⟨fun j => a*c j, ?_⟩
   intro x
+  dsimp only
   rw [hc x, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro j hj
@@ -2071,6 +2072,7 @@ def Lower (n : ℕ) (f : ℝ → ℝ) : Prop :=
   obtain ⟨c,hc⟩ := hf
   refine ⟨fun j => match j with | 0 => 0 | j+1 => c j, ?_⟩
   intro x
+  dsimp only
   rw [hc x, Finset.mul_sum, Finset.sum_range_succ']
   simp only [zero_mul, add_zero]
   apply Finset.sum_congr rfl
