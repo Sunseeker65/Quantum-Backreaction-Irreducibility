@@ -1432,11 +1432,11 @@ theorem cardinal_observation {I : Type*} [Fintype I] [DecidableEq I]
   classical
   by_cases h : i = j
   · subst j
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     apply Finset.prod_eq_one
     intro l hl
     exact div_self (sub_ne_zero.mpr (fun he => (Finset.mem_erase.mp hl).1 (hk he).symm))
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     apply Finset.prod_eq_zero (i := j)
     · simp [Ne.symm h]
     · simp
@@ -1463,3 +1463,208 @@ end QBIR10
 #print axioms QBIR10.geometry_source_separation
 #print axioms QBIR10.cardinal_observation
 #print axioms QBIR10.shell_test_injective
+
+namespace FHTN48Conformal
+open FHTN38Ward
+
+def residual (a v E : ℝ → ℝ) (K Λ g : ℝ) (t : ℝ) : ℝ :=
+  3*((v t)^2+K*(a t)^2)-Λ*(a t)^4-g*E t
+
+def force (a S : ℝ → ℝ) (K Λ g m : ℝ) (t : ℝ) : ℝ :=
+  -K*a t+(2*Λ/3)*(a t)^3+g*m*S t/6
+
+theorem residual_derivative (a v E S : ℝ → ℝ) (K Λ g m t w : ℝ)
+    (ha : HasDerivAt a (v t) t) (hv : HasDerivAt v w t)
+    (hE : HasDerivAt E (m*v t*S t) t) :
+    HasDerivAt (residual a v E K Λ g)
+      (6*v t*(w-force a S K Λ g m t)) t := by
+  have h := (((hv.pow 2).add ((ha.pow 2).const_mul K)).const_mul 3).sub
+    ((ha.pow 4).const_mul Λ)
+  have hd := h.sub (hE.const_mul g)
+  change HasDerivAt (fun u => 3*((v u)^2+K*(a u)^2)-Λ*(a u)^4-g*E u) _ t
+  apply hd.congr_deriv
+  unfold force
+  ring
+
+theorem residual_constant (a v E S : ℝ → ℝ) (K Λ g m : ℝ)
+    (ha : ∀ t, HasDerivAt a (v t) t)
+    (hv : ∀ t, HasDerivAt v (force a S K Λ g m t) t)
+    (hE : ∀ t, HasDerivAt E (m*v t*S t) t) (t s : ℝ) :
+    residual a v E K Λ g t = residual a v E K Λ g s := by
+  have h (u : ℝ) : HasDerivAt (residual a v E K Λ g) 0 u := by
+    simpa using residual_derivative a v E S K Λ g m u _ (ha u) (hv u) (hE u)
+  exact is_const_of_deriv_eq_zero (fun u => (h u).differentiableAt) (fun u => (h u).deriv) t s
+
+theorem constraint_propagates (a v E S : ℝ → ℝ) (K Λ g m : ℝ)
+    (ha : ∀ t, HasDerivAt a (v t) t)
+    (hv : ∀ t, HasDerivAt v (force a S K Λ g m t) t)
+    (hE : ∀ t, HasDerivAt E (m*v t*S t) t) (s : ℝ)
+    (hs : residual a v E K Λ g s = 0) :
+    ∀ t, residual a v E K Λ g t = 0 :=
+  fun t => (residual_constant a v E S K Λ g m ha hv hE t s).trans hs
+
+end FHTN48Conformal
+#print axioms FHTN48Conformal.residual_derivative
+#print axioms FHTN48Conformal.residual_constant
+#print axioms FHTN48Conformal.constraint_propagates
+
+namespace QBISeriesWard
+open MeasureTheory Filter
+theorem dominated_series_ward (E S : ℕ → ℝ → ℝ) (b : ℝ → ℝ)
+    (e d : ℕ → ℝ) (he : Summable e) (hd : Summable d)
+    (hE : ∀ j t, ‖E j t‖ ≤ e j) (hS : ∀ j t, ‖S j t‖ ≤ d j)
+    (L : ℝ) (hL : 0 ≤ L) (hb : ∀ t, ‖b t‖ ≤ L)
+    (hw : ∀ j t, HasDerivAt (E j) (b t*S j t) t) (t : ℝ) :
+    HasDerivAt (fun u => ∑' j, E j u) (b t*(∑' j, S j t)) t := by
+  have en : ∀ j, 0 ≤ e j := fun j => (norm_nonneg (E j t)).trans (hE j t)
+  have dn : ∀ j, 0 ≤ d j := fun j => (norm_nonneg (S j t)).trans (hS j t)
+  have ei : Integrable e Measure.count := integrable_count_iff.mpr (by simpa only [Real.norm_eq_abs, abs_of_nonneg (en _)] using he)
+  have di : Integrable d Measure.count := integrable_count_iff.mpr (by simpa only [Real.norm_eq_abs, abs_of_nonneg (dn _)] using hd)
+  have em (u : ℝ) : Integrable (fun j => E j u) Measure.count :=
+    ei.mono' (measurable_of_countable _).aestronglyMeasurable (Eventually.of_forall (fun j => hE j u))
+  have sm (u : ℝ) : Integrable (fun j => S j u) Measure.count :=
+    di.mono' (measurable_of_countable _).aestronglyMeasurable (Eventually.of_forall (fun j => hS j u))
+  have hbound (j : ℕ) (u : ℝ) : ‖b u*S j u‖ ≤ L*d j := by
+    rw [norm_mul]
+    exact mul_le_mul (hb u) (hS j u) (norm_nonneg _) hL
+  have h := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (𝕜:=ℝ)
+    (μ:=Measure.count) (F:=fun u j => E j u) (F':=fun u j => b u*S j u)
+    (x₀:=t) (bound:=fun j => L*d j)
+    (Metric.ball_mem_nhds t (by norm_num : (0:ℝ)<1))
+    (Eventually.of_forall (fun _ => (measurable_of_countable _).aestronglyMeasurable))
+    (em t) (measurable_of_countable _).aestronglyMeasurable
+    (Eventually.of_forall (fun j u _ => hbound j u)) (di.const_mul L)
+    (Eventually.of_forall (fun j u _ => hw j u))).2
+  have hs : (∫ j, S j t ∂Measure.count) = ∑' j, S j t := by
+    rw [integral_countable (sm t)]
+    simp [measureReal_def]
+  rw [integral_const_mul, hs] at h
+  have hf : (fun u => ∫ j, E j u ∂Measure.count) = (fun u => ∑' j, E j u) := by
+    funext u
+    rw [integral_countable (em u)]
+    simp [measureReal_def]
+  rw [hf] at h
+  exact h
+
+end QBISeriesWard
+#print axioms QBISeriesWard.dominated_series_ward
+
+namespace QBIR11
+open scoped BigOperators
+
+/-- All power moments separate finite signed weights, without postulating
+    independent observation functions. -/
+theorem moment_product_zero {I : Type*} [Fintype I] [DecidableEq I]
+    (k w : I → ℝ) (h : ∀ n : ℕ, ∑ j, w j * k j ^ n = 0)
+    (S : Finset I) (n : ℕ) :
+    ∑ j, w j * k j ^ n * (∏ l ∈ S, (k j - k l)) = 0 := by
+  induction S using Finset.induction_on generalizing n with
+  | empty => simpa using h n
+  | @insert a S ha ih =>
+    simp only [Finset.prod_insert ha]
+    calc
+      _ = (∑ j, w j * k j ^ (n+1) * (∏ l ∈ S, (k j-k l))) -
+          k a * (∑ j, w j * k j ^ n * (∏ l ∈ S, (k j-k l))) := by
+        rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+        apply Finset.sum_congr rfl
+        intro j _
+        rw [pow_succ]
+        ring
+      _ = 0 := by rw [ih (n+1), ih n]; ring
+
+/-- A nonzero weight at a distinct label is detected by power moments. -/
+theorem moments_separate {I : Type*} [Fintype I] [DecidableEq I]
+    (k w : I → ℝ) (hk : Function.Injective k)
+    (h : ∀ n : ℕ, ∑ j, w j * k j ^ n = 0) (i : I) : w i = 0 := by
+  have hz := moment_product_zero k w h (Finset.univ.erase i) 0
+  simp only [pow_zero, mul_one] at hz
+  have hs : (∑ j, w j * (∏ l ∈ Finset.univ.erase i, (k j-k l))) =
+      w i * (∏ l ∈ Finset.univ.erase i, (k i-k l)) := by
+    apply Finset.sum_eq_single i
+    · intro j _ hj
+      have hp : (∏ l ∈ Finset.univ.erase i, (k j-k l)) = 0 := by
+        apply Finset.prod_eq_zero (i := j)
+        · simp [hj]
+        · simp
+      rw [hp, mul_zero]
+    · simp
+  rw [hs] at hz
+  have hp : (∏ l ∈ Finset.univ.erase i, (k i-k l)) ≠ 0 := by
+    apply Finset.prod_ne_zero_iff.mpr
+    intro l hl
+    exact sub_ne_zero.mpr (fun he => (Finset.mem_erase.mp hl).1 (hk he).symm)
+  exact (mul_eq_zero.mp hz).resolve_right hp
+
+/-- The moment map is injective for arbitrary finite sets of distinct labels. -/
+theorem moment_map_injective {I : Type*} [Fintype I] [DecidableEq I]
+    (k : I → ℝ) (hk : Function.Injective k) :
+    Function.Injective (fun w : I → ℝ => fun n : ℕ => ∑ j, w j * k j ^ n) := by
+  intro w z he
+  funext i
+  have h : ∀ n : ℕ, ∑ j, (w j-z j) * k j ^ n = 0 := by
+    intro n
+    have hn := congrFun he n
+    change (∑ j, w j * k j ^ n) = (∑ j, z j * k j ^ n) at hn
+    simp only [sub_mul, Finset.sum_sub_distrib, hn, sub_self]
+  exact sub_eq_zero.mp (moments_separate k (fun j => w j-z j) hk h i)
+
+/-- A massive scalar mode on a static background: energy is constant. -/
+theorem oscillator_energy (q p : ℝ → ℝ) (K t : ℝ)
+    (hq : HasDerivAt q (p t) t) (hp : HasDerivAt p (-K*q t) t) :
+    HasDerivAt (fun u => (p u)^2 + K*(q u)^2) 0 t := by
+  convert (hp.pow 2).add ((hq.pow 2).const_mul K) using 1 <;> ring
+
+/-- The squared mode amplitude obeys a third-order differential identity.
+    The derivative of 2(p²-Kq²) is -4K times the derivative of q². -/
+theorem oscillator_square_third (q p : ℝ → ℝ) (K t : ℝ)
+    (hq : HasDerivAt q (p t) t) (hp : HasDerivAt p (-K*q t) t) :
+    HasDerivAt (fun u => 2*((p u)^2-K*(q u)^2)) (-4*K*(2*q t*p t)) t := by
+  convert ((hp.pow 2).sub ((hq.pow 2).const_mul K)).const_mul 2 using 1 <;> ring
+
+theorem oscillator_square_first (q p : ℝ → ℝ) (t : ℝ)
+    (hq : HasDerivAt q (p t) t) : HasDerivAt (fun u => (q u)^2) (2*q t*p t) t := by
+  convert hq.pow 2 using 1 <;> ring
+
+theorem oscillator_square_second (q p : ℝ → ℝ) (K t : ℝ)
+    (hq : HasDerivAt q (p t) t) (hp : HasDerivAt p (-K*q t) t) :
+    HasDerivAt (fun u => 2*q u*p u) (2*((p t)^2-K*(q t)^2)) t := by
+  convert (hq.mul hp).const_mul 2 using 1 <;> ring
+
+/-- Even derivative data of the squared modes, once their recurrence is
+    established, determine the power moments. -/
+theorem jet_recurrence (J : ℕ → ℝ) (k c : ℝ)
+    (h0 : J 0 = c) (h : ∀ n, J (n+1) = k * J n) :
+    ∀ n, J n = c * k^n := by
+  intro n
+  induction n with
+  | zero => simpa using h0
+  | succ n ih => rw [h, ih, pow_succ]; ring
+
+/-- Nonzero initial jet factors and distinct recurrence labels imply
+    injectivity of the entire jet response. -/
+theorem jet_response_injective {I : Type*} [Fintype I] [DecidableEq I]
+    (J : I → ℕ → ℝ) (k c : I → ℝ) (hk : Function.Injective k)
+    (hc : ∀ i, c i ≠ 0) (h0 : ∀ i, J i 0 = c i)
+    (h : ∀ i n, J i (n+1) = k i * J i n) :
+    Function.Injective (fun w : I → ℝ => fun n : ℕ => ∑ i, w i * J i n) := by
+  intro w z he
+  have hj : ∀ i n, J i n = c i * k i ^ n := fun i => jet_recurrence (J i) (k i) (c i) (h0 i) (h i)
+  have hm : (fun n : ℕ => ∑ i, (w i*c i)*k i^n) =
+      (fun n : ℕ => ∑ i, (z i*c i)*k i^n) := by
+    funext n
+    have hn := congrFun he n
+    simpa only [hj, mul_assoc] using hn
+  have hw := moment_map_injective k hk hm
+  funext i
+  exact mul_right_cancel₀ (hc i) (congrFun hw i)
+
+end QBIR11
+#print axioms QBIR11.moment_product_zero
+#print axioms QBIR11.moments_separate
+#print axioms QBIR11.moment_map_injective
+#print axioms QBIR11.oscillator_energy
+#print axioms QBIR11.oscillator_square_third
+#print axioms QBIR11.oscillator_square_first
+#print axioms QBIR11.oscillator_square_second
+#print axioms QBIR11.jet_recurrence
+#print axioms QBIR11.jet_response_injective
