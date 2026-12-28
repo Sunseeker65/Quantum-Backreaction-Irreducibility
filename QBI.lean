@@ -914,3 +914,87 @@ end QBIWitness
 #print axioms QBIWitness.prefix_response_injective
 #print axioms QBIWitness.reconstructed_weights
 #print axioms QBIWitness.positive_budget
+
+namespace QBICausalConstruction
+open scoped BigOperators
+
+/-- Continuous delayed ramp, rather than a stipulated response matrix. -/
+def ramp (a t : ℝ) : ℝ := max 0 (t - a)
+
+theorem ramp_before (a t : ℝ) (h : t ≤ a) : ramp a t = 0 := by
+  exact max_eq_left (sub_nonpos.mpr h)
+
+theorem ramp_after (a t : ℝ) (h : a ≤ t) : ramp a t = t - a := by
+  exact max_eq_right (sub_nonneg.mpr h)
+
+theorem ramp_continuous (a : ℝ) : Continuous (ramp a) := by
+  unfold ramp
+  fun_prop
+
+theorem ramp_nonnegative (a t : ℝ) : 0 ≤ ramp a t := by
+  exact le_max_left _ _
+
+/-- Integer-spaced delays and intermediate observations give an exact causal matrix. -/
+theorem delayed_upper_zero (i j : ℕ) (h : i < j) :
+    ramp (j : ℝ) ((i : ℝ) + 1 / 2) = 0 := by
+  apply ramp_before
+  have hh : (i : ℝ) + 1 ≤ (j : ℝ) := by exact_mod_cast (Nat.succ_le_of_lt h)
+  linarith
+
+theorem delayed_diagonal (i : ℕ) :
+    ramp (i : ℝ) ((i : ℝ) + 1 / 2) = 1 / 2 := by
+  rw [ramp_after _ _ (by linarith)]
+  ring
+
+/-- A smooth polynomial onset surrogate: zero before onset, positive afterwards.
+    No claim of infinite differentiability is made. -/
+def powerRamp (k : ℕ) (a t : ℝ) : ℝ := ramp a t ^ (k + 1)
+
+theorem powerRamp_before (k : ℕ) (a t : ℝ) (h : t ≤ a) :
+    powerRamp k a t = 0 := by
+  simp [powerRamp, ramp_before a t h]
+
+theorem powerRamp_positive (k : ℕ) (a t : ℝ) (h : a < t) :
+    0 < powerRamp k a t := by
+  unfold powerRamp
+  rw [ramp_after a t h.le]
+  exact pow_pos (sub_pos.mpr h) _
+
+theorem powerRamp_continuous (k : ℕ) (a : ℝ) : Continuous (powerRamp k a) := by
+  exact (ramp_continuous a).pow _
+
+end QBICausalConstruction
+
+namespace QBIQuadraticSource
+
+/-- Polarization of a symmetric bilinear source: an algebraic model of
+    the state-dependent classical contribution to a quadratic observable. -/
+theorem quadratic_variation {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (x y : V) (t : ℝ)
+    (hs : B y x = B x y) :
+    B (x + t • y) (x + t • y) = B x x + 2 * t * B x y + t^2 * B y y := by
+  simp [map_add, map_smul, hs, smul_eq_mul]
+  ring
+
+/-- Opposite displacements cancel the quadratic remainder exactly. -/
+theorem central_variation {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (x y : V) (t : ℝ)
+    (hs : B y x = B x y) :
+    B (x + t • y) (x + t • y) - B (x + (-t) • y) (x + (-t) • y) =
+      4 * t * B x y := by
+  rw [quadratic_variation B x y t hs, quadratic_variation B x y (-t) hs]
+  ring
+
+end QBIQuadraticSource
+
+#print axioms QBICausalConstruction.ramp_before
+#print axioms QBICausalConstruction.ramp_after
+#print axioms QBICausalConstruction.ramp_continuous
+#print axioms QBICausalConstruction.ramp_nonnegative
+#print axioms QBICausalConstruction.delayed_upper_zero
+#print axioms QBICausalConstruction.delayed_diagonal
+#print axioms QBICausalConstruction.powerRamp_before
+#print axioms QBICausalConstruction.powerRamp_positive
+#print axioms QBICausalConstruction.powerRamp_continuous
+#print axioms QBIQuadraticSource.quadratic_variation
+#print axioms QBIQuadraticSource.central_variation
