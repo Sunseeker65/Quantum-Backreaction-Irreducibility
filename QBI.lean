@@ -555,8 +555,9 @@ theorem dominated_perturbation {A : Type*} [AddCommGroup A] [Module ℝ A]
     have h2 := mul_le_mul_of_nonneg_right ht (hp.2 a ha)
     have h3 : |t*d a| ≤ p a := by
       rw [abs_mul]
-      calc |t| * |d a| ≤ |t| * (C*p a) := h1
-        _ = (|t|*C)*p a := by ring
+      calc
+        abs t * abs (d a) ≤ abs t * (C * p a) := h1
+        _ = (abs t * C) * p a := by ring
         _ ≤ p a := by simpa using h2
     linarith [(abs_le.mp h3).1]
 
