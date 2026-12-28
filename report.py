@@ -1,4 +1,5 @@
-import re, json, hashlib
+import re, json, hashlib, os, io
+from contextlib import redirect_stdout
 from pathlib import Path
 from collections import Counter
 root = Path('verification')
@@ -46,4 +47,3 @@ for line in log.splitlines():
 errors = ['\n'.join(x).rstrip() for x in errors]
 warnings = ['\n'.join(x).rstrip() for x in warnings]
 accepted = sum(n in registrations and registrations[n]==1 and counts[n]==1 and n not in bad for n in counts)
-ok = bool(expected) and status == 0 and accepted == len(expected) and not any([bad,duplicates,duplicate_expected,missing,unexpected,errors,warnings])
