@@ -3234,14 +3234,16 @@ theorem equal_density_constraint (a v K L g e f : ℝ) (ha : a ≠ 0) (hg : g �
   unfold QBIR22.constraint density at h
   have hh : g*e=g*f := by
     field_simp at h
-    linear_combination h
+    linarith
   exact mul_left_cancel₀ hg hh
 
 /-- A positive background plus a finite positive energy update stays positive. -/
 theorem total_density_positive {I : Type*} [Fintype I] (a m b : ℝ) (w k q p : I → ℝ)
     (hb : 0 < b) (hw : ∀ i, 0 ≤ w i) :
     0 < b+density a (∑ i, w i*energy (k i) m a (q i) (p i)) := by
-  have h := density_nonneg a _ (Finset.sum_nonneg fun i _ => mul_nonneg (hw i) (energy_nonneg _ _ _ _ _))
+  have hs : 0 ≤ ∑ i, w i * energy (k i) m a (q i) (p i) := by
+    exact Finset.sum_nonneg fun i _ => mul_nonneg (hw i) (energy_nonneg (k i) m a (q i) (p i))
+  have h := density_nonneg a _ hs
   linarith
 
 /-- The compensating energy coefficient is nonzero for a massive normalized mode. -/
@@ -3255,7 +3257,7 @@ theorem normalized_energy_positive (k m a : ℝ) (hm : m ≠ 0) (ha : a ≠ 0) :
 theorem compensation_budget {I : Type*} [Fintype I] (c w : I → ℝ) (d z : ℝ)
     (hd : 0 < d) (h : ∑ i, c i*w i < d*z) : 0 < QBIR23.compensated c d z w := by
   unfold QBIR23.compensated
-  have hh := (div_lt_iff₀ hd).2 h
+  have hh : (∑ i, c i*w i) / d < z := (div_lt_iff₀ hd).2 (by simpa only [mul_comm z d] using h)
   linarith
 
 /-- Finite weighted positive covariance updates, integrated over directions. -/
