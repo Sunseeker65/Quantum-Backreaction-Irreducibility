@@ -3375,7 +3375,7 @@ theorem mode_force_bound (k m a b q p R Q : ℝ)
       constructor <;> linarith [neg_abs_le (-(k^2+m^2*a^2)*(q-p)), le_abs_self (-(k^2+m^2*a^2)*(q-p)), neg_abs_le (m^2*(a^2-b^2)*p), le_abs_self (m^2*(a^2-b^2)*p)]
     _ = (k^2+m^2*a^2)*|q-p|+m^2 * |a^2-b^2| * |p| := by
       simp only [abs_mul, abs_neg, abs_of_nonneg hK, abs_of_nonneg (sq_nonneg m)]
-    _ ≤ _ := add_le_add_left (mul_le_mul (mul_le_mul_of_nonneg_left
+    _ ≤ _ := add_le_add_right (mul_le_mul (mul_le_mul_of_nonneg_left
       (QBIR23.square_difference_bound a b R ha hb) (sq_nonneg m)) hp (abs_nonneg p)
       (mul_nonneg (sq_nonneg m) hD)) _
 
