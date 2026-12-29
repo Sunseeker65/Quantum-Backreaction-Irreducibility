@@ -2461,3 +2461,108 @@ end QBIR18
 #print axioms QBIR18.tower_product
 #print axioms QBIR18.continuous_recurrence
 #print axioms QBIR18.continuous_even_separation
+
+namespace QBIR19
+
+/-- Finite positive covariance additions: positivity on arbitrary real tests. -/
+theorem positive_addition {I : Type*} [Fintype I] (w z : I → ℝ)
+    (hw : ∀ i, 0 ≤ w i) : 0 ≤ ∑ i, w i * (z i)^2 := by
+  exact Finset.sum_nonneg fun i _ => mul_nonneg (hw i) (sq_nonneg _)
+
+/-- Real and imaginary components of a complex mode test. -/
+theorem positive_complex_components {I : Type*} [Fintype I] (w r s : I → ℝ)
+    (hw : ∀ i, 0 ≤ w i) : 0 ≤ ∑ i, w i * ((r i)^2+(s i)^2) := by
+  exact Finset.sum_nonneg fun i _ => mul_nonneg (hw i) (add_nonneg (sq_nonneg _) (sq_nonneg _))
+
+/-- Pairing opposite phases removes dependence on the absolute spatial phase. -/
+theorem phase_pair (x y : ℝ) : Real.cos x * Real.cos y + Real.sin x * Real.sin y = Real.cos (x-y) := by
+  rw [Real.cos_sub]
+
+ theorem phase_translation (x y h : ℝ) :
+    Real.cos ((x+h)-(y+h)) = Real.cos (x-y) := by
+  congr 1
+  ring
+
+ theorem phase_diagonal (x : ℝ) : Real.cos x ^ 2 + Real.sin x ^ 2 = 1 := by
+  nlinarith [Real.sin_sq_add_cos_sq x]
+
+/-- Radial kernel, the spherical average of plane waves is a separate obligation. -/
+theorem radial_symmetry (F : ℝ → ℝ) (x y : ℝ) : F (|x-y|) = F (|y-x|) := by
+  rw [abs_sub_comm]
+
+ theorem radial_translation (F : ℝ → ℝ) (x y h : ℝ) : F (|(x+h)-(y+h)|) = F (|x-y|) := by
+  have e : (x+h)-(y+h)=x-y := by ring
+  rw [e]
+
+/-- Positive open coordinate chart around a strictly positive baseline. -/
+theorem positive_chart {I : Type*} (w : I → ℝ) (r : ℝ) (hr : 0 < r)
+    (hw : ∀ i, |w i| < r) : ∀ i, 0 < r+w i := by
+  intro i
+  have h := (abs_lt.mp (hw i)).1
+  linarith
+
+ theorem chart_injective {I : Type*} (r : ℝ) : Function.Injective (fun w : I → ℝ => fun i => r+w i) := by
+  intro w v h
+  funext i
+  have e := congrFun h i
+  exact add_left_cancel e
+
+/-- The trace multiplier includes the physical inverse scale factor squared. -/
+theorem trace_multiplier_nonzero (m a : ℝ) (hm : m ≠ 0) (ha : a ≠ 0) : -m^2/a^2 ≠ 0 := by
+  exact div_ne_zero (neg_ne_zero.mpr (pow_ne_zero 2 hm)) (pow_ne_zero 2 ha)
+
+ theorem physical_trace_cancel (m a A u v : ℝ) (hm : m ≠ 0) (ha : a ≠ 0)
+    (h : (-m^2/a^2)*u+A = (-m^2/a^2)*v+A) : u=v := by
+  exact mul_left_cancel₀ (trace_multiplier_nonzero m a hm ha) (add_right_cancel h)
+
+/-- Common-background trace separation from the certified continuous jets.
+The trace identity and the mode towers are explicit hypotheses. -/
+theorem physical_trace_separation {I : Type*} [Fintype I] [DecidableEq I]
+    (k : I → ℝ) (hk : Function.Injective k)
+    (U : ℝ → ℕ → ℝ → ℝ) (W : ℕ → ℝ → ℝ)
+    (hu : ∀ x, QBIR17.Tower (U x)) (hw : QBIR17.Tower W)
+    (su : ∀ x j, ContDiff ℝ ⊤ (U x j)) (sw : ∀ j, ContDiff ℝ ⊤ (W j))
+    (he : ∀ x t, U x 3 t = -4*(x+W 0 t)*U x 1 t-2*W 1 t*U x 0 t)
+    (h0 : ∀ x, U x 0 0 = 1) (h1 : ∀ x, U x 1 0 = 0)
+    (h2 : ∀ x, U x 2 0 = -2*x-2*W 0 0)
+    (m : ℝ) (hm : m ≠ 0) (a A : ℝ → ℝ) (ha : ∀ t, a t ≠ 0) :
+    Function.Injective (fun w : I → ℝ => fun t => (-m^2/(a t)^2)*(∑ i, w i*U (k i) 0 t)+A t) := by
+  intro w v h
+  have hbase : ∀ t, ∑ i, w i*U (k i) 0 t = ∑ i, v i*U (k i) 0 t := by
+    intro t
+    exact physical_trace_cancel m (a t) (A t) _ _ hm (ha t) (congrFun h t)
+  have hall : ∀ j t, ∑ i, w i*U (k i) j t = ∑ i, v i*U (k i) j t := by
+    intro j
+    induction j with
+    | zero => exact hbase
+    | succ j ih =>
+      intro t
+      have dl : HasDerivAt (fun s => ∑ i, w i*U (k i) j s) (∑ i, w i*U (k i) (j+1) t) t := by
+        apply HasDerivAt.fun_sum
+        intro i hi
+        exact (hu (k i) j t).const_mul (w i)
+      have dr : HasDerivAt (fun s => ∑ i, v i*U (k i) j s) (∑ i, v i*U (k i) (j+1) t) t := by
+        apply HasDerivAt.fun_sum
+        intro i hi
+        exact (hu (k i) j t).const_mul (v i)
+      have eqf : (fun s => ∑ i, w i*U (k i) j s) = (fun s => ∑ i, v i*U (k i) j s) := funext ih
+      rw [eqf] at dl
+      exact dl.unique dr
+  apply QBIR18.continuous_even_separation k hk U W hu hw su sw he h0 h1 h2
+  funext n
+  exact hall (2*n) 0
+
+end QBIR19
+
+#print axioms QBIR19.positive_addition
+#print axioms QBIR19.positive_complex_components
+#print axioms QBIR19.phase_pair
+#print axioms QBIR19.phase_translation
+#print axioms QBIR19.phase_diagonal
+#print axioms QBIR19.radial_symmetry
+#print axioms QBIR19.radial_translation
+#print axioms QBIR19.positive_chart
+#print axioms QBIR19.chart_injective
+#print axioms QBIR19.trace_multiplier_nonzero
+#print axioms QBIR19.physical_trace_cancel
+#print axioms QBIR19.physical_trace_separation
