@@ -2949,12 +2949,16 @@ theorem angular_kernel_bound (x y : ℝ) : |Real.cos (x-y)| ≤ 1 := by
 theorem spatial_cos_second (k x : ℝ) :
     HasDerivAt (fun t => -k*Real.sin (k*t)) (-k^2*Real.cos (k*x)) x := by
   have h := ((Real.hasDerivAt_sin (k*x)).comp x ((hasDerivAt_id x).const_mul k)).const_mul (-k)
-  convert h using 1 <;> ring
+  convert h using 1
+  · rfl
+  · ring
 
 theorem spatial_sin_second (k x : ℝ) :
     HasDerivAt (fun t => k*Real.cos (k*t)) (-k^2*Real.sin (k*x)) x := by
   have h := ((Real.hasDerivAt_cos (k*x)).comp x ((hasDerivAt_id x).const_mul k)).const_mul k
-  convert h using 1 <;> ring
+  convert h using 1
+  · rfl
+  · ring
 
 /-- The separated rescaled Klein–Gordon equation. -/
 theorem separated_equation (q d k m a : ℝ) (h : d = -(k^2+m^2*a^2)*q) (c : ℝ) :
@@ -2989,9 +2993,14 @@ theorem constraint_constant (a v rho tr : ℝ → ℝ) (K L g : ℝ)
     have hd := (((hv u).pow 2).add (((ha u).pow 2).const_mul K)).sub ((((ha u).pow 4).const_mul L).div_const 3)
     have he := hd.sub (((((ha u).pow 4).mul (hr u)).const_mul g).div_const 3)
     unfold QBIR22.constraint
-    apply he.congr_deriv
-    have hh := QBIR22.constraint_derivative (a u) (v u) _ K L g (rho u) (dr u) (tr u) (hc u) rfl
-    linear_combination hh
+    have he' : HasDerivAt (fun x => v x ^ 2 + K * a x ^ 2 - L * a x ^ 4 / 3 - g * (a x ^ 4 * rho x) / 3) _ u := he
+    have hz := he'.congr_deriv (show _ = (0 : ℝ) by
+      have hh := QBIR22.constraint_derivative (a u) (v u) _ K L g (rho u) (dr u) (tr u) (hc u) rfl
+      norm_num [Pi.pow_apply] at hh ⊢
+      linear_combination hh)
+    convert hz using 1
+    funext x
+    ring
   exact is_const_of_deriv_eq_zero (fun u => (h u).differentiableAt) (fun u => (h u).deriv) t s
 
 theorem constraint_propagation (a v rho tr : ℝ → ℝ) (K L g : ℝ)
@@ -3036,7 +3045,7 @@ theorem inverse_scale_bound (a b r : ℝ) (hr : 0 < r) (ha : r ≤ a) (hb : r �
   have bp : 0 < b := hr.trans_le hb
   have hp : 0 < a*b := mul_pos ap bp
   have hh : r^2 ≤ a*b := by nlinarith [mul_le_mul ha hb hr.le ap.le]
-  rw [show 1/a-1/b = (b-a)/(a*b) by field_simp; ring, abs_div, abs_of_pos hp, abs_sub_comm b a]
+  rw [show 1/a-1/b = (b-a)/(a*b) by field_simp, abs_div, abs_of_pos hp, abs_sub_comm b a]
   exact div_le_div_of_nonneg_left (abs_nonneg _) (sq_pos_of_pos hr) hh
 
 theorem square_difference_bound (a b R : ℝ) (ha : |a| ≤ R) (hb : |b| ≤ R) :
