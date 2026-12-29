@@ -2794,7 +2794,7 @@ theorem short_time (L : ℝ) (hL : 0 ≤ L) : ∃ T : ℝ, 0 < T ∧ 0 ≤ L*T �
   have ht : 0 < T := div_pos (by norm_num) hp
   refine ⟨T, ht, mul_nonneg hL ht.le, ?_⟩
   dsimp [T]
-  rw [mul_div_assoc, mul_one]
+  rw [← mul_div_assoc, mul_one]
   exact (div_lt_iff₀ hp).2 (by linarith)
 
 /-- Uniform short-time existence and separation with a fixed physical coefficient. -/
@@ -2831,7 +2831,7 @@ theorem constraint_derivative (a v w K L g rho dr tr : ℝ)
 theorem initial_constraint (a K L g rho : ℝ)
     (h : 0 ≤ L*a^4/3+g*a^4*rho/3-K*a^2) :
     ∃ v : ℝ, 0 ≤ v ∧ constraint a v K L g rho = 0 := by
-  refine ⟨Real.sqrt _, Real.sqrt_nonneg _, ?_⟩
+  refine ⟨Real.sqrt (L*a^4/3+g*a^4*rho/3-K*a^2), Real.sqrt_nonneg _, ?_⟩
   unfold constraint
   rw [Real.sq_sqrt h]
   ring
@@ -2849,15 +2849,15 @@ theorem initial_expansion_unique (a v u K L g rho : ℝ) (hv : 0 ≤ v) (hu : 0 
 theorem compensate (c b : ℝ) (hc : c ≠ 0) : ∃ z : ℝ, c*z+b = 0 := by
   refine ⟨-b/c, ?_⟩
   field_simp
-  <;> ring
+  ring
 
 /-- A positive weight remains positive under a sufficiently small compensation. -/
-theorem compensate_positive (c b z : ℝ) (hc : c ≠ 0) (hz : 0 < z)
+theorem compensate_positive (c b z : ℝ) (hc : c ≠ 0) (_hz : 0 < z)
     (hb : |b/c| < z) : 0 < z-b/c ∧ c*(z-b/c)+b = c*z := by
   constructor
   · linarith [le_abs_self (b/c)]
   · field_simp
-    <;> ring
+    ring
 
 /-- Explicit finite-shell oscillator vector field: uniform local Lipschitz bound
     in the two phase coordinates, for a bounded frequency coefficient. -/
@@ -2870,10 +2870,21 @@ theorem oscillator_bound (q p r s K M : ℝ) (hK : |K| ≤ M) :
 /-- Uniform parameter sensitivity of the oscillator coefficient. -/
 theorem oscillator_geometry_bound (m a b A q Q : ℝ) (ha : |a| ≤ A) (hb : |b| ≤ A)
     (hq : |q| ≤ Q) : |m^2*(a^2-b^2)*q| ≤ m^2*(2*A)*Q*|a-b| := by
-  have hs : |a+b| ≤ 2*A := (abs_add a b).trans (by linarith)
+  have hA : 0 ≤ A := (abs_nonneg a).trans ha
+  have hs : |a+b| ≤ 2*A := by
+    apply abs_le.mpr
+    have ha' := abs_le.mp ha
+    have hb' := abs_le.mp hb
+    constructor
+    · linarith
+    · linarith
+  have hm : 0 ≤ m^2*(2*A) := mul_nonneg (sq_nonneg m) (by linarith)
   rw [show m^2*(a^2-b^2)*q = m^2*(a+b)*q*(a-b) by ring]
   simp only [abs_mul, abs_of_nonneg (sq_nonneg m)]
-  gcongr
+  calc
+    _ ≤ m^2*(2*A)*|q|*|a-b| := by
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hs (sq_nonneg m)) (abs_nonneg q)) (abs_nonneg (a-b))
+    _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hq hm) (abs_nonneg (a-b))
 
 /-- The state-dependent trace is locally Lipschitz in its weights at fixed geometry. -/
 theorem weighted_source_bound {I : Type*} [Fintype I] (w v u : I → ℝ) (M : ℝ)
