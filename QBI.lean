@@ -2282,10 +2282,11 @@ theorem smooth_product_jet (f g : ℝ → ℝ) (hf : ContDiff ℝ ⊤ f)
     (hg : ContDiff ℝ ⊤ g) (n : ℕ) (t : ℝ) :
     iteratedDeriv n (fun s => f s*g s) t =
       ∑ l ∈ Finset.range (n+1), (Nat.choose n l : ℝ)*iteratedDeriv l f t*iteratedDeriv (n-l) g t := by
-  first
-  | rw [iteratedDeriv_mul]
-    <;> first | assumption | exact hf.of_le (by simp) | exact hg.of_le (by simp) | ring
-  | exact?
+  have hf' : ContDiffAt ℝ (n : WithTop ℕ∞) f t :=
+    (hf.of_le le_top).contDiffAt
+  have hg' : ContDiffAt ℝ (n : WithTop ℕ∞) g t :=
+    (hg.of_le le_top).contDiffAt
+  exact iteratedDeriv_fun_mul hf' hg'
 
 /-- Algebraic transfer of all polynomial observations to power moments. -/
 theorem lower_moment_zero {I : Type*} [Fintype I] (k w : I → ℝ)
