@@ -3344,7 +3344,6 @@ theorem trace_force {I : Type*} [Fintype I] (g m a : ℝ) (w q : I → ℝ) (ha 
     -g*a^3*QBIR24.trace a m (∑ i, w i*q i^2)/6 = force g m a w q := by
   unfold QBIR24.trace force
   field_simp
-  ring
 
 theorem force_nonneg {I : Type*} [Fintype I] (g m a : ℝ) (w q : I → ℝ)
     (hg : 0 ≤ g) (ha : 0 ≤ a) (hw : ∀ i, 0 ≤ w i) : 0 ≤ force g m a w q := by
@@ -3374,7 +3373,7 @@ theorem mode_force_bound (k m a b q p R Q : ℝ)
     _ ≤ |-(k^2+m^2*a^2)*(q-p)|+|m^2*(a^2-b^2)*p| := by
       apply abs_le.mpr
       constructor <;> linarith [neg_abs_le (-(k^2+m^2*a^2)*(q-p)), le_abs_self (-(k^2+m^2*a^2)*(q-p)), neg_abs_le (m^2*(a^2-b^2)*p), le_abs_self (m^2*(a^2-b^2)*p)]
-    _ = (k^2+m^2*a^2)*|q-p|+m^2*|a^2-b^2|*|p| := by
+    _ = (k^2+m^2*a^2)*|q-p|+m^2 * |a^2-b^2| * |p| := by
       simp only [abs_mul, abs_neg, abs_of_nonneg hK, abs_of_nonneg (sq_nonneg m)]
     _ ≤ _ := add_le_add_left (mul_le_mul (mul_le_mul_of_nonneg_left
       (QBIR23.square_difference_bound a b R ha hb) (sq_nonneg m)) hp (abs_nonneg p)
