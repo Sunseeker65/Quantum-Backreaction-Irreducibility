@@ -2120,3 +2120,110 @@ end QBIR15Hierarchy
 #print axioms QBIR15Hierarchy.lower_mul_x
 #print axioms QBIR15Hierarchy.hierarchy_step
 #print axioms QBIR15Hierarchy.hierarchy_all
+
+namespace QBIR16
+open QBIR15Hierarchy
+
+ theorem lower_mono {n m : ℕ} {f : ℝ → ℝ} (h : Lower n f) (hm : n ≤ m) : Lower m f := by
+  induction m with
+  | zero =>
+    have e : n = 0 := by omega
+    subst n
+    exact h
+  | succ m ih =>
+    by_cases hn : n ≤ m
+    · exact lower_succ (ih hn)
+    · have e : n = m+1 := by omega
+      subst n
+      exact h
+
+ theorem lower_const (a : ℝ) : Lower 1 (fun _ => a) := by
+  refine ⟨fun _ => a, ?_⟩
+  intro x
+  simp
+
+ theorem lower_sum {I : Type*} (s : Finset I) (n : ℕ) (f : I → ℝ → ℝ)
+    (h : ∀ i ∈ s, Lower n (f i)) : Lower n (fun x => ∑ i ∈ s, f i x) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using lower_zero n
+  | @insert i s hi ih =>
+    have ha := h i (Finset.mem_insert_self i s)
+    have hb := ih (fun j hj => h j (Finset.mem_insert_of_mem hj))
+    simpa only [Finset.sum_insert hi] using lower_add ha hb
+
+ def correction (V : ℕ → ℝ) (U : ℕ → ℝ → ℝ) (j : ℕ) (x : ℝ) : ℝ :=
+  (∑ l ∈ Finset.range (j+1), (-4 * (Nat.choose j l : ℝ) * V l) * U (j-l+1) x) +
+  (∑ l ∈ Finset.range (j+1), (-2 * (Nat.choose j l : ℝ) * V (l+1)) * U (j-l) x)
+
+ theorem correction_bound (V : ℕ → ℝ) (U : ℕ → ℝ → ℝ) (j : ℕ)
+    (h : ∀ i ≤ j+1, Lower (i/2+1) (U i)) :
+    Lower ((j+1)/2+1) (correction V U j) := by
+  apply lower_add
+  · apply lower_sum
+    intro l hl
+    have hb : j-l+1 ≤ j+1 := by omega
+    exact lower_scale (lower_mono (h _ hb) (by omega)) _
+  · apply lower_sum
+    intro l hl
+    have hb : j-l ≤ j+1 := by omega
+    exact lower_scale (lower_mono (h _ hb) (by omega)) _
+
+ theorem jet_degree (V : ℕ → ℝ) (U : ℕ → ℝ → ℝ)
+    (h0 : Lower 1 (U 0)) (h1 : Lower 1 (U 1)) (h2 : Lower 2 (U 2))
+    (hr : ∀ j x, U (j+3) x = -4*(x*U (j+1) x)+correction V U j x) :
+    ∀ m, Lower (m/2+1) (U m) := by
+  intro m
+  induction m using Nat.strong_induction_on with
+  | ind m ih =>
+    rcases m with _ | m
+    · exact h0
+    rcases m with _ | m
+    · exact h1
+    rcases m with _ | j
+    · exact h2
+    have hc := correction_bound V U j (fun i hi => ih i (by omega))
+    have hu := lower_scale (lower_mul_x (ih (j+1) (by omega))) (-4)
+    have he : (j+1)/2+1+1 = (j+3)/2+1 := by omega
+    have ht := lower_add hu (lower_mono hc (by omega : (j+1)/2+1 ≤ (j+1)/2+1+1))
+    rw [he] at ht
+    have hf : U (j+3) = (fun x => -4*(x*U (j+1) x)+correction V U j x) := by
+      funext x
+      exact hr j x
+    rw [hf]
+    exact ht
+
+ theorem even_leading (V : ℕ → ℝ) (U : ℕ → ℝ → ℝ)
+    (h0 : Lower 1 (U 0)) (h1 : Lower 1 (U 1)) (h2 : Lower 2 (U 2))
+    (hb : ∀ x, U 2 x = -2*x-2*V 0)
+    (hr : ∀ j x, U (j+3) x = -4*(x*U (j+1) x)+correction V U j x) :
+    ∀ n, ∃ r : ℝ → ℝ, Lower (n+1) r ∧
+      ∀ x, U (2*n+2) x = (-2)*(-4:ℝ)^n*x^(n+1)+r x := by
+  have hd := jet_degree V U h0 h1 h2 hr
+  intro n
+  induction n with
+  | zero =>
+    refine ⟨fun _ => -2*V 0, lower_const _, ?_⟩
+    intro x
+    rw [show 2*0+2 = 2 by decide, hb x]; simp; ring
+  | succ n ih =>
+    obtain ⟨r, hl, he⟩ := ih
+    have hc := correction_bound V U (2*n+1) (fun i _ => hd i)
+    have hc' : Lower (n+2) (correction V U (2*n+1)) := by
+      convert hc using 1; omega
+    obtain ⟨t, ht, ht'⟩ := hierarchy_step (n+1) ((-2)*(-4:ℝ)^n) r _ hl hc'
+    refine ⟨t, ht, ?_⟩
+    intro x
+    have e : 2*(n+1)+2 = (2*n+1)+3 := by omega
+    rw [e, hr, show 2*n+1+1 = 2*n+2 by omega, he x]
+    calc
+      _ = -4*x*((-2)*(-4:ℝ)^n*x^(n+1)+r x)+correction V U (2*n+1) x := by ring
+      _ = _ := by rw [ht', pow_succ (-4:ℝ) n]; ring
+
+end QBIR16
+#print axioms QBIR16.lower_mono
+#print axioms QBIR16.lower_const
+#print axioms QBIR16.lower_sum
+#print axioms QBIR16.correction_bound
+#print axioms QBIR16.jet_degree
+#print axioms QBIR16.even_leading
