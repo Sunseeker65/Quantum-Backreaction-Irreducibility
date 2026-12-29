@@ -2355,3 +2355,109 @@ end QBIR17
 #print axioms QBIR17.smooth_product_jet
 #print axioms QBIR17.lower_moment_zero
 #print axioms QBIR17.even_jets_separate
+
+namespace QBIR18
+open QBIR15Hierarchy QBIR16 QBIR17
+
+ theorem tower_shift (F : ℕ → ℝ → ℝ) (h : Tower F) (a n : ℕ) :
+    iteratedDeriv n (F a) = F (a+n) := by
+  have hs : Tower (fun j => F (a+j)) := by
+    intro j t
+    simpa only [Nat.add_assoc] using h (a+j) t
+  simpa using tower_iterated (fun j => F (a+j)) hs n
+
+ theorem tower_product (F G : ℕ → ℝ → ℝ) (hf : Tower F) (hg : Tower G)
+    (sf : ContDiff ℝ ⊤ (F 0)) (sg : ContDiff ℝ ⊤ (G 0)) (n : ℕ) (t : ℝ) :
+    iteratedDeriv n (fun s => F 0 s * G 0 s) t =
+      ∑ l ∈ Finset.range (n+1), (Nat.choose n l : ℝ)*F l t*G (n-l) t := by
+  simpa only [tower_iterated F hf, tower_iterated G hg] using
+    smooth_product_jet (F 0) (G 0) sf sg n t
+
+ theorem continuous_recurrence (x : ℝ) (U W : ℕ → ℝ → ℝ)
+    (hu : Tower U) (hw : Tower W)
+    (su : ∀ j, ContDiff ℝ ⊤ (U j)) (sw : ∀ j, ContDiff ℝ ⊤ (W j))
+    (he : ∀ t, U 3 t = -4*(x+W 0 t)*U 1 t-2*W 1 t*U 0 t)
+    (n : ℕ) (t : ℝ) :
+    U (n+3) t = -4*(x*U (n+1) t) +
+      correction (fun j => W j t) (fun j (_ : ℝ) => U j t) n x := by
+  let A : ℝ → ℝ := fun s => W 0 s * U 1 s
+  let B : ℝ → ℝ := fun s => W 1 s * U 0 s
+  have sa : ContDiff ℝ ⊤ A := (sw 0).mul (su 1)
+  have sb : ContDiff ℝ ⊤ B := (sw 1).mul (su 0)
+  have sc : ContDiff ℝ ⊤ (fun s => (-4*x)*U 1 s) := contDiff_const.mul (su 1)
+  have sd : ContDiff ℝ ⊤ (fun s => (-4:ℝ)*A s) := contDiff_const.mul sa
+  have se : ContDiff ℝ ⊤ (fun s => (-2:ℝ)*B s) := contDiff_const.mul sb
+  have e : U 3 = fun s => ((-4*x)*U 1 s + (-4)*A s) + (-2)*B s := by
+    funext s
+    rw [he s]
+    dsimp [A,B]
+    ring
+  have h := congrFun (tower_shift U hu 3 n) t
+  rw [e] at h
+  have add_rule (f g : ℝ → ℝ) (hf : ContDiff ℝ ⊤ f) (hg : ContDiff ℝ ⊤ g) :
+      iteratedDeriv n (fun s => f s+g s) t = iteratedDeriv n f t + iteratedDeriv n g t :=
+    iteratedDeriv_fun_add (hf.of_le le_top).contDiffAt (hg.of_le le_top).contDiffAt
+  have scale_rule (c : ℝ) (f : ℝ → ℝ) (hf : ContDiff ℝ ⊤ f) :
+      iteratedDeriv n (fun s => c*f s) t = c*iteratedDeriv n f t := by
+    exact iteratedDeriv_const_mul (hf.of_le le_top).contDiffAt c
+  rw [add_rule _ _ (sc.add sd) se, add_rule _ _ sc sd,
+    scale_rule _ _ (su 1), scale_rule _ _ sa, scale_rule _ _ sb] at h
+  have ha : iteratedDeriv n A t = ∑ l ∈ Finset.range (n+1),
+      (Nat.choose n l : ℝ)*W l t*U (n-l+1) t := by
+    dsimp [A]
+    rw [smooth_product_jet _ _ (sw 0) (su 1)]
+    simp only [tower_iterated W hw, tower_shift U hu 1, Nat.add_comm 1]
+  have hb : iteratedDeriv n B t = ∑ l ∈ Finset.range (n+1),
+      (Nat.choose n l : ℝ)*W (l+1) t*U (n-l) t := by
+    dsimp [B]
+    rw [smooth_product_jet _ _ (sw 1) (su 0)]
+    simp only [tower_iterated U hu, tower_shift W hw 1, Nat.add_comm 1]
+  rw [ha, hb, tower_shift U hu 1] at h
+  rw [Nat.add_comm 3 n] at h
+  rw [← h]
+  unfold correction
+  simp only [Finset.mul_sum]
+  have hA : (∑ l ∈ Finset.range (n+1), (-4:ℝ)*((Nat.choose n l : ℝ)*W l t*U (n-l+1) t)) =
+      ∑ l ∈ Finset.range (n+1), (-4*(Nat.choose n l : ℝ)*W l t)*U (n-l+1) t := by
+    apply Finset.sum_congr rfl
+    intro l hl
+    ring
+  have hB : (∑ l ∈ Finset.range (n+1), (-2:ℝ)*((Nat.choose n l : ℝ)*W (l+1) t*U (n-l) t)) =
+      ∑ l ∈ Finset.range (n+1), (-2*(Nat.choose n l : ℝ)*W (l+1) t)*U (n-l) t := by
+    apply Finset.sum_congr rfl
+    intro l hl
+    ring
+  rw [Nat.add_comm 1 n, hA,hB]
+  ring
+
+ theorem continuous_even_separation {I : Type*} [Fintype I] [DecidableEq I]
+    (k : I → ℝ) (hk : Function.Injective k)
+    (U : ℝ → ℕ → ℝ → ℝ) (W : ℕ → ℝ → ℝ)
+    (hu : ∀ x, Tower (U x)) (hw : Tower W)
+    (su : ∀ x j, ContDiff ℝ ⊤ (U x j)) (sw : ∀ j, ContDiff ℝ ⊤ (W j))
+    (he : ∀ x t, U x 3 t = -4*(x+W 0 t)*U x 1 t-2*W 1 t*U x 0 t)
+    (h0 : ∀ x, U x 0 0 = 1) (h1 : ∀ x, U x 1 0 = 0)
+    (h2 : ∀ x, U x 2 0 = -2*x-2*W 0 0) :
+    Function.Injective (fun w : I → ℝ => fun n : ℕ => ∑ i, w i*U (k i) (2*n) 0) := by
+  let J : ℕ → ℝ → ℝ := fun j x => U x j 0
+  have hj1 : Lower 1 (J 1) := by
+    have e : J 1 = fun _ => 0 := funext h1
+    rw [e]
+    exact lower_const 0
+  have hj2 : Lower 2 (J 2) := by
+    refine ⟨fun j => if j = 0 then -2*W 0 0 else -2, ?_⟩
+    intro x
+    change U x 2 0 = _
+    rw [h2 x]
+    simp [Finset.sum_range_succ]
+    ring
+  have hr : ∀ j x, J (j+3) x = -4*(x*J (j+1) x)+correction (fun l => W l 0) J j x := by
+    intro j x
+    exact continuous_recurrence x (U x) W (hu x) hw (su x) sw (he x) j 0
+  exact even_jets_separate k hk (fun j => W j 0) J h0 hj1 hj2 h2 hr
+
+end QBIR18
+#print axioms QBIR18.tower_shift
+#print axioms QBIR18.tower_product
+#print axioms QBIR18.continuous_recurrence
+#print axioms QBIR18.continuous_even_separation
