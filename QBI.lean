@@ -2882,7 +2882,7 @@ theorem oscillator_geometry_bound (m a b A q Q : ℝ) (ha : |a| ≤ A) (hb : |b|
   rw [show m^2*(a^2-b^2)*q = m^2*(a+b)*q*(a-b) by ring]
   simp only [abs_mul, abs_of_nonneg (sq_nonneg m)]
   calc
-    _ ≤ m^2*(2*A)*|q|*|a-b| := by
+    _ ≤ m^2*(2*A) * |q| * |a-b| := by
       exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hs (sq_nonneg m)) (abs_nonneg q)) (abs_nonneg (a-b))
     _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hq hm) (abs_nonneg (a-b))
 
@@ -2910,3 +2910,204 @@ end QBIR22
 #print axioms QBIR22.oscillator_bound
 #print axioms QBIR22.oscillator_geometry_bound
 #print axioms QBIR22.weighted_source_bound
+
+
+namespace QBIR23
+open MeasureTheory
+
+/-- Integrated angular Gram positivity, with integrability explicit. -/
+theorem angular_positive {X : Type*} [MeasurableSpace X] (mu : Measure X)
+    (f g : X → ℝ) : 0 ≤ ∫ x, (f x)^2+(g x)^2 ∂mu := by
+  apply integral_nonneg
+  intro x
+  positivity
+
+theorem angular_diagonal {X : Type*} [MeasurableSpace X] (mu : Measure X)
+    [IsProbabilityMeasure mu] (phase : X → ℝ) (q : ℝ) :
+    (∫ x, (q*Real.cos (phase x))^2+(q*Real.sin (phase x))^2 ∂mu) = q^2 := by
+  have h : (fun x => (q*Real.cos (phase x))^2+(q*Real.sin (phase x))^2) = fun _ => q^2 := by
+    funext x
+    calc
+      _ = q^2*((Real.sin (phase x))^2+(Real.cos (phase x))^2) := by ring
+      _ = q^2 := by rw [Real.sin_sq_add_cos_sq, mul_one]
+  rw [h]
+  simp
+
+theorem angular_translation (x y c : ℝ) :
+    Real.cos (x+c)*Real.cos (y+c)+Real.sin (x+c)*Real.sin (y+c) = Real.cos (x-y) := by
+  rw [← Real.cos_sub]
+  congr 1
+  ring
+
+theorem angular_kernel_symm (x y : ℝ) : Real.cos (x-y) = Real.cos (y-x) := by
+  rw [show y-x = -(x-y) by ring, Real.cos_neg]
+
+theorem angular_kernel_bound (x y : ℝ) : |Real.cos (x-y)| ≤ 1 := by
+  exact abs_le.mpr ⟨Real.neg_one_le_cos _, Real.cos_le_one _⟩
+
+/-- Spatial plane waves solve the separated spatial eigenvalue identity. -/
+theorem spatial_cos_second (k x : ℝ) :
+    HasDerivAt (fun t => -k*Real.sin (k*t)) (-k^2*Real.cos (k*x)) x := by
+  have h := ((Real.hasDerivAt_sin (k*x)).comp x ((hasDerivAt_id x).const_mul k)).const_mul (-k)
+  convert h using 1 <;> ring
+
+theorem spatial_sin_second (k x : ℝ) :
+    HasDerivAt (fun t => k*Real.cos (k*t)) (-k^2*Real.sin (k*x)) x := by
+  have h := ((Real.hasDerivAt_cos (k*x)).comp x ((hasDerivAt_id x).const_mul k)).const_mul k
+  convert h using 1 <;> ring
+
+/-- The separated rescaled Klein–Gordon equation. -/
+theorem separated_equation (q d k m a : ℝ) (h : d = -(k^2+m^2*a^2)*q) (c : ℝ) :
+    d*c+k^2*q*c+m^2*a^2*q*c = 0 := by rw [h]; ring
+
+theorem three_axis_eigenvalue (q c k x y z : ℝ) (h : x^2+y^2+z^2=k^2) :
+    -x^2*q*c-y^2*q*c-z^2*q*c = -k^2*q*c := by
+  linear_combination -q*c*h
+
+/-- State-independent geometric terms cancel exactly at a common metric. -/
+theorem subtraction_cancel (A B u v : ℝ) : (A+B+u)-(A+B+v)=u-v := by ring
+
+theorem massive_difference (m a u v A : ℝ) :
+    ((-m^2/a^2)*u+A)-((-m^2/a^2)*v+A)=(-m^2/a^2)*(u-v) := by ring
+
+theorem massless_degeneracy (a u v A : ℝ) :
+    (-(0:ℝ)^2/a^2)*u+A = (-(0:ℝ)^2/a^2)*v+A := by simp
+
+/-- Conformal energy and trace conservation in rescaled variables. -/
+theorem rescaled_energy_derivative (a v rho dr tr : ℝ)
+    (h : a*dr = -v*(4*rho+tr)) :
+    4*a^3*v*rho+a^4*dr = -a^3*v*tr := by
+  linear_combination a^3*h
+
+theorem constraint_constant (a v rho tr : ℝ → ℝ) (K L g : ℝ)
+    (dr : ℝ → ℝ) (ha : ∀ t, HasDerivAt a (v t) t)
+    (hv : ∀ t, HasDerivAt v (-K*a t+2*L*(a t)^3/3-g*(a t)^3*tr t/6) t)
+    (hr : ∀ t, HasDerivAt rho (dr t) t)
+    (hc : ∀ t, a t*dr t = -v t*(4*rho t+tr t)) (t s : ℝ) :
+    QBIR22.constraint (a t) (v t) K L g (rho t) = QBIR22.constraint (a s) (v s) K L g (rho s) := by
+  have h (u : ℝ) : HasDerivAt (fun x => QBIR22.constraint (a x) (v x) K L g (rho x)) 0 u := by
+    have hd := (((hv u).pow 2).add (((ha u).pow 2).const_mul K)).sub ((((ha u).pow 4).const_mul L).div_const 3)
+    have he := hd.sub (((((ha u).pow 4).mul (hr u)).const_mul g).div_const 3)
+    unfold QBIR22.constraint
+    apply he.congr_deriv
+    have hh := QBIR22.constraint_derivative (a u) (v u) _ K L g (rho u) (dr u) (tr u) (hc u) rfl
+    linear_combination hh
+  exact is_const_of_deriv_eq_zero (fun u => (h u).differentiableAt) (fun u => (h u).deriv) t s
+
+theorem constraint_propagation (a v rho tr : ℝ → ℝ) (K L g : ℝ)
+    (dr : ℝ → ℝ) (ha : ∀ t, HasDerivAt a (v t) t)
+    (hv : ∀ t, HasDerivAt v (-K*a t+2*L*(a t)^3/3-g*(a t)^3*tr t/6) t)
+    (hr : ∀ t, HasDerivAt rho (dr t) t)
+    (hc : ∀ t, a t*dr t = -v t*(4*rho t+tr t))
+    (hs : QBIR22.constraint (a 0) (v 0) K L g (rho 0)=0) (t : ℝ) :
+    QBIR22.constraint (a t) (v t) K L g (rho t)=0 :=
+  (constraint_constant a v rho tr K L g dr ha hv hr hc t 0).trans hs
+
+/-- An arbitrary finite number of independent perturbations survives one linear constraint. -/
+def compensated {I : Type*} [Fintype I] (c : I → ℝ) (d z : ℝ) (w : I → ℝ) : ℝ :=
+  z-(∑ i, c i*w i)/d
+
+theorem compensated_constraint {I : Type*} [Fintype I] (c : I → ℝ) (d z : ℝ)
+    (hd : d ≠ 0) (w : I → ℝ) :
+    d*compensated c d z w+(∑ i, c i*w i)=d*z := by
+  unfold compensated
+  field_simp
+  ring
+
+theorem compensated_positive {I : Type*} [Fintype I] (c : I → ℝ) (d z : ℝ)
+    (w : I → ℝ) (h : |(∑ i, c i*w i)/d| < z) : 0 < compensated c d z w := by
+  unfold compensated
+  linarith [le_abs_self ((∑ i, c i*w i)/d)]
+
+theorem compensated_chart_injective {I : Type*} [Fintype I] (c : I → ℝ) (d z : ℝ) :
+    Function.Injective (fun w : I → ℝ => (w, compensated c d z w)) := by
+  intro w v h
+  exact congrArg Prod.fst h
+
+theorem compensated_chart_continuous {I : Type*} [Fintype I] (c : I → ℝ) (d z : ℝ) :
+    Continuous (fun w : I → ℝ => (w, compensated c d z w)) := by
+  unfold compensated
+  fun_prop
+
+/-- A uniform positive lower scale bound controls inverse scale factors. -/
+theorem inverse_scale_bound (a b r : ℝ) (hr : 0 < r) (ha : r ≤ a) (hb : r ≤ b) :
+    |1/a-1/b| ≤ |a-b|/r^2 := by
+  have ap : 0 < a := hr.trans_le ha
+  have bp : 0 < b := hr.trans_le hb
+  have hp : 0 < a*b := mul_pos ap bp
+  have hh : r^2 ≤ a*b := by nlinarith [mul_le_mul ha hb hr.le ap.le]
+  rw [show 1/a-1/b = (b-a)/(a*b) by field_simp; ring, abs_div, abs_of_pos hp, abs_sub_comm b a]
+  exact div_le_div_of_nonneg_left (abs_nonneg _) (sq_pos_of_pos hr) hh
+
+theorem square_difference_bound (a b R : ℝ) (ha : |a| ≤ R) (hb : |b| ≤ R) :
+    |a^2-b^2| ≤ 2*R * |a-b| := by
+  have hs : |a+b| ≤ 2*R := by
+    apply abs_le.mpr
+    have h1 := abs_le.mp ha
+    have h2 := abs_le.mp hb
+    constructor <;> linarith
+  rw [show a^2-b^2=(a+b)*(a-b) by ring, abs_mul]
+  exact mul_le_mul_of_nonneg_right hs (abs_nonneg _)
+
+theorem source_joint_split (w v u z : ℝ) : w*u-v*z=(w-v)*u+v*(u-z) := by ring
+
+theorem source_joint_bound (w v u z M B : ℝ) (hu : |u| ≤ M) (hv : |v| ≤ B) :
+    |w*u-v*z| ≤ M * |w-v| + B * |u-z| := by
+  rw [source_joint_split]
+  calc
+    _ ≤ |(w-v)*u|+|v*(u-z)| := by
+      apply abs_le.mpr
+      constructor <;> linarith [neg_abs_le ((w-v)*u), neg_abs_le (v*(u-z)), le_abs_self ((w-v)*u), le_abs_self (v*(u-z))]
+    _ ≤ _ := by
+      rw [abs_mul, abs_mul, mul_comm M]
+      exact add_le_add (mul_le_mul_of_nonneg_left hu (abs_nonneg _)) (mul_le_mul_of_nonneg_right hv (abs_nonneg _))
+
+theorem finite_source_joint_bound {I : Type*} [Fintype I] (w v u z : I → ℝ) (M B : ℝ)
+    (hu : ∀ i, |u i| ≤ M) (hv : ∀ i, |v i| ≤ B) :
+    |∑ i, (w i*u i-v i*z i)| ≤ ∑ i, (M * |w i-v i| + B * |u i-z i|) := by
+  calc
+    _ ≤ ∑ i, |w i*u i-v i*z i| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ _ := Finset.sum_le_sum fun i _ => source_joint_bound _ _ _ _ _ _ (hu i) (hv i)
+
+/-- Nonlinear encoders must be injective whenever the realized family is injective. -/
+theorem nonlinear_encoder {S G P : Type*} (a : S → G) (e : S → P) (d : P → G)
+    (ha : Function.Injective a) (h : ∀ w, d (e w)=a w) : Function.Injective e := by
+  intro w v he
+  apply ha
+  rw [← h w, ← h v, he]
+
+/-- A topological obstruction is isolated explicitly, not asserted as a proved dimension theorem. -/
+theorem nonlinear_obstruction {S G P : Type*} [TopologicalSpace S] [TopologicalSpace P]
+    (a : S → G) (ha : Function.Injective a)
+    (hdim : ∀ e : S → P, Continuous e → ¬ Function.Injective e)
+    (e : S → P) (d : P → G) (he : Continuous e) (h : ∀ w, d (e w)=a w) : False :=
+  hdim e he (nonlinear_encoder a e d ha h)
+
+end QBIR23
+
+#print axioms QBIR23.angular_positive
+#print axioms QBIR23.angular_diagonal
+#print axioms QBIR23.angular_translation
+#print axioms QBIR23.angular_kernel_symm
+#print axioms QBIR23.angular_kernel_bound
+#print axioms QBIR23.spatial_cos_second
+#print axioms QBIR23.spatial_sin_second
+#print axioms QBIR23.separated_equation
+#print axioms QBIR23.three_axis_eigenvalue
+#print axioms QBIR23.subtraction_cancel
+#print axioms QBIR23.massive_difference
+#print axioms QBIR23.massless_degeneracy
+#print axioms QBIR23.rescaled_energy_derivative
+#print axioms QBIR23.constraint_constant
+#print axioms QBIR23.constraint_propagation
+#print axioms QBIR23.compensated_constraint
+#print axioms QBIR23.compensated_positive
+#print axioms QBIR23.compensated_chart_injective
+#print axioms QBIR23.compensated_chart_continuous
+#print axioms QBIR23.inverse_scale_bound
+#print axioms QBIR23.square_difference_bound
+#print axioms QBIR23.source_joint_split
+#print axioms QBIR23.source_joint_bound
+#print axioms QBIR23.finite_source_joint_bound
+#print axioms QBIR23.nonlinear_encoder
+#print axioms QBIR23.nonlinear_obstruction
