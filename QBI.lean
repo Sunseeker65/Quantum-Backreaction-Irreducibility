@@ -3120,3 +3120,175 @@ end QBIR23
 #print axioms QBIR23.finite_source_joint_bound
 #print axioms QBIR23.nonlinear_encoder
 #print axioms QBIR23.nonlinear_obstruction
+
+namespace QBIR24
+open Filter Set MeasureTheory
+open scoped Topology BigOperators
+
+/-- Local equality of smooth towers propagates to every jet on an open interval. -/
+theorem local_tower_equal (U V : ℕ → ℝ → ℝ) (hU : QBIR17.Tower U)
+    (hV : QBIR17.Tower V) (s : Set ℝ) (hs : IsOpen s)
+    (h : Set.EqOn (U 0) (V 0) s) : ∀ j, Set.EqOn (U j) (V j) s := by
+  intro j
+  induction j with
+  | zero => exact h
+  | succ j ih =>
+    intro t ht
+    have e : U j =ᶠ[𝓝 t] V j := Filter.mem_of_superset (hs.mem_nhds ht) fun x hx => ih hx
+    exact ((hU j t).congr_of_eventuallyEq e.symm).unique (hV j t)
+
+/-- Local equality of finite weighted mode sums determines all their jets. -/
+theorem local_weighted_jets {I : Type*} [Fintype I] (U : I → ℕ → ℝ → ℝ)
+    (hu : ∀ i, QBIR17.Tower (U i)) (w v : I → ℝ) (s : Set ℝ) (hs : IsOpen s)
+    (h : Set.EqOn (fun t => ∑ i, w i*U i 0 t) (fun t => ∑ i, v i*U i 0 t) s) :
+    ∀ j, Set.EqOn (fun t => ∑ i, w i*U i j t) (fun t => ∑ i, v i*U i j t) s := by
+  have ht (z : I → ℝ) : QBIR17.Tower (fun j t => ∑ i, z i*U i j t) := by
+    intro j t
+    apply HasDerivAt.fun_sum
+    intro i _
+    exact (hu i j t).const_mul (z i)
+  exact local_tower_equal _ _ (ht w) (ht v) s hs h
+
+/-- A massive trace on any open neighborhood of the initial time separates weights. -/
+theorem local_trace_separation {I : Type*} [Fintype I] [DecidableEq I]
+    (k : I → ℝ) (hk : Function.Injective k)
+    (U : ℝ → ℕ → ℝ → ℝ) (W : ℕ → ℝ → ℝ)
+    (hu : ∀ x, QBIR17.Tower (U x)) (hw : QBIR17.Tower W)
+    (su : ∀ x j, ContDiff ℝ ⊤ (U x j)) (sw : ∀ j, ContDiff ℝ ⊤ (W j))
+    (he : ∀ x t, U x 3 t = -4*(x+W 0 t)*U x 1 t-2*W 1 t*U x 0 t)
+    (h0 : ∀ x, U x 0 0 = 1) (h1 : ∀ x, U x 1 0 = 0)
+    (h2 : ∀ x, U x 2 0 = -2*x-2*W 0 0)
+    (m : ℝ) (hm : m ≠ 0) (a A : ℝ → ℝ) (s : Set ℝ) (hs : IsOpen s)
+    (hz : 0 ∈ s) (ha : ∀ t ∈ s, a t ≠ 0) (w v : I → ℝ)
+    (h : Set.EqOn (fun t => (-m^2/(a t)^2)*(∑ i, w i*U (k i) 0 t)+A t)
+      (fun t => (-m^2/(a t)^2)*(∑ i, v i*U (k i) 0 t)+A t) s) : w=v := by
+  have hb : Set.EqOn (fun t => ∑ i, w i*U (k i) 0 t) (fun t => ∑ i, v i*U (k i) 0 t) s := by
+    intro t ht
+    exact QBIR19.physical_trace_cancel m (a t) (A t) _ _ hm (ha t ht) (h ht)
+  have hj := local_weighted_jets (fun i => U (k i)) (fun i => hu (k i)) w v s hs hb
+  apply QBIR18.continuous_even_separation k hk U W hu hw su sw he h0 h1 h2
+  funext n
+  exact hj (2*n) hz
+
+/-- Exact rescaled energy of a real conformally coupled massive mode. -/
+def energy (k m a q p : ℝ) : ℝ := p^2+(k^2+m^2*a^2)*q^2
+
+theorem energy_nonneg (k m a q p : ℝ) : 0 ≤ energy k m a q p := by
+  unfold energy
+  positivity
+
+theorem energy_controls_p (k m a q p : ℝ) : p^2 ≤ energy k m a q p := by
+  unfold energy
+  have h : 0 ≤ (k^2+m^2*a^2)*q^2 := by positivity
+  linarith
+
+theorem energy_controls_q (k m a q p : ℝ) : k^2*q^2 ≤ energy k m a q p := by
+  unfold energy
+  nlinarith [sq_nonneg p, mul_nonneg (mul_nonneg (sq_nonneg m) (sq_nonneg a)) (sq_nonneg q)]
+
+theorem energy_balance (k m a v q p dp : ℝ) (h : dp = -(k^2+m^2*a^2)*q) :
+    2*p*dp+2*m^2*a*v*q^2+2*(k^2+m^2*a^2)*q*p = 2*m^2*a*v*q^2 := by
+  rw [h]
+  ring
+
+/-- Actual time derivative, not just a formal energy identity. -/
+theorem energy_hasDeriv (k m : ℝ) (a q p : ℝ → ℝ) (t v : ℝ)
+    (ha : HasDerivAt a v t) (hq : HasDerivAt q (p t) t)
+    (hp : HasDerivAt p (-(k^2+m^2*(a t)^2)*q t) t) :
+    HasDerivAt (fun x => energy k m (a x) (q x) (p x)) (2*m^2*a t*v*(q t)^2) t := by
+  have hK := (((ha.pow 2).const_mul (m^2)).const_add (k^2))
+  have h := (hp.pow 2).add (hK.mul (hq.pow 2))
+  have h' : HasDerivAt (fun x => energy k m (a x) (q x) (p x)) _ t := h
+  apply h'.congr_deriv
+  norm_num [Pi.pow_apply]
+  ring
+
+/-- Finite positive mode additions preserve the rescaled conservation equation. -/
+theorem weighted_energy_balance {I : Type*} [Fintype I] (w k q p : I → ℝ)
+    (m a v : ℝ) (dp : I → ℝ) (h : ∀ i, dp i = -(k i^2+m^2*a^2)*q i) :
+    (∑ i, w i*(2*p i*dp i+2*m^2*a*v*q i^2+2*(k i^2+m^2*a^2)*q i*p i)) =
+      2*m^2*a*v*(∑ i, w i*q i^2) := by
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [energy_balance _ _ _ _ _ _ _ (h i)]
+  ring
+
+/-- Exact physical density and trace for the finite smooth state difference. -/
+def density (a e : ℝ) : ℝ := e/(2*a^4)
+def trace (a m u : ℝ) : ℝ := -m^2*u/a^2
+
+theorem density_nonneg (a e : ℝ) (he : 0 ≤ e) : 0 ≤ density a e := by
+  unfold density
+  positivity
+
+theorem physical_conservation (a v m e u : ℝ) (ha : a ≠ 0) :
+    a*(m^2*a*v*u/a^4-2*e*v/a^5) = -v*(4*density a e+trace a m u) := by
+  unfold density trace
+  field_simp
+  ring
+
+/-- The fixed-initial-geometry constraint is exactly one weighted energy condition. -/
+theorem equal_density_constraint (a v K L g e f : ℝ) (ha : a ≠ 0) (hg : g ≠ 0)
+    (h : QBIR22.constraint a v K L g (density a e) = QBIR22.constraint a v K L g (density a f)) : e=f := by
+  unfold QBIR22.constraint density at h
+  have hh : g*e=g*f := by
+    field_simp at h
+    linear_combination h
+  exact mul_left_cancel₀ hg hh
+
+/-- A positive background plus a finite positive energy update stays positive. -/
+theorem total_density_positive {I : Type*} [Fintype I] (a m b : ℝ) (w k q p : I → ℝ)
+    (hb : 0 < b) (hw : ∀ i, 0 ≤ w i) :
+    0 < b+density a (∑ i, w i*energy (k i) m a (q i) (p i)) := by
+  have h := density_nonneg a _ (Finset.sum_nonneg fun i _ => mul_nonneg (hw i) (energy_nonneg _ _ _ _ _))
+  linarith
+
+/-- The compensating energy coefficient is nonzero for a massive normalized mode. -/
+theorem normalized_energy_positive (k m a : ℝ) (hm : m ≠ 0) (ha : a ≠ 0) :
+    0 < energy k m a 1 0 := by
+  unfold energy
+  have h := mul_pos (sq_pos_of_ne_zero hm) (sq_pos_of_ne_zero ha)
+  nlinarith [sq_nonneg k]
+
+/-- Positivity of the compensator on an explicit weighted budget. -/
+theorem compensation_budget {I : Type*} [Fintype I] (c w : I → ℝ) (d z : ℝ)
+    (hd : 0 < d) (h : ∑ i, c i*w i < d*z) : 0 < QBIR23.compensated c d z w := by
+  unfold QBIR23.compensated
+  have hh := (div_lt_iff₀ hd).2 h
+  linarith
+
+/-- Finite weighted positive covariance updates, integrated over directions. -/
+theorem integrated_gram_positive {X I : Type*} [MeasurableSpace X] [Fintype I]
+    (mu : Measure X) (w : I → ℝ) (f g : I → X → ℝ) (hw : ∀ i, 0 ≤ w i) :
+    0 ≤ ∑ i, w i*(∫ x, (f i x)^2+(g i x)^2 ∂mu) := by
+  exact Finset.sum_nonneg fun i _ => mul_nonneg (hw i) (QBIR23.angular_positive mu (f i) (g i))
+
+/-- Exact diagonal of the angular Gram update. -/
+theorem integrated_gram_diagonal {X I : Type*} [MeasurableSpace X] [Fintype I]
+    (mu : Measure X) [IsProbabilityMeasure mu] (w q : I → ℝ) (phase : I → X → ℝ) :
+    (∑ i, w i*(∫ x, (q i*Real.cos (phase i x))^2+(q i*Real.sin (phase i x))^2 ∂mu)) =
+      ∑ i, w i*(q i)^2 := by
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [QBIR23.angular_diagonal mu (phase i) (q i)]
+
+end QBIR24
+
+#print axioms QBIR24.local_tower_equal
+#print axioms QBIR24.local_weighted_jets
+#print axioms QBIR24.local_trace_separation
+#print axioms QBIR24.energy_nonneg
+#print axioms QBIR24.energy_controls_p
+#print axioms QBIR24.energy_controls_q
+#print axioms QBIR24.energy_balance
+#print axioms QBIR24.energy_hasDeriv
+#print axioms QBIR24.weighted_energy_balance
+#print axioms QBIR24.density_nonneg
+#print axioms QBIR24.physical_conservation
+#print axioms QBIR24.equal_density_constraint
+#print axioms QBIR24.total_density_positive
+#print axioms QBIR24.normalized_energy_positive
+#print axioms QBIR24.compensation_budget
+#print axioms QBIR24.integrated_gram_positive
+#print axioms QBIR24.integrated_gram_diagonal
