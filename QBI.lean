@@ -2227,3 +2227,130 @@ end QBIR16
 #print axioms QBIR16.correction_bound
 #print axioms QBIR16.jet_degree
 #print axioms QBIR16.even_leading
+
+namespace QBIR17
+open QBIR15Hierarchy QBIR16
+
+/-- Continuous derivative towers, not merely numerical jet sequences. -/
+def Tower (F : ℕ → ℝ → ℝ) : Prop :=
+  ∀ n t, HasDerivAt (F n) (F (n+1) t) t
+
+theorem tower_deriv (F : ℕ → ℝ → ℝ) (h : Tower F) (n : ℕ) :
+    deriv (F n) = F (n+1) := by
+  funext t
+  exact (h n t).deriv
+
+theorem tower_iterated (F : ℕ → ℝ → ℝ) (h : Tower F) (n : ℕ) :
+    iteratedDeriv n (F 0) = F n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [iteratedDeriv_succ, ih, tower_deriv F h]
+
+theorem tower_unique (F G : ℕ → ℝ → ℝ) (hf : Tower F) (hg : Tower G)
+    (h : F 0 = G 0) : F = G := by
+  funext n
+  rw [← tower_iterated F hf n, ← tower_iterated G hg n, h]
+
+/-- Differentiate the squared mode equation at every time, not only at zero. -/
+theorem square_tower_equation (q p V : ℝ → ℝ) (x : ℝ)
+    (U W : ℕ → ℝ → ℝ) (hu : Tower U) (hw : Tower W)
+    (hU : U 0 = fun t => (q t)^2) (hV : W 0 = V)
+    (hq : ∀ t, HasDerivAt q (p t) t)
+    (hp : ∀ t, HasDerivAt p (-(x+V t)*q t) t) :
+    ∀ t, U 3 t = -4*(x+V t)*U 1 t-2*W 1 t*U 0 t := by
+  have h1 : U 1 = fun t => 2*q t*p t := by
+    funext t
+    have hh := hu 0 t
+    rw [hU] at hh
+    exact hh.unique (QBIR11.oscillator_square_first q p t (hq t))
+  have h2 : U 2 = fun t => 2*((p t)^2-(x+V t)*(q t)^2) := by
+    funext t
+    have hh := hu 1 t
+    rw [h1] at hh
+    exact hh.unique (QBIR11.oscillator_square_second q p (x+V t) t (hq t) (hp t))
+  intro t
+  have hv := hw 0 t
+  rw [hV] at hv
+  have hk : HasDerivAt (fun s => x+V s) (W 1 t) t := hv.const_add x
+  have hh := hu 2 t
+  rw [h2] at hh
+  rw [h1, hU]
+  exact hh.unique (QBIR13.variable_square_third q p (fun s => x+V s) t (W 1 t) (hq t) (hp t) hk)
+
+/-- Product rule at arbitrary order using Mathlib's smooth Leibniz theorem. -/
+theorem smooth_product_jet (f g : ℝ → ℝ) (hf : ContDiff ℝ ⊤ f)
+    (hg : ContDiff ℝ ⊤ g) (n : ℕ) (t : ℝ) :
+    iteratedDeriv n (fun s => f s*g s) t =
+      ∑ l ∈ Finset.range (n+1), (Nat.choose n l : ℝ)*iteratedDeriv l f t*iteratedDeriv (n-l) g t := by
+  first
+  | rw [iteratedDeriv_mul]
+    <;> first | assumption | exact hf.of_le (by simp) | exact hg.of_le (by simp) | ring
+  | exact?
+
+/-- Algebraic transfer of all polynomial observations to power moments. -/
+theorem lower_moment_zero {I : Type*} [Fintype I] (k w : I → ℝ)
+    (n : ℕ) (f : ℝ → ℝ) (hf : Lower n f)
+    (hm : ∀ j < n, ∑ i, w i*k i^j = 0) : ∑ i, w i*f (k i) = 0 := by
+  obtain ⟨c,hc⟩ := hf
+  simp only [hc, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  apply Finset.sum_eq_zero
+  intro j hj
+  calc
+    _ = c j * ∑ i, w i*k i^j := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro i hi
+      ring
+    _ = 0 := by rw [hm j (Finset.mem_range.mp hj), mul_zero]
+
+/-- Arbitrarily many distinct spectral labels are separated by the even jets. -/
+theorem even_jets_separate {I : Type*} [Fintype I] [DecidableEq I]
+    (k : I → ℝ) (hk : Function.Injective k) (V : ℕ → ℝ) (U : ℕ → ℝ → ℝ)
+    (h0 : ∀ x, U 0 x = 1) (h1 : Lower 1 (U 1)) (h2 : Lower 2 (U 2))
+    (hb : ∀ x, U 2 x = -2*x-2*V 0)
+    (hr : ∀ j x, U (j+3) x = -4*(x*U (j+1) x)+correction V U j x) :
+    Function.Injective (fun w : I → ℝ => fun n : ℕ => ∑ i, w i*U (2*n) (k i)) := by
+  intro w z he
+  let d : I → ℝ := fun i => w i-z i
+  have hz : ∀ n : ℕ, ∑ i, d i*U (2*n) (k i) = 0 := by
+    intro n
+    have hh := congrFun he n
+    change (∑ i, w i*U (2*n) (k i)) = (∑ i, z i*U (2*n) (k i)) at hh
+    simp only [d, sub_mul, Finset.sum_sub_distrib, hh, sub_self]
+  have h0' : Lower 1 (U 0) := by
+    have e : U 0 = fun _ => 1 := funext h0
+    rw [e]
+    exact lower_const 1
+  have hm : ∀ n : ℕ, ∑ i, d i*k i^n = 0 := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | ind n ih =>
+      cases n with
+      | zero => simpa [h0] using hz 0
+      | succ n =>
+        obtain ⟨r,hl,he'⟩ := even_leading V U h0' h1 h2 hb hr n
+        have hlow := lower_moment_zero k d (n+1) r hl ih
+        have hh := hz (n+1)
+        rw [show 2*(n+1)=2*n+2 by omega] at hh
+        simp only [he', mul_add, Finset.sum_add_distrib, hlow, add_zero] at hh
+        have hh' : ((-2)*(-4:ℝ)^n)*(∑ i, d i*k i^(n+1)) = 0 := by
+          rw [Finset.mul_sum]
+          calc
+            _ = ∑ i, d i*((-2)*(-4:ℝ)^n*k i^(n+1)) := by
+              apply Finset.sum_congr rfl
+              intro i hi
+              ring
+            _ = 0 := hh
+        exact (mul_eq_zero.mp hh').resolve_left (mul_ne_zero (by norm_num) (pow_ne_zero _ (by norm_num)))
+  funext i
+  exact sub_eq_zero.mp (QBIR11.moments_separate k d hk hm i)
+
+end QBIR17
+#print axioms QBIR17.tower_deriv
+#print axioms QBIR17.tower_iterated
+#print axioms QBIR17.tower_unique
+#print axioms QBIR17.square_tower_equation
+#print axioms QBIR17.smooth_product_jet
+#print axioms QBIR17.lower_moment_zero
+#print axioms QBIR17.even_jets_separate
