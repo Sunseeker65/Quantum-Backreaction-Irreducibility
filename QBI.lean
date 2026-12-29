@@ -2399,7 +2399,7 @@ open QBIR15Hierarchy QBIR16 QBIR17
     iteratedDeriv_fun_add (hf.of_le le_top).contDiffAt (hg.of_le le_top).contDiffAt
   have scale_rule (c : ℝ) (f : ℝ → ℝ) (hf : ContDiff ℝ ⊤ f) :
       iteratedDeriv n (fun s => c*f s) t = c*iteratedDeriv n f t := by
-    exact iteratedDeriv_const_mul (hf.of_le le_top).contDiffAt c
+    exact iteratedDeriv_const_mul c (hf.of_le le_top).contDiffAt
   rw [add_rule _ _ (sc.add sd) se, add_rule _ _ sc sd,
     scale_rule _ _ (su 1), scale_rule _ _ sa, scale_rule _ _ sb] at h
   have ha : iteratedDeriv n A t = ∑ l ∈ Finset.range (n+1),
