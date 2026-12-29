@@ -2784,3 +2784,118 @@ end QBIR21
 #print axioms QBIR21.positive_affine_injective
 #print axioms QBIR21.positive_affine_dimension
 #print axioms QBIR21.no_uniform_affine_encoding
+
+namespace QBIR22
+
+/-- Short time, not weak gravity, makes a bounded Volterra map contractive. -/
+theorem short_time (L : ℝ) (hL : 0 ≤ L) : ∃ T : ℝ, 0 < T ∧ 0 ≤ L*T ∧ L*T < 1 := by
+  let T : ℝ := 1/(L+1)
+  have hp : 0 < L+1 := by linarith
+  have ht : 0 < T := div_pos (by norm_num) hp
+  refine ⟨T, ht, mul_nonneg hL ht.le, ?_⟩
+  dsimp [T]
+  rw [mul_div_assoc, mul_one]
+  exact (div_lt_iff₀ hp).2 (by linarith)
+
+/-- Uniform short-time existence and separation with a fixed physical coefficient. -/
+theorem volterra_family {S G O : Type*} [MetricSpace S] [MetricSpace G]
+    [CompleteSpace G] [Nonempty G] (F : ℝ → S → G → G)
+    (E : G → O) (B : G → S → O) (C L : ℝ) (hC : 0 ≤ C) (hL : 0 ≤ L)
+    (hc : ∀ t, 0 < t → ∀ w x y, dist (F t w x) (F t w y) ≤ C*t*dist x y)
+    (hp : ∀ t, 0 < t → ∀ w v x, dist (F t w x) (F t v x) ≤ L*dist w v)
+    (he : ∀ t, 0 < t → ∀ w g, F t w g = g → B g w = E g)
+    (hs : ∀ g, Function.Injective (B g)) :
+    ∃ t : ℝ, 0 < t ∧ ∃ a : S → G, Continuous a ∧ Function.Injective a ∧
+      ∀ w, F t w (a w) = a w := by
+  obtain ⟨t, ht, hq0, hq⟩ := short_time C hC
+  obtain ⟨a, ha, hi, hf⟩ := QBIR21.continuous_injective_family (F t) B E (C*t) L hq0 hq hL (hc t ht) (hp t ht) (he t ht) hs
+  exact ⟨t, ht, a, ha, hi, hf⟩
+
+/-- Reduced conformal-time Friedmann constraint and trace residual. -/
+def constraint (a v K L g rho : ℝ) : ℝ := v^2+K*a^2-L*a^4/3-g*a^4*rho/3
+
+/-- Conservation and the trace evolution imply exact constraint propagation.
+    rho' = -v/a*(4*rho+trace), a'' = -K*a+2*L*a^3/3-g*a^3*trace/6. -/
+theorem constraint_derivative (a v w K L g rho dr tr : ℝ) 
+    (hc : a*dr = -v*(4*rho+tr))
+    (he : w = -K*a+2*L*a^3/3-g*a^3*tr/6) :
+    2*v*w+2*K*a*v-4*L*a^3*v/3-g*(4*a^3*v*rho+a^4*dr)/3 = 0 := by
+  have hh : a^4*dr = -a^3*v*(4*rho+tr) := by
+    calc
+      a^4*dr = a^3*(a*dr) := by ring
+      _ = _ := by rw [hc]; ring
+  rw [he, hh]
+  ring
+
+/-- Initial expansion can be selected without changing the couplings. -/
+theorem initial_constraint (a K L g rho : ℝ)
+    (h : 0 ≤ L*a^4/3+g*a^4*rho/3-K*a^2) :
+    ∃ v : ℝ, 0 ≤ v ∧ constraint a v K L g rho = 0 := by
+  refine ⟨Real.sqrt _, Real.sqrt_nonneg _, ?_⟩
+  unfold constraint
+  rw [Real.sq_sqrt h]
+  ring
+
+/-- Positive initial expansion is uniquely determined by the constraint. -/
+theorem initial_expansion_unique (a v u K L g rho : ℝ) (hv : 0 ≤ v) (hu : 0 ≤ u)
+    (h1 : constraint a v K L g rho = 0) (h2 : constraint a u K L g rho = 0) : v = u := by
+  unfold constraint at h1 h2
+  have h : v^2 = u^2 := by linarith
+  rcases (sq_eq_sq_iff_eq_or_eq_neg).mp h with e | e
+  · exact e
+  · linarith
+
+/-- A fixed initial constraint can instead be imposed by compensating one weight. -/
+theorem compensate (c b : ℝ) (hc : c ≠ 0) : ∃ z : ℝ, c*z+b = 0 := by
+  refine ⟨-b/c, ?_⟩
+  field_simp
+  <;> ring
+
+/-- A positive weight remains positive under a sufficiently small compensation. -/
+theorem compensate_positive (c b z : ℝ) (hc : c ≠ 0) (hz : 0 < z)
+    (hb : |b/c| < z) : 0 < z-b/c ∧ c*(z-b/c)+b = c*z := by
+  constructor
+  · linarith [le_abs_self (b/c)]
+  · field_simp
+    <;> ring
+
+/-- Explicit finite-shell oscillator vector field: uniform local Lipschitz bound
+    in the two phase coordinates, for a bounded frequency coefficient. -/
+theorem oscillator_bound (q p r s K M : ℝ) (hK : |K| ≤ M) :
+    |p-s|+|(-K*q)-(-K*r)| ≤ (1+M)*(|q-r|+|p-s|) := by
+  have hM : 0 ≤ M := (abs_nonneg K).trans hK
+  rw [show -K*q- -K*r = -K*(q-r) by ring, abs_mul, abs_neg]
+  nlinarith [mul_le_mul_of_nonneg_right hK (abs_nonneg (q-r)), mul_nonneg hM (abs_nonneg (p-s)), abs_nonneg (q-r)]
+
+/-- Uniform parameter sensitivity of the oscillator coefficient. -/
+theorem oscillator_geometry_bound (m a b A q Q : ℝ) (ha : |a| ≤ A) (hb : |b| ≤ A)
+    (hq : |q| ≤ Q) : |m^2*(a^2-b^2)*q| ≤ m^2*(2*A)*Q*|a-b| := by
+  have hs : |a+b| ≤ 2*A := (abs_add a b).trans (by linarith)
+  rw [show m^2*(a^2-b^2)*q = m^2*(a+b)*q*(a-b) by ring]
+  simp only [abs_mul, abs_of_nonneg (sq_nonneg m)]
+  gcongr
+
+/-- The state-dependent trace is locally Lipschitz in its weights at fixed geometry. -/
+theorem weighted_source_bound {I : Type*} [Fintype I] (w v u : I → ℝ) (M : ℝ)
+    (hu : ∀ i, |u i| ≤ M) :
+    |∑ i, (w i-v i)*u i| ≤ ∑ i, M*|w i-v i| := by
+  calc
+    _ ≤ ∑ i, |(w i-v i)*u i| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ _ := by
+      apply Finset.sum_le_sum
+      intro i _
+      rw [abs_mul, mul_comm M]
+      exact mul_le_mul_of_nonneg_left (hu i) (abs_nonneg _)
+
+end QBIR22
+
+#print axioms QBIR22.short_time
+#print axioms QBIR22.volterra_family
+#print axioms QBIR22.constraint_derivative
+#print axioms QBIR22.initial_constraint
+#print axioms QBIR22.initial_expansion_unique
+#print axioms QBIR22.compensate
+#print axioms QBIR22.compensate_positive
+#print axioms QBIR22.oscillator_bound
+#print axioms QBIR22.oscillator_geometry_bound
+#print axioms QBIR22.weighted_source_bound
