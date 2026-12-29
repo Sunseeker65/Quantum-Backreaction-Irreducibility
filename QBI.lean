@@ -2688,3 +2688,99 @@ end QBIR20
 #print axioms QBIR20.contraction_family
 #print axioms QBIR20.factor_parameter_injective
 #print axioms QBIR20.geometry_counterterm_cancel
+
+namespace QBIR21
+
+/-- Quantitative dependence of fixed points on a change of the map. -/
+theorem fixed_point_stability {G : Type*} [MetricSpace G]
+    (F H : G → G) (x y : G) (q δ : ℝ) (hq : q < 1)
+    (hc : ∀ a b, dist (F a) (F b) ≤ q * dist a b)
+    (hx : F x = x) (hy : H y = y) (hd : dist (F y) (H y) ≤ δ) :
+    dist x y ≤ δ / (1-q) := by
+  have h : dist x y ≤ q * dist x y + δ := calc
+    dist x y = dist (F x) (H y) := by rw [hx, hy]
+    _ ≤ dist (F x) (F y) + dist (F y) (H y) := dist_triangle _ _ _
+    _ ≤ _ := add_le_add (hc x y) hd
+  apply (le_div_iff₀ (sub_pos.mpr hq)).2
+  linarith
+
+ theorem parameter_stability {S G : Type*} [MetricSpace S] [MetricSpace G]
+    (F : S → G → G) (a : S → G) (q L : ℝ) (hq : q < 1)
+    (hc : ∀ w x y, dist (F w x) (F w y) ≤ q * dist x y)
+    (ha : ∀ w, F w (a w) = a w)
+    (hp : ∀ w v x, dist (F w x) (F v x) ≤ L * dist w v) (w v : S) :
+    dist (a w) (a v) ≤ (L/(1-q))*dist w v := by
+  calc
+    _ ≤ (L * dist w v)/(1-q) := fixed_point_stability (F w) (F v) (a w) (a v) q _ hq (hc w) (ha w) (ha v) (hp w v (a v))
+    _ = _ := by ring
+
+ theorem parameter_lipschitz {S G : Type*} [MetricSpace S] [MetricSpace G]
+    (F : S → G → G) (a : S → G) (q L : ℝ) (hq : q < 1) (hL : 0 ≤ L)
+    (hc : ∀ w x y, dist (F w x) (F w y) ≤ q * dist x y)
+    (ha : ∀ w, F w (a w) = a w)
+    (hp : ∀ w v x, dist (F w x) (F v x) ≤ L * dist w v) :
+    LipschitzWith (⟨L/(1-q), div_nonneg hL (sub_nonneg.mpr hq.le)⟩ : NNReal) a := by
+  apply LipschitzWith.of_dist_le_mul
+  exact parameter_stability F a q L hq hc ha hp
+
+ theorem continuous_injective_family {S G O : Type*} [MetricSpace S] [MetricSpace G]
+    [CompleteSpace G] [Nonempty G]
+    (F : S → G → G) (T : G → S → O) (E : G → O) (q L : ℝ)
+    (hq0 : 0 ≤ q) (hq : q < 1) (hL : 0 ≤ L)
+    (hc : ∀ w x y, dist (F w x) (F w y) ≤ q * dist x y)
+    (hp : ∀ w v x, dist (F w x) (F v x) ≤ L * dist w v)
+    (he : ∀ w g, F w g = g → T g w = E g)
+    (hs : ∀ g, Function.Injective (T g)) :
+    ∃ a : S → G, Continuous a ∧ Function.Injective a ∧ ∀ w, F w (a w) = a w := by
+  obtain ⟨a, hi, ha⟩ := QBIR20.contraction_family F T E q hq0 hq hc he hs
+  exact ⟨a, (parameter_lipschitz F a q L hq hL hc ha hp).continuous, hi, ha⟩
+
+/-- An approximate fixed point has a certified residual bound. -/
+theorem residual_bound {G : Type*} [MetricSpace G] (F : G → G) (x y : G)
+    (q : ℝ) (hq : q < 1) (hc : ∀ a b, dist (F a) (F b) ≤ q * dist a b)
+    (hx : F x = x) : dist x y ≤ dist (F y) y / (1-q) := by
+  exact fixed_point_stability F id x y q _ hq hc hx rfl (le_refl _)
+
+/-- An affine encoding of an open positive orthant cannot hide a kernel direction. -/
+theorem positive_affine_injective {I V : Type*} [Fintype I] [AddCommGroup V] [Module ℝ V]
+    (E : (I → ℝ) →ₗ[ℝ] V) (b : V)
+    (h : ∀ w v : I → ℝ, (∀ i, 0 < w i) → (∀ i, 0 < v i) →
+      E w + b = E v + b → w = v) : Function.Injective E := by
+  intro x y he
+  let z : I → ℝ := fun i => |x i| + |y i| + 1
+  have hx : ∀ i, 0 < (x+z) i := by
+    intro i
+    change 0 < x i + (|x i| + |y i| + 1)
+    linarith [neg_abs_le (x i), abs_nonneg (y i)]
+  have hy : ∀ i, 0 < (y+z) i := by
+    intro i
+    change 0 < y i + (|x i| + |y i| + 1)
+    linarith [neg_abs_le (y i), abs_nonneg (x i)]
+  have hh : E (x+z) + b = E (y+z) + b := by rw [map_add, map_add, he]
+  exact add_right_cancel (h (x+z) (y+z) hx hy hh)
+
+ theorem positive_affine_dimension {n : ℕ} {V : Type*} [AddCommGroup V] [Module ℝ V]
+    [FiniteDimensional ℝ V] (E : (Fin n → ℝ) →ₗ[ℝ] V) (b : V)
+    (h : ∀ w v : Fin n → ℝ, (∀ i, 0 < w i) → (∀ i, 0 < v i) →
+      E w + b = E v + b → w = v) : n ≤ Module.finrank ℝ V := by
+  have hb := LinearMap.finrank_le_finrank_of_injective (f := E) (positive_affine_injective E b h)
+  simpa using hb
+
+ theorem no_uniform_affine_encoding {V : Type*} [AddCommGroup V] [Module ℝ V]
+    [FiniteDimensional ℝ V]
+    (h : ∀ n : ℕ, ∃ (E : (Fin n → ℝ) →ₗ[ℝ] V) (b : V),
+      ∀ w v : Fin n → ℝ, (∀ i, 0 < w i) → (∀ i, 0 < v i) → E w + b = E v + b → w = v) : False := by
+  obtain ⟨E,b,hb⟩ := h (Module.finrank ℝ V + 1)
+  have hh := positive_affine_dimension E b hb
+  omega
+
+end QBIR21
+
+#print axioms QBIR21.fixed_point_stability
+#print axioms QBIR21.parameter_stability
+#print axioms QBIR21.parameter_lipschitz
+#print axioms QBIR21.continuous_injective_family
+#print axioms QBIR21.residual_bound
+#print axioms QBIR21.positive_affine_injective
+#print axioms QBIR21.positive_affine_dimension
+#print axioms QBIR21.no_uniform_affine_encoding
