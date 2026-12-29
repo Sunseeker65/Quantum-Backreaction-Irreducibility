@@ -2495,7 +2495,7 @@ theorem radial_symmetry (F : ℝ → ℝ) (x y : ℝ) : F (|x-y|) = F (|y-x|) :=
   rw [e]
 
 /-- Positive open coordinate chart around a strictly positive baseline. -/
-theorem positive_chart {I : Type*} (w : I → ℝ) (r : ℝ) (hr : 0 < r)
+theorem positive_chart {I : Type*} (w : I → ℝ) (r : ℝ) (_hr : 0 < r)
     (hw : ∀ i, |w i| < r) : ∀ i, 0 < r+w i := by
   intro i
   have h := (abs_lt.mp (hw i)).1
@@ -2566,3 +2566,125 @@ end QBIR19
 #print axioms QBIR19.trace_multiplier_nonzero
 #print axioms QBIR19.physical_trace_cancel
 #print axioms QBIR19.physical_trace_separation
+
+namespace QBIR20
+
+/-- A finite covariance update built from real test functionals. -/
+def covariance {I E : Type*} [Fintype I] (w : I → ℝ) (L : I → E → ℝ) (f g : E) : ℝ :=
+  ∑ i, w i * L i f * L i g
+
+theorem covariance_symm {I E : Type*} [Fintype I] (w : I → ℝ) (L : I → E → ℝ) (f g : E) :
+    covariance w L f g = covariance w L g f := by
+  unfold covariance
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+theorem covariance_positive {I E : Type*} [Fintype I] (w : I → ℝ) (L : I → E → ℝ)
+    (hw : ∀ i, 0 ≤ w i) (f : E) : 0 ≤ covariance w L f f := by
+  unfold covariance
+  apply Finset.sum_nonneg
+  intro i _
+  calc
+    0 ≤ w i * (L i f)^2 := mul_nonneg (hw i) (sq_nonneg _)
+    _ = w i * L i f * L i f := by ring
+
+theorem covariance_add_weights {I E : Type*} [Fintype I] (w v : I → ℝ) (L : I → E → ℝ) (f g : E) :
+    covariance (fun i => w i + v i) L f g = covariance w L f g + covariance v L f g := by
+  unfold covariance
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+theorem covariance_field_left {I E : Type*} [Fintype I] (w : I → ℝ) (L : I → E → ℝ)
+    (P : E → E) (h : ∀ i f, L i (P f) = 0) (f g : E) : covariance w L (P f) g = 0 := by
+  simp [covariance, h]
+
+theorem covariance_field_right {I E : Type*} [Fintype I] (w : I → ℝ) (L : I → E → ℝ)
+    (P : E → E) (h : ∀ i f, L i (P f) = 0) (f g : E) : covariance w L f (P g) = 0 := by
+  simp [covariance, h]
+
+theorem covariance_preserves_commutator {I E : Type*} [Fintype I] (w : I → ℝ) (L : I → E → ℝ)
+    (B : E → E → ℝ) (f g : E) :
+    (B f g + covariance w L f g) - (B g f + covariance w L g f) = B f g - B g f := by
+  rw [covariance_symm w L f g]
+  ring
+
+theorem covariance_preserves_positive {I E : Type*} [Fintype I] (w : I → ℝ) (L : I → E → ℝ)
+    (B : E → E → ℝ) (hw : ∀ i, 0 ≤ w i) (hB : ∀ f, 0 ≤ B f f) (f : E) :
+    0 ≤ B f f + covariance w L f f := add_nonneg (hB f) (covariance_positive w L hw f)
+
+/-- Abstract complex positivity via real and imaginary test components. -/
+theorem complex_update_positive {I : Type*} [Fintype I] (w r s : I → ℝ) (b : ℝ)
+    (hw : ∀ i, 0 ≤ w i) (hb : 0 ≤ b) :
+    0 ≤ b + ∑ i, w i * ((r i)^2 + (s i)^2) :=
+  add_nonneg hb (QBIR19.positive_complex_components w r s hw)
+
+/-- A common geometry determines the same source through its field equation.
+    No existence of physical solutions is asserted here. -/
+theorem common_geometry_source {S G O : Type*} (a : S → G) (T : G → S → O)
+    (E : G → O) (h : ∀ w, T (a w) w = E (a w)) {w v : S} (e : a w = a v) :
+    T (a w) w = T (a w) v := by
+  calc
+    T (a w) w = E (a w) := h w
+    _ = E (a v) := congrArg E e
+    _ = T (a v) v := (h v).symm
+    _ = T (a w) v := by rw [e]
+
+theorem selfconsistent_injective {S G O : Type*} (a : S → G) (T : G → S → O)
+    (E : G → O) (h : ∀ w, T (a w) w = E (a w))
+    (hsep : ∀ g, Function.Injective (T g)) : Function.Injective a := by
+  intro w v e
+  exact hsep (a w) (common_geometry_source a T E h e)
+
+/-- Separation only on realized backgrounds suffices. -/
+theorem realized_geometry_injective {S G O : Type*} (a : S → G) (T : G → S → O)
+    (E : G → O) (h : ∀ w, T (a w) w = E (a w))
+    (hsep : ∀ w, Function.Injective (T (a w))) : Function.Injective a := by
+  intro w v e
+  exact hsep w (common_geometry_source a T E h e)
+
+/-- Existence and uniqueness from uniform contraction, then separation. -/
+theorem contraction_family {S G O : Type*} [MetricSpace G] [CompleteSpace G] [Nonempty G]
+    (F : S → G → G) (T : G → S → O) (E : G → O) (q : ℝ)
+    (hq : 0 ≤ q) (hq1 : q < 1) (hc : ∀ w x y, dist (F w x) (F w y) ≤ q * dist x y)
+    (he : ∀ w g, F w g = g → T g w = E g)
+    (hs : ∀ g, Function.Injective (T g)) :
+    ∃ a : S → G, Function.Injective a ∧ ∀ w, F w (a w) = a w := by
+  classical
+  have ex : ∀ w, ∃ g, F w g = g := by
+    intro w
+    obtain ⟨g, hg, _, _⟩ := QBI.contraction_fixed_point (F w) hq hq1 (hc w)
+    exact ⟨g, hg⟩
+  let a : S → G := fun w => Classical.choose (ex w)
+  have ha : ∀ w, F w (a w) = a w := fun w => Classical.choose_spec (ex w)
+  exact ⟨a, selfconsistent_injective a T E (fun w => he w (a w) (ha w)) hs, ha⟩
+
+/-- If a geometry factorizes, its parameter map must already separate states. -/
+theorem factor_parameter_injective {S G P : Type*} (a : S → G) (p : S → P) (r : P → G)
+    (ha : Function.Injective a) (h : ∀ w, a w = r (p w)) : Function.Injective p := by
+  intro w v e
+  apply ha
+  rw [h w, h v, e]
+
+/-- Common-background subtraction removes arbitrary geometry-only terms. -/
+theorem geometry_counterterm_cancel {S G : Type*} (T : G → S → ℝ) (C : G → ℝ) (g : G)
+    (w v : S) (h : T g w + C g = T g v + C g) : T g w = T g v := add_right_cancel h
+
+end QBIR20
+
+#print axioms QBIR20.covariance_symm
+#print axioms QBIR20.covariance_positive
+#print axioms QBIR20.covariance_add_weights
+#print axioms QBIR20.covariance_field_left
+#print axioms QBIR20.covariance_field_right
+#print axioms QBIR20.covariance_preserves_commutator
+#print axioms QBIR20.covariance_preserves_positive
+#print axioms QBIR20.complex_update_positive
+#print axioms QBIR20.common_geometry_source
+#print axioms QBIR20.selfconsistent_injective
+#print axioms QBIR20.realized_geometry_injective
+#print axioms QBIR20.contraction_family
+#print axioms QBIR20.factor_parameter_injective
+#print axioms QBIR20.geometry_counterterm_cancel
