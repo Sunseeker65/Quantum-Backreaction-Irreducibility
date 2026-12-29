@@ -3294,3 +3294,111 @@ end QBIR24
 #print axioms QBIR24.compensation_budget
 #print axioms QBIR24.integrated_gram_positive
 #print axioms QBIR24.integrated_gram_diagonal
+
+namespace QBIR25
+open Set
+open scoped BigOperators Topology
+
+/-- A nonempty open positive chart with a positive compensating mode. -/
+def budget {I : Type*} [Fintype I] (c : I → ℝ) (d z : ℝ) : Set (I → ℝ) :=
+  {w | (∀ i, 0 < w i) ∧ ∑ i, c i * w i < d*z}
+
+theorem budget_open {I : Type*} [Fintype I] (c : I → ℝ) (d z : ℝ) :
+    IsOpen (budget c d z) := by
+  have h₁ : IsOpen {w : I → ℝ | ∀ i, 0 < w i} := by
+    rw [show {w : I → ℝ | ∀ i, 0 < w i} = ⋂ i : I, {w | 0 < w i} by ext w; simp]
+    exact isOpen_iInter_of_finite fun i => isOpen_lt continuous_const (continuous_apply i)
+  have h₂ : Continuous (fun w : I → ℝ => ∑ i, c i * w i) := by fun_prop
+  exact h₁.inter (isOpen_lt h₂ continuous_const)
+
+theorem budget_nonempty {I : Type*} [Fintype I] (c : I → ℝ) (d z : ℝ)
+    (hd : 0 < d) (hz : 0 < z) : (budget c d z).Nonempty := by
+  let C : ℝ := ∑ i, |c i|
+  have hC : 0 ≤ C := Finset.sum_nonneg fun i _ => abs_nonneg (c i)
+  let e : ℝ := d*z/(C+1)
+  have he : 0 < e := div_pos (mul_pos hd hz) (by linarith)
+  refine ⟨fun _ => e, fun _ => he, ?_⟩
+  change (∑ i, c i * e) < d*z
+  have hsum : (∑ i, c i) ≤ C := Finset.sum_le_sum fun i _ => le_abs_self (c i)
+  rw [← Finset.sum_mul]
+  calc
+    _ ≤ C*e := mul_le_mul_of_nonneg_right hsum he.le
+    _ < d*z := by
+      dsimp [e]
+      rw [← mul_div_assoc]
+      apply (div_lt_iff₀ (by linarith : 0 < C+1)).2
+      nlinarith [mul_pos hd hz]
+
+theorem budget_compensator {I : Type*} [Fintype I] (c : I → ℝ) (d z : ℝ)
+    (hd : 0 < d) (w : I → ℝ) (hw : w ∈ budget c d z) :
+    0 < QBIR23.compensated c d z w ∧
+    d*QBIR23.compensated c d z w+∑ i, c i*w i=d*z :=
+  ⟨QBIR24.compensation_budget c w d z hd hw.2,
+    QBIR23.compensated_constraint c d z hd.ne' w⟩
+
+/-- Finite mode force in the reduced trace equation, excluding the vacuum term. -/
+def force {I : Type*} [Fintype I] (g m a : ℝ) (w q : I → ℝ) : ℝ :=
+  g*m^2*a*(∑ i, w i*q i^2)/6
+
+theorem trace_force {I : Type*} [Fintype I] (g m a : ℝ) (w q : I → ℝ) (ha : a ≠ 0) :
+    -g*a^3*QBIR24.trace a m (∑ i, w i*q i^2)/6 = force g m a w q := by
+  unfold QBIR24.trace force
+  field_simp
+  ring
+
+theorem force_nonneg {I : Type*} [Fintype I] (g m a : ℝ) (w q : I → ℝ)
+    (hg : 0 ≤ g) (ha : 0 ≤ a) (hw : ∀ i, 0 ≤ w i) : 0 ≤ force g m a w q := by
+  have h : 0 ≤ ∑ i, w i*q i^2 := Finset.sum_nonneg fun i _ => mul_nonneg (hw i) (sq_nonneg _)
+  unfold force
+  positivity
+
+theorem force_split {I : Type*} [Fintype I] (g m a b : ℝ) (w v q p : I → ℝ) :
+    force g m a w q-force g m b v p =
+      g*m^2/6*((a-b)*(∑ i, w i*q i^2)+b*((∑ i, w i*q i^2)-(∑ i, v i*p i^2))) := by
+  unfold force
+  ring
+
+theorem mode_force_split (k m a b q p : ℝ) :
+    -(k^2+m^2*a^2)*q-(-(k^2+m^2*b^2)*p) =
+      -(k^2+m^2*a^2)*(q-p)-m^2*(a^2-b^2)*p := by ring
+
+theorem mode_force_bound (k m a b q p R Q : ℝ)
+    (ha : |a| ≤ R) (hb : |b| ≤ R) (hp : |p| ≤ Q) :
+    |-(k^2+m^2*a^2)*q-(-(k^2+m^2*b^2)*p)| ≤
+      (k^2+m^2*a^2)*|q-p|+m^2*(2*R*|a-b|)*Q := by
+  rw [mode_force_split]
+  have hK : 0 ≤ k^2+m^2*a^2 := by positivity
+  have hR : 0 ≤ R := (abs_nonneg a).trans ha
+  have hD : 0 ≤ 2*R*|a-b| := by positivity
+  calc
+    _ ≤ |-(k^2+m^2*a^2)*(q-p)|+|m^2*(a^2-b^2)*p| := by
+      apply abs_le.mpr
+      constructor <;> linarith [neg_abs_le (-(k^2+m^2*a^2)*(q-p)), le_abs_self (-(k^2+m^2*a^2)*(q-p)), neg_abs_le (m^2*(a^2-b^2)*p), le_abs_self (m^2*(a^2-b^2)*p)]
+    _ = (k^2+m^2*a^2)*|q-p|+m^2*|a^2-b^2|*|p| := by
+      simp only [abs_mul, abs_neg, abs_of_nonneg hK, abs_of_nonneg (sq_nonneg m)]
+    _ ≤ _ := add_le_add_left (mul_le_mul (mul_le_mul_of_nonneg_left
+      (QBIR23.square_difference_bound a b R ha hb) (sq_nonneg m)) hp (abs_nonneg p)
+      (mul_nonneg (sq_nonneg m) hD)) _
+
+/-- The exact common-background cancellation needs no perturbative expansion. -/
+theorem common_background {S G O : Type*} (a : S → G) (vac : G → O)
+    [AddLeftCancelSemigroup O] (matter : G → S → O) (geom : G → O)
+    (h : ∀ w, vac (a w)+matter (a w) w=geom (a w))
+    (hi : ∀ x, Function.Injective (matter x)) : Function.Injective a := by
+  intro w v e
+  apply hi (a w)
+  have hv := h v
+  rw [← e] at hv
+  exact add_left_cancel ((h w).trans hv.symm)
+
+end QBIR25
+
+#print axioms QBIR25.budget_open
+#print axioms QBIR25.budget_nonempty
+#print axioms QBIR25.budget_compensator
+#print axioms QBIR25.trace_force
+#print axioms QBIR25.force_nonneg
+#print axioms QBIR25.force_split
+#print axioms QBIR25.mode_force_split
+#print axioms QBIR25.mode_force_bound
+#print axioms QBIR25.common_background
