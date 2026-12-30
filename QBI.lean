@@ -3933,7 +3933,7 @@ theorem mode_sum_bound {C : ℝ} (f : ℕ → ℝ) (hf : ∀ n, |f n| ≤ C / ((
 theorem wkb_residual (W W1 W2 k V : ℝ) (hW : W ≠ 0) :
     k^2 + V - W^2 - W2 / (2*W) + 3*W1^2 / (4*W^2) =
       (4*W^2*(k^2+V-W^2)-2*W*W2+3*W1^2)/(4*W^2) := by
-  field_simp <;> ring
+  field_simp; ring
 
 /-- Summable geometric difference from the same fourth-order shell estimate. -/
 theorem mode_source_lipschitz {G : Type*} [MetricSpace G] (f : G → ℕ → ℝ) (C : ℝ)
@@ -4111,12 +4111,12 @@ theorem instantaneous_residual (W W1 W2 B B1 B2 : ℝ)
   subst B1
   subst B2
   unfold correction
-  field_simp <;> ring
+  field_simp; ring
 
 /-- Exact difference of reciprocal squared frequencies. -/
 theorem reciprocal_difference (B D : ℝ) (hB : B ≠ 0) (hD : D ≠ 0) :
     1/B-1/D = (D-B)/(B*D) := by
-  field_simp <;> ring
+  field_simp
 
 /-- Quantitative inverse-frequency stability at a common spectral lower bound. -/
 theorem reciprocal_stability (B D k : ℝ) (hk : 0 < k)
@@ -4138,7 +4138,17 @@ theorem corrected_residual (W W1 W2 B B1 B2 D D1 D2 : ℝ)
     D-W^2-W2/(2*W)+3*W1^2/(4*W^2) =
       correction B B1 B2-correction D D1 D2 := by
   have h := instantaneous_residual W W1 W2 B B1 B2 hW hB h1 h2
-  linarith only [h, hD, hB]
+  calc
+    D-W^2-W2/(2*W)+3*W1^2/(4*W^2) =
+        (D-B)+(-W2/(2*W)+3*W1^2/(4*W^2)) := by rw [hB]; ring
+    _ = correction B B1 B2-correction D D1 D2 := by
+      rw [h]
+      have he : D-B = -correction D D1 D2 := by
+        calc
+          D-B = (B-correction D D1 D2)-B := congrArg (fun x : ℝ => x-B) hD
+          _ = _ := by ring
+      rw [he]
+      ring
 
 end QBIR35
 
@@ -4146,3 +4156,47 @@ end QBIR35
 #print axioms QBIR35.reciprocal_difference
 #print axioms QBIR35.reciprocal_stability
 #print axioms QBIR35.corrected_residual
+
+namespace QBIR36
+
+/-- Difference of the second derivative contribution, with the denominator
+    variation separated from the numerator variation. -/
+theorem quotient_split (B D X Y : ℝ) (hB : B ≠ 0) (hD : D ≠ 0) :
+    X/B-Y/D = (X-Y)/B+Y*(1/B-1/D) := by
+  field_simp; ring
+
+/-- Fourth-order decay of the squared inverse frequency. -/
+theorem inverse_square_bound (B k : ℝ) (hk : 0 < k) (hB : k^2 ≤ B) :
+    1/B^2 ≤ 1/k^4 := by
+  have hb : 0 < B := lt_of_lt_of_le (by positivity) hB
+  apply div_le_div_of_nonneg_left (by norm_num) (by positivity)
+  calc
+    k^4 = k^2*k^2 := by ring
+    _ ≤ B*B := mul_le_mul hB hB (sq_nonneg k) hb.le
+    _ = B^2 := by ring
+
+/-- Exact split of the squared-frequency correction. -/
+theorem correction_split (B B1 B2 D D1 D2 : ℝ) (hB : B ≠ 0) (hD : D ≠ 0) :
+    QBIR35.correction B B1 B2-QBIR35.correction D D1 D2 =
+      -(B2-D2)/(4*B)-D2*(1/B-1/D)/4+
+      5*(B1^2-D1^2)/(16*B^2)+5*D1^2*(1/B^2-1/D^2)/16 := by
+  unfold QBIR35.correction
+  field_simp; ring
+
+/-- The leading numerator variation is itself fourth order if its
+    second jet difference has second-order decay. -/
+theorem second_jet_bound (B X k C : ℝ) (hk : 0 < k) (hB : k^2 ≤ B)
+    (hC : 0 ≤ C) (hX : |X| ≤ C/k^2) : |X/B| ≤ C/k^4 := by
+  have hb : 0 < B := lt_of_lt_of_le (by positivity) hB
+  rw [abs_div, abs_of_pos hb]
+  calc
+    |X|/B ≤ (C/k^2)/B := div_le_div_of_nonneg_right hX hb.le
+    _ ≤ (C/k^2)/k^2 := div_le_div_of_nonneg_left (by positivity) (by positivity) hB
+    _ = C/k^4 := by ring
+
+end QBIR36
+
+#print axioms QBIR36.quotient_split
+#print axioms QBIR36.inverse_square_bound
+#print axioms QBIR36.correction_split
+#print axioms QBIR36.second_jet_bound
