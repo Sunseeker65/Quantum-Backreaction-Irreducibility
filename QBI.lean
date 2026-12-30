@@ -3934,7 +3934,6 @@ theorem wkb_residual (W W1 W2 k V : ℝ) (hW : W ≠ 0) :
     k^2 + V - W^2 - W2 / (2*W) + 3*W1^2 / (4*W^2) =
       (4*W^2*(k^2+V-W^2)-2*W*W2+3*W1^2)/(4*W^2) := by
   field_simp
-  all_goals ring
 
 /-- Summable geometric difference from the same fourth-order shell estimate. -/
 theorem mode_source_lipschitz {G : Type*} [MetricSpace G] (f : G → ℕ → ℝ) (C : ℝ)
@@ -3962,3 +3961,66 @@ end QBIR32
 #print axioms QBIR32.mode_sum_bound
 #print axioms QBIR32.wkb_residual
 #print axioms QBIR32.mode_source_lipschitz
+
+
+namespace QBIR33
+open scoped BigOperators
+
+/-- Radial density converts a fourth-order remainder to an inverse-square bound. -/
+theorem radial_majorant (k C r : ℝ) (hk : 0 < k) (hr : |r| ≤ C / k^4) :
+    |k^2*r| ≤ C/k^2 := by
+  rw [abs_mul, abs_of_nonneg (sq_nonneg k)]
+  calc
+    _ ≤ k^2 * (C/k^4) := mul_le_mul_of_nonneg_left hr (sq_nonneg k)
+    _ = _ := by
+      rw [← mul_div_assoc, div_eq_div_iff (by positivity) (by positivity)]
+      ring
+
+/-- A unit radial shell above n+1 has a uniform inverse-square majorant. -/
+theorem radial_shell_majorant (n : ℕ) (k C r : ℝ) (hC : 0 ≤ C)
+    (hk : (n : ℝ)+1 ≤ k) (hr : |r| ≤ C/k^4) :
+    |k^2*r| ≤ C/((n : ℝ)+1)^2 := by
+  have hn : 0 < (n : ℝ)+1 := by positivity
+  have hk' : 0 < k := lt_of_lt_of_le hn hk
+  have hs : ((n : ℝ)+1)^2 ≤ k^2 := by
+    nlinarith [mul_nonneg (sub_nonneg.mpr hk) (show 0 ≤ k+((n : ℝ)+1) by linarith)]
+  exact (radial_majorant k C r hk' hr).trans
+    (div_le_div_of_nonneg_left hC (by positivity) hs)
+
+/-- Shell contributions are summable once their unit-interval integral bounds
+    have been established. This does not assert the integral decomposition. -/
+theorem radial_shell_summable (S : ℕ → ℝ) (C : ℝ)
+    (hS : ∀ n, |S n| ≤ C/((n : ℝ)+1)^2) : Summable S := by
+  apply Summable.of_norm_bounded (QBIR32.inv_sq_summable C)
+  intro n
+  simpa only [Real.norm_eq_abs] using hS n
+
+/-- Quantitative control of the sum of radial shell contributions. -/
+theorem radial_shell_sum_bound (S : ℕ → ℝ) (C : ℝ)
+    (hS : ∀ n, |S n| ≤ C/((n : ℝ)+1)^2) :
+    |∑' n, S n| ≤ ∑' n : ℕ, C/((n : ℝ)+1)^2 := by
+  have hs := (radial_shell_summable S C hS).norm
+  rw [← Real.norm_eq_abs]
+  apply (norm_tsum_le_tsum_norm hs).trans
+  apply Summable.tsum_le_tsum _ hs (QBIR32.inv_sq_summable C)
+  intro n
+  simpa only [Real.norm_eq_abs] using hS n
+
+/-- Radial shell differences preserve the geometric Lipschitz bound. -/
+theorem radial_shell_difference {G : Type*} [MetricSpace G] (S : G → ℕ → ℝ)
+    (C : ℝ) (a b : G)
+    (ha : ∀ n, |S a n| ≤ C/((n : ℝ)+1)^2)
+    (hb : ∀ n, |S b n| ≤ C/((n : ℝ)+1)^2)
+    (hd : ∀ n, |S a n-S b n| ≤ (C*dist a b)/((n : ℝ)+1)^2) :
+    |(∑' n, S a n)-(∑' n, S b n)| ≤
+      ∑' n : ℕ, (C*dist a b)/((n : ℝ)+1)^2 := by
+  rw [← (radial_shell_summable _ C ha).tsum_sub (radial_shell_summable _ C hb)]
+  exact radial_shell_sum_bound _ _ hd
+
+end QBIR33
+
+#print axioms QBIR33.radial_majorant
+#print axioms QBIR33.radial_shell_majorant
+#print axioms QBIR33.radial_shell_summable
+#print axioms QBIR33.radial_shell_sum_bound
+#print axioms QBIR33.radial_shell_difference
