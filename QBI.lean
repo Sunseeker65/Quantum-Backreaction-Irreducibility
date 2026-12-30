@@ -3473,3 +3473,90 @@ end QBIR26
 #print axioms QBIR26.encoder_injective
 #print axioms QBIR26.continuous_encoding_obstruction
 #print axioms QBIR26.open_admissible_domain
+
+namespace QBIR27
+open Set Filter
+open scoped Topology BigOperators
+
+def moment {I : Type*} [Fintype I] (k c : I → ℝ)
+    (U : I → ℕ → ℝ → ℝ) (r j : ℕ) (t : ℝ) : ℝ :=
+  ∑ i, (c i * k i ^ r) * U i j t
+
+theorem moment_derivative {I : Type*} [Fintype I] (k c : I → ℝ)
+    (U : I → ℕ → ℝ → ℝ) (j r : ℕ) (t : ℝ)
+    (h : ∀ i, HasDerivAt (U i j) (U i (j+1) t) t) :
+    HasDerivAt (moment k c U r j) (moment k c U r (j+1) t) t := by
+  unfold moment
+  apply HasDerivAt.fun_sum
+  intro i _
+  exact (h i).const_mul (c i * k i ^ r)
+
+theorem moment_recurrence {I : Type*} [Fintype I] (k c : I → ℝ)
+    (U : I → ℕ → ℝ → ℝ) (V D t : ℝ) (r : ℕ)
+    (h : ∀ i, U i 3 t = -4*(k i+V)*U i 1 t-2*D*U i 0 t) :
+    moment k c U r 3 t = -4*moment k c U (r+1) 1 t -
+      4*V*moment k c U r 1 t - 2*D*moment k c U r 0 t := by
+  unfold moment
+  simp only [Finset.mul_sum, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [h i, pow_succ]
+  ring
+
+theorem moment_initial {I : Type*} [Fintype I] (k c : I → ℝ)
+    (U : I → ℕ → ℝ → ℝ) (V : ℝ) (r : ℕ)
+    (h0 : ∀ i, U i 0 0 = 1) (h2 : ∀ i, U i 2 0 = -2*k i-2*V) :
+    moment k c U r 2 0 = -2*moment k c U (r+1) 0 0 - 2*V*moment k c U r 0 0 := by
+  unfold moment
+  simp only [Finset.mul_sum, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [h2 i, h0 i, pow_succ]
+  ring
+
+/-- Three derivatives suffice for each induction step. The local constant
+    principle is stated explicitly, rather than assuming infinite smoothness. -/
+theorem finite_regular_separation {I : Type*} [Fintype I] [DecidableEq I]
+    (k c : I → ℝ) (hk : Function.Injective k) (U : I → ℕ → ℝ → ℝ)
+    (V D : ℝ → ℝ) (s : Set ℝ) (hs : IsOpen s) (hz : 0 ∈ s)
+    (hd : ∀ i j t, j < 3 → t ∈ s → HasDerivAt (U i j) (U i (j+1) t) t)
+    (he : ∀ i t, t ∈ s → U i 3 t = -4*(k i+V t)*U i 1 t-2*D t*U i 0 t)
+    (h0 : ∀ i, U i 0 0 = 1) (h2 : ∀ i, U i 2 0 = -2*k i-2*V 0)
+    (hc : ∀ f : ℝ → ℝ, (∀ t ∈ s, HasDerivAt f 0 t) → f 0 = 0 → ∀ t ∈ s, f t = 0)
+    (hm : ∀ t ∈ s, moment k c U 0 0 t = 0) : c = 0 := by
+  have step (r j : ℕ) (hj : j < 3) (h : ∀ t ∈ s, moment k c U r j t = 0) :
+      ∀ t ∈ s, moment k c U r (j+1) t = 0 := by
+    intro t ht
+    have e : moment k c U r j =ᶠ[𝓝 t] (fun _ : ℝ => (0 : ℝ)) :=
+      Filter.mem_of_superset (hs.mem_nhds ht) fun x hx => h x hx
+    exact (moment_derivative k c U j r t (fun i => hd i j t hj ht)).unique
+      ((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq e)
+  have all : ∀ r t, t ∈ s → moment k c U r 0 t = 0 := by
+    intro r
+    induction r with
+    | zero => exact hm
+    | succ r ih =>
+      have h1 := step r 0 (by decide) ih
+      have h22 := step r 1 (by decide) h1
+      have h3 := step r 2 (by decide) h22
+      apply hc
+      · intro t ht
+        have e := moment_recurrence k c U (V t) (D t) t r (fun i => he i t ht)
+        rw [h3 t ht, h1 t ht, ih t ht] at e
+        have z : moment k c U (r+1) 1 t = 0 := by linarith
+        exact (moment_derivative k c U 0 (r+1) t (fun i => hd i 0 t (by decide) ht)).congr_deriv z
+      · have e := moment_initial k c U (V 0) r h0 h2
+        rw [h22 0 hz, ih 0 hz] at e
+        linarith
+  apply QBIR11.moment_map_injective k hk
+  funext r
+  have e := all r 0 hz
+  change (∑ i, c i * k i ^ r) = ∑ i, (0 : I → ℝ) i * k i ^ r
+  simpa [moment, h0] using e
+
+end QBIR27
+
+#print axioms QBIR27.moment_derivative
+#print axioms QBIR27.moment_recurrence
+#print axioms QBIR27.moment_initial
+#print axioms QBIR27.finite_regular_separation
