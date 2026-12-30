@@ -3810,3 +3810,60 @@ end QBIR30
 
 #print axioms QBIR30.ball_parameter_stability
 #print axioms QBIR30.continuous_ball_family
+
+namespace QBIR31
+open Filter Set
+open scoped BigOperators Topology
+
+/-- A pointwise limit of uniformly Lipschitz renormalized cutoffs retains
+    the same bound. No interchange of differentiation and limits is used. -/
+theorem cutoff_lipschitz {G : Type*} [MetricSpace G] (S : Set G)
+    (F : ℕ → G → ℝ) (f : G → ℝ) (L : ℝ)
+    (ht : ∀ a ∈ S, Tendsto (fun n => F n a) atTop (𝓝 (f a)))
+    (hb : ∀ n a b, a ∈ S → b ∈ S → |F n a - F n b| ≤ L * dist a b)
+    (a b : G) (ha : a ∈ S) (hb' : b ∈ S) :
+    |f a - f b| ≤ L * dist a b := by
+  exact le_of_tendsto ((ht a ha).sub (ht b hb')).abs
+    (Filter.Eventually.of_forall fun n => hb n a b ha hb')
+
+/-- The same limit argument preserves a uniform bound on the source. -/
+theorem cutoff_bounded {G : Type*} (S : Set G) (F : ℕ → G → ℝ)
+    (f : G → ℝ) (B : ℝ)
+    (ht : ∀ a ∈ S, Tendsto (fun n => F n a) atTop (𝓝 (f a)))
+    (hb : ∀ n a, a ∈ S → |F n a| ≤ B) (a : G) (ha : a ∈ S) : |f a| ≤ B := by
+  exact le_of_tendsto (ht a ha).abs (Filter.Eventually.of_forall fun n => hb n a ha)
+
+/-- State-independent subtractions cancel before taking the cutoff limit. -/
+theorem cutoff_difference (F G C : ℕ → ℝ) (f g d : ℝ)
+    (hf : Tendsto (fun n => F n - C n) atTop (𝓝 f))
+    (hg : Tendsto (fun n => G n - C n) atTop (𝓝 g))
+    (hd : Tendsto (fun n => F n - G n) atTop (𝓝 d)) : f - g = d := by
+  have h := hf.sub hg
+  have he : (fun n => (F n - C n) - (G n - C n)) = (fun n => F n - G n) := by
+    funext n
+    ring
+  rw [he] at h
+  exact tendsto_nhds_unique h hd
+
+/-- Finite changes of occupation weights have an explicit source bound. -/
+theorem weight_source_bound {I : Type*} [Fintype I] (w v q : I → ℝ) (Q : ℝ)
+    (hq : ∀ i, |q i| ≤ Q) :
+    |(∑ i, w i * q i ^ 2) - ∑ i, v i * q i ^ 2| ≤ (∑ i, |w i - v i|) * Q ^ 2 := by
+  rw [← Finset.sum_sub_distrib, Finset.sum_mul]
+  calc
+    _ ≤ ∑ i, |w i * q i ^ 2 - v i * q i ^ 2| := by
+      apply Finset.abs_sum_le_sum_abs
+    _ ≤ _ := by
+      apply Finset.sum_le_sum
+      intro i _
+      rw [← sub_mul, abs_mul, abs_of_nonneg (sq_nonneg (q i))]
+      apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+      have h := abs_le.mp (hq i)
+      nlinarith [mul_nonneg (sub_nonneg.mpr h.2) (show 0 ≤ Q + q i by linarith)]
+
+end QBIR31
+
+#print axioms QBIR31.cutoff_lipschitz
+#print axioms QBIR31.cutoff_bounded
+#print axioms QBIR31.cutoff_difference
+#print axioms QBIR31.weight_source_bound
