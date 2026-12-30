@@ -3933,7 +3933,7 @@ theorem mode_sum_bound {C : ℝ} (f : ℕ → ℝ) (hf : ∀ n, |f n| ≤ C / ((
 theorem wkb_residual (W W1 W2 k V : ℝ) (hW : W ≠ 0) :
     k^2 + V - W^2 - W2 / (2*W) + 3*W1^2 / (4*W^2) =
       (4*W^2*(k^2+V-W^2)-2*W*W2+3*W1^2)/(4*W^2) := by
-  field_simp
+  field_simp <;> ring
 
 /-- Summable geometric difference from the same fourth-order shell estimate. -/
 theorem mode_source_lipschitz {G : Type*} [MetricSpace G] (f : G → ℕ → ℝ) (C : ℝ)
@@ -4054,8 +4054,9 @@ theorem shell_summable (r : ℝ → ℝ) (C : ℝ) (hC : 0 ≤ C)
 theorem shell_sub (r s : ℝ → ℝ) (hr : Continuous r) (hs : Continuous s) (n : ℕ) :
     shell r n - shell s n = shell (fun k => r k-s k) n := by
   unfold shell
-  rw [← intervalIntegral.integral_sub (((continuous_id.pow 2).mul hr).intervalIntegrable _ _)
-    (((continuous_id.pow 2).mul hs).intervalIntegrable _ _)]
+  have h1 : Continuous (fun k : ℝ => k^2*r k) := (continuous_id.pow 2).mul hr
+  have h2 : Continuous (fun k : ℝ => k^2*s k) := (continuous_id.pow 2).mul hs
+  rw [← intervalIntegral.integral_sub (h1.intervalIntegrable _ _) (h2.intervalIntegrable _ _)]
   apply intervalIntegral.integral_congr
   intro k _
   ring
@@ -4095,3 +4096,53 @@ end QBIR34
 #print axioms QBIR34.shell_sub
 #print axioms QBIR34.shell_lipschitz
 #print axioms QBIR34.cutoff_shells
+
+namespace QBIR35
+
+/-- Second adiabatic correction to the squared instantaneous frequency. -/
+def correction (B B1 B2 : ℝ) : ℝ := -B2/(4*B)+5*B1^2/(16*B^2)
+
+/-- The instantaneous frequency residual expressed through squared-frequency jets. -/
+theorem instantaneous_residual (W W1 W2 B B1 B2 : ℝ)
+    (hW : W ≠ 0) (hB : B = W^2) (h1 : B1 = 2*W*W1)
+    (h2 : B2 = 2*W1^2+2*W*W2) :
+    -W2/(2*W)+3*W1^2/(4*W^2) = correction B B1 B2 := by
+  subst B
+  subst B1
+  subst B2
+  unfold correction
+  field_simp <;> ring
+
+/-- Exact difference of reciprocal squared frequencies. -/
+theorem reciprocal_difference (B D : ℝ) (hB : B ≠ 0) (hD : D ≠ 0) :
+    1/B-1/D = (D-B)/(B*D) := by
+  field_simp <;> ring
+
+/-- Quantitative inverse-frequency stability at a common spectral lower bound. -/
+theorem reciprocal_stability (B D k : ℝ) (hk : 0 < k)
+    (hB : k^2 ≤ B) (hD : k^2 ≤ D) :
+    |1/B-1/D| ≤ |D-B|/k^4 := by
+  have hb : 0 < B := lt_of_lt_of_le (by positivity) hB
+  have hd : 0 < D := lt_of_lt_of_le (by positivity) hD
+  rw [reciprocal_difference B D hb.ne' hd.ne', abs_div, abs_of_pos (mul_pos hb hd)]
+  apply div_le_div_of_nonneg_left (abs_nonneg _) (by positivity)
+  calc
+    k^4 = k^2*k^2 := by ring
+    _ ≤ B*D := mul_le_mul hB hD (sq_nonneg k) hb.le
+
+/-- Exact cancellation of the leading instantaneous residual by the second
+    adiabatic correction. Remaining terms involve differences of jets. -/
+theorem corrected_residual (W W1 W2 B B1 B2 D D1 D2 : ℝ)
+    (hW : W ≠ 0) (hB : B = W^2) (h1 : B1 = 2*W*W1)
+    (h2 : B2 = 2*W1^2+2*W*W2) (hD : D = B-correction D D1 D2) :
+    D-W^2-W2/(2*W)+3*W1^2/(4*W^2) =
+      correction B B1 B2-correction D D1 D2 := by
+  have h := instantaneous_residual W W1 W2 B B1 B2 hW hB h1 h2
+  linarith only [h, hD, hB]
+
+end QBIR35
+
+#print axioms QBIR35.instantaneous_residual
+#print axioms QBIR35.reciprocal_difference
+#print axioms QBIR35.reciprocal_stability
+#print axioms QBIR35.corrected_residual
