@@ -3560,3 +3560,122 @@ end QBIR27
 #print axioms QBIR27.moment_recurrence
 #print axioms QBIR27.moment_initial
 #print axioms QBIR27.finite_regular_separation
+
+namespace QBIR28
+open scoped BigOperators
+
+/-- A finite positive mode sum is bounded uniformly in the weights. -/
+theorem weighted_square_bound {I : Type*} [Fintype I] (w q : I → ℝ) (B Q : ℝ)
+    (hw : ∀ i, 0 ≤ w i) (hb : ∑ i, w i ≤ B) (hq : ∀ i, |q i| ≤ Q) (hQ : 0 ≤ Q) :
+    ∑ i, w i * q i ^ 2 ≤ B * Q ^ 2 := by
+  calc
+    _ ≤ ∑ i, w i * Q ^ 2 := by
+      apply Finset.sum_le_sum
+      intro i _
+      apply mul_le_mul_of_nonneg_left _ (hw i)
+      have h := abs_le.mp (hq i)
+      nlinarith [mul_nonneg (sub_nonneg.mpr h.2) (show 0 ≤ Q + q i by linarith)]
+    _ = (∑ i, w i) * Q ^ 2 := by rw [Finset.sum_mul]
+    _ ≤ _ := mul_le_mul_of_nonneg_right hb (sq_nonneg Q)
+
+/-- The finite source has a uniform Lipschitz bound in the mode amplitudes. -/
+theorem weighted_square_difference {I : Type*} [Fintype I] (w q p : I → ℝ) (Q : ℝ)
+    (hq : ∀ i, |q i| ≤ Q) (hp : ∀ i, |p i| ≤ Q) :
+    |(∑ i, w i * q i ^ 2) - ∑ i, w i * p i ^ 2| ≤
+      ∑ i, |w i| * (2 * Q * |q i - p i|) := by
+  rw [← Finset.sum_sub_distrib]
+  calc
+    _ ≤ ∑ i, |w i * q i ^ 2 - w i * p i ^ 2| := by
+      apply Finset.abs_sum_le_sum_abs
+    _ ≤ _ := by
+      apply Finset.sum_le_sum
+      intro i _
+      rw [← mul_sub, abs_mul]
+      exact mul_le_mul_of_nonneg_left (QBIR23.square_difference_bound _ _ Q (hq i) (hp i)) (abs_nonneg _)
+
+/-- Uniform time selection for a bounded perturbation of a Volterra map. -/
+theorem common_time (C M R : ℝ) (hC : 0 ≤ C) (hM : 0 ≤ M) (hR : 0 < R) :
+    ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ C*t < 1 ∧ M*t ≤ R := by
+  let t := min (1/(C+1)) (R/(M+1))
+  have hc : 0 < C+1 := by linarith
+  have hm : 0 < M+1 := by linarith
+  have ht : 0 < t := lt_min (div_pos one_pos hc) (div_pos hR hm)
+  have h1 : t ≤ 1/(C+1) := min_le_left _ _
+  have h2 : t ≤ R/(M+1) := min_le_right _ _
+  have h3 := (le_div_iff₀ hc).mp h1
+  have h4 := (le_div_iff₀ hm).mp h2
+  refine ⟨t, ht, ?_, ?_, ?_⟩
+  · nlinarith [mul_nonneg hC ht.le]
+  · nlinarith
+  · nlinarith
+
+/-- Adding a finite state correction preserves the Lipschitz estimate. -/
+theorem perturbation_lipschitz {G Y : Type*} [MetricSpace G] [NormedAddCommGroup Y]
+    (A B : G → Y) (L M : ℝ)
+    (ha : ∀ x y, ‖A x - A y‖ ≤ L * dist x y)
+    (hb : ∀ x y, ‖B x - B y‖ ≤ M * dist x y) :
+    ∀ x y, ‖(A x+B x)-(A y+B y)‖ ≤ (L+M)*dist x y := by
+  intro x y
+  rw [show A x+B x-(A y+B y)=(A x-A y)+(B x-B y) by abel]
+  calc
+    _ ≤ ‖A x-A y‖+‖B x-B y‖ := norm_add_le _ _
+    _ ≤ L*dist x y+M*dist x y := add_le_add (ha x y) (hb x y)
+    _ = _ := by ring
+
+/-- Uniform self-map estimate on a closed ball from a displacement bound. -/
+theorem ball_invariant {G : Type*} [MetricSpace G] (F : G → G) (x : G) (R M t : ℝ)
+    (h : ∀ y, dist y x ≤ R → dist (F y) x ≤ M*t) (ht : M*t ≤ R) :
+    ∀ y, dist y x ≤ R → dist (F y) x ≤ R := by
+  intro y hy
+  exact (h y hy).trans ht
+
+/-- Fixed point on a complete closed ball, rather than on the entire ambient space. -/
+theorem closed_ball_fixed_point {G : Type*} [MetricSpace G] [CompleteSpace G]
+    (F : G → G) (x : G) (R q : ℝ) (hR : 0 ≤ R) (hq : 0 ≤ q) (hq1 : q < 1)
+    (hm : ∀ y ∈ Metric.closedBall x R, F y ∈ Metric.closedBall x R)
+    (hc : ∀ y ∈ Metric.closedBall x R, ∀ z ∈ Metric.closedBall x R,
+      dist (F y) (F z) ≤ q * dist y z) :
+    ∃ y ∈ Metric.closedBall x R, F y = y := by
+  let B := Metric.closedBall x R
+  letI : CompleteSpace B := Metric.isClosed_closedBall.completeSpace_coe
+  letI : Nonempty B := ⟨⟨x, by simpa [B, Metric.mem_closedBall] using hR⟩⟩
+  let f : B → B := fun y => ⟨F y, hm y y.property⟩
+  obtain ⟨y, hy, _, _⟩ := QBI.contraction_fixed_point f hq hq1
+    (fun y z => hc y y.property z z.property)
+  exact ⟨y, y.property, congrArg Subtype.val hy⟩
+
+/-- Exact finite-regularity separation of the state contribution. -/
+theorem finite_trace_injective {I : Type*} [Fintype I] [DecidableEq I]
+    (k : I → ℝ) (hk : Function.Injective k) (U : I → ℕ → ℝ → ℝ)
+    (V D a A : ℝ → ℝ) (m : ℝ) (hm : m ≠ 0)
+    (s : Set ℝ) (hs : IsOpen s) (hz : 0 ∈ s)
+    (ha : ∀ t ∈ s, a t ≠ 0)
+    (hd : ∀ i j t, j < 3 → t ∈ s → HasDerivAt (U i j) (U i (j+1) t) t)
+    (he : ∀ i t, t ∈ s → U i 3 t = -4*(k i+V t)*U i 1 t-2*D t*U i 0 t)
+    (h0 : ∀ i, U i 0 0 = 1) (h2 : ∀ i, U i 2 0 = -2*k i-2*V 0)
+    (hc : ∀ f : ℝ → ℝ, (∀ t ∈ s, HasDerivAt f 0 t) → f 0 = 0 → ∀ t ∈ s, f t = 0)
+    (w v : I → ℝ)
+    (ht : ∀ t ∈ s, A t - m^2/(a t)^2 * (∑ i, w i * U i 0 t) =
+      A t - m^2/(a t)^2 * (∑ i, v i * U i 0 t)) : w = v := by
+  have h := QBIR27.finite_regular_separation k (fun i => w i-v i) hk U V D s hs hz hd he h0 h2 hc
+  have hh : ∀ t ∈ s, QBIR27.moment k (fun i => w i-v i) U 0 0 t = 0 := by
+    intro t hts
+    have e := ht t hts
+    have hn : m^2/(a t)^2 ≠ 0 := div_ne_zero (pow_ne_zero _ hm) (pow_ne_zero _ (ha t hts))
+    have ee : (m^2/(a t)^2)*((∑ i, w i*U i 0 t)-(∑ i, v i*U i 0 t)) = 0 := by linarith
+    have ez := (mul_eq_zero.mp ee).resolve_left hn
+    simpa [QBIR27.moment, sub_mul, Finset.sum_sub_distrib] using ez
+  have hzero := h hh
+  funext i
+  have e := congrFun hzero i
+  exact sub_eq_zero.mp e
+
+end QBIR28
+
+#print axioms QBIR28.weighted_square_bound
+#print axioms QBIR28.weighted_square_difference
+#print axioms QBIR28.common_time
+#print axioms QBIR28.perturbation_lipschitz
+#print axioms QBIR28.ball_invariant
+#print axioms QBIR28.closed_ball_fixed_point
+#print axioms QBIR28.finite_trace_injective
