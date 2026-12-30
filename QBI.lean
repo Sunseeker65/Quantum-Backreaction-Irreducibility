@@ -3867,3 +3867,98 @@ end QBIR31
 #print axioms QBIR31.cutoff_bounded
 #print axioms QBIR31.cutoff_difference
 #print axioms QBIR31.weight_source_bound
+
+
+namespace QBIR32
+open scoped BigOperators
+
+/- Transfer of FHT shell majorant lemmas (uploaded FHT source, lines 110503 ff.).
+   These are discrete shell estimates, not a flat-space spectral integral. -/
+theorem deg_le (n : ℕ) : ((n : ℝ) + 1) * ((n : ℝ) + 2) ≤ ((n : ℝ) + 3 / 2) ^ 2 := by
+  have e : ((n : ℝ) + 3 / 2) ^ 2 - ((n : ℝ) + 1) * ((n : ℝ) + 2) = 1 / 4 := by ring
+  linarith
+
+theorem mode_term_le {C : ℝ} (f : ℕ → ℝ) (hf : ∀ n, |f n| ≤ C / ((n : ℝ) + 3 / 2) ^ 4) (n : ℕ) :
+    ‖((n : ℝ) + 1) * ((n : ℝ) + 2) * f n‖ ≤ C / ((n : ℝ) + 1) ^ 2 := by
+  have hn := Nat.cast_nonneg (α := ℝ) n
+  have hk : 0 < (n : ℝ) + 3 / 2 := by linarith
+  have ha : 0 < (n : ℝ) + 1 := by linarith
+  have hdeg : 0 ≤ ((n : ℝ) + 1) * ((n : ℝ) + 2) := by positivity
+  have hC : 0 ≤ C := by
+    by_contra hnot
+    have hneg := not_le.1 hnot
+    have h1 : C / ((n : ℝ) + 3 / 2) ^ 4 < 0 := div_neg_of_neg_of_pos hneg (by positivity)
+    linarith [abs_nonneg (f n), hf n]
+  have hq : 0 ≤ C / ((n : ℝ) + 3 / 2) ^ 4 := div_nonneg hC (by positivity)
+  have e : ((n : ℝ) + 3 / 2) ^ 2 * (C / ((n : ℝ) + 3 / 2) ^ 4) = C / ((n : ℝ) + 3 / 2) ^ 2 := by
+    rw [← mul_div_assoc, div_eq_div_iff (by positivity) (by positivity)]
+    ring
+  have hsq : ((n : ℝ) + 1) ^ 2 ≤ ((n : ℝ) + 3 / 2) ^ 2 := by nlinarith
+  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hdeg]
+  calc ((n : ℝ) + 1) * ((n : ℝ) + 2) * |f n|
+      ≤ ((n : ℝ) + 1) * ((n : ℝ) + 2) * (C / ((n : ℝ) + 3 / 2) ^ 4) :=
+        mul_le_mul_of_nonneg_left (hf n) hdeg
+    _ ≤ ((n : ℝ) + 3 / 2) ^ 2 * (C / ((n : ℝ) + 3 / 2) ^ 4) :=
+        mul_le_mul_of_nonneg_right (deg_le n) hq
+    _ = C / ((n : ℝ) + 3 / 2) ^ 2 := e
+    _ ≤ C / ((n : ℝ) + 1) ^ 2 := div_le_div_of_nonneg_left hC (by positivity) hsq
+
+theorem inv_sq_summable (C : ℝ) : Summable (fun n : ℕ => C / ((n : ℝ) + 1) ^ 2) := by
+  have h : Summable (fun j : ℕ => 1 / (j : ℝ) ^ 2) := Real.summable_one_div_nat_pow.mpr (by norm_num)
+  have hs := ((summable_nat_add_iff 1).2 h).mul_left C
+  refine hs.congr (fun n => ?_)
+  simp only [Nat.cast_add, Nat.cast_one]
+  ring
+
+theorem mode_summable {C : ℝ} (f : ℕ → ℝ) (hf : ∀ n, |f n| ≤ C / ((n : ℝ) + 3 / 2) ^ 4) :
+    Summable (fun n : ℕ => ((n : ℝ) + 1) * ((n : ℝ) + 2) * f n) :=
+  Summable.of_norm_bounded (inv_sq_summable C) (mode_term_le f hf)
+
+theorem mode_sum_bound {C : ℝ} (f : ℕ → ℝ) (hf : ∀ n, |f n| ≤ C / ((n : ℝ) + 3 / 2) ^ 4) :
+    |∑' n : ℕ, ((n : ℝ) + 1) * ((n : ℝ) + 2) * f n| ≤ C * ∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ 2 := by
+  have hs := (mode_summable f hf).norm
+  have hle : ∑' n : ℕ, ‖((n : ℝ) + 1) * ((n : ℝ) + 2) * f n‖ ≤
+      ∑' n : ℕ, C / ((n : ℝ) + 1) ^ 2 :=
+    Summable.tsum_le_tsum (mode_term_le f hf) hs (inv_sq_summable C)
+  have e : ∑' n : ℕ, C / ((n : ℝ) + 1) ^ 2 = C * ∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ 2 := by
+    rw [← tsum_mul_left]
+    refine tsum_congr fun n => ?_
+    ring
+  rw [← Real.norm_eq_abs, ← e]
+  exact (norm_tsum_le_tsum_norm hs).trans hle
+
+
+/-- A scalar oscillator WKB residual: exact algebra before any asymptotic estimate.
+    W is a positive trial frequency, W1 and W2 its first two jets. -/
+theorem wkb_residual (W W1 W2 k V : ℝ) (hW : W ≠ 0) :
+    k^2 + V - W^2 - W2 / (2*W) + 3*W1^2 / (4*W^2) =
+      (4*W^2*(k^2+V-W^2)-2*W*W2+3*W1^2)/(4*W^2) := by
+  field_simp
+  all_goals ring
+
+/-- Summable geometric difference from the same fourth-order shell estimate. -/
+theorem mode_source_lipschitz {G : Type*} [MetricSpace G] (f : G → ℕ → ℝ) (C : ℝ)
+    (a b : G) (ha : ∀ n, |f a n| ≤ C / ((n : ℝ)+3/2)^4)
+    (hb : ∀ n, |f b n| ≤ C / ((n : ℝ)+3/2)^4)
+    (hd : ∀ n, |f a n-f b n| ≤ (C*dist a b) / ((n : ℝ)+3/2)^4) :
+    |(∑' n : ℕ, ((n : ℝ)+1)*((n : ℝ)+2)*f a n) -
+      (∑' n : ℕ, ((n : ℝ)+1)*((n : ℝ)+2)*f b n)| ≤
+      (C*dist a b) * ∑' n : ℕ, 1/((n : ℝ)+1)^2 := by
+  rw [← (mode_summable _ ha).tsum_sub (mode_summable _ hb)]
+  have he : (fun n : ℕ => ((n : ℝ)+1)*((n : ℝ)+2)*f a n -
+      ((n : ℝ)+1)*((n : ℝ)+2)*f b n) =
+      (fun n : ℕ => ((n : ℝ)+1)*((n : ℝ)+2)*(f a n-f b n)) := by
+    funext n
+    ring
+  rw [he]
+  exact mode_sum_bound _ hd
+
+end QBIR32
+
+#print axioms QBIR32.deg_le
+#print axioms QBIR32.mode_term_le
+#print axioms QBIR32.inv_sq_summable
+#print axioms QBIR32.mode_summable
+#print axioms QBIR32.mode_sum_bound
+#print axioms QBIR32.wkb_residual
+#print axioms QBIR32.mode_source_lipschitz
