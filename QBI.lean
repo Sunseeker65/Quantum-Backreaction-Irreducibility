@@ -3690,13 +3690,19 @@ open scoped Topology BigOperators
 theorem interval_constant (s : Set ℝ) (hs : Convex ℝ s) (hz : 0 ∈ s)
     (f : ℝ → ℝ) (hf : ∀ t ∈ s, HasDerivAt f 0 t) (h0 : f 0 = 0) :
     ∀ t ∈ s, f t = 0 := by
-  have hd : DifferentiableOn ℝ f s := fun t ht => (hf t ht).differentiableAt.differentiableWithinAt
   intro t ht
-  have h := hs.is_const_of_derivWithin_eq_zero hd (fun u hu => by
-    by_cases hU : UniqueDiffWithinAt ℝ s u
-    · exact (hf u hu).hasDerivWithinAt.derivWithin hU
-    · exact derivWithin_zero_of_not_uniqueDiffWithinAt hU) ht hz
-  exact h.trans h0
+  have aux : ∀ x y : ℝ, x ∈ s → y ∈ s → x ≤ y → f y = f x := by
+    intro x y hx hy hxy
+    have hi : Icc x y ⊆ s := hs.ordConnected.out hx hy
+    have h := norm_image_sub_le_of_norm_deriv_le_segment' (f := f)
+      (f' := fun _ => 0) (C := 0) (a := x) (b := y)
+      (fun u hu => (hf u (hi hu)).hasDerivWithinAt)
+      (fun u _ => by simp) y ⟨hxy, le_rfl⟩
+    have hn : ‖f y - f x‖ = 0 := le_antisymm (by simpa using h) (norm_nonneg _)
+    exact sub_eq_zero.mp (norm_eq_zero.mp hn)
+  rcases le_total 0 t with h | h
+  · exact (aux 0 t hz ht h).trans h0
+  · exact (aux t 0 ht hz h).symm.trans h0
 
 /-- Finite regularity separation on an open interval without a postulated
     local constancy principle. -/
@@ -3737,7 +3743,7 @@ theorem common_injective_fixed_points {P G : Type*} [MetricSpace G] [CompleteSpa
       ∀ p, A p ∈ Metric.closedBall x R ∧ F p (A p) = A p ∧
         ∀ y ∈ Metric.closedBall x R, F p y = y → y = A p := by
   have ex : ∀ p, ∃ y ∈ Metric.closedBall x R, F p y = y := fun p =>
-    QBIR28.closed_ball_fixed_point (F p) x R q hR hq hq1 (hm p) (hc p)
+    QBIR28.closed_ball_fixed_point (F p) x R q hR hq hq1 (hm p) (fun y hy z hz => hc p y z hy hz)
   choose A hA hF using ex
   refine ⟨A, ?_, ?_⟩
   · intro p r e
@@ -3760,3 +3766,47 @@ end QBIR29
 #print axioms QBIR29.interval_separation
 #print axioms QBIR29.interval_trace_injective
 #print axioms QBIR29.common_injective_fixed_points
+
+
+namespace QBIR30
+open Set
+
+/-- Uniform parameter stability on the actual invariant ball, not on the
+    entire ambient geometry space. -/
+theorem ball_parameter_stability {P G : Type*} [MetricSpace P] [MetricSpace G]
+    (F : P → G → G) (A : P → G) (x : G) (R q L : ℝ) (hq : q < 1)
+    (hA : ∀ p, A p ∈ Metric.closedBall x R) (hf : ∀ p, F p (A p) = A p)
+    (hc : ∀ p y z, y ∈ Metric.closedBall x R → z ∈ Metric.closedBall x R →
+      dist (F p y) (F p z) ≤ q * dist y z)
+    (hp : ∀ p r y, y ∈ Metric.closedBall x R → dist (F p y) (F r y) ≤ L * dist p r)
+    (p r : P) : dist (A p) (A r) ≤ (L / (1-q)) * dist p r := by
+  have h : dist (A p) (A r) ≤ q * dist (A p) (A r) + L * dist p r := calc
+    dist (A p) (A r) = dist (F p (A p)) (F r (A r)) := by rw [hf p, hf r]
+    _ ≤ dist (F p (A p)) (F p (A r)) + dist (F p (A r)) (F r (A r)) := dist_triangle _ _ _
+    _ ≤ _ := add_le_add (hc p _ _ (hA p) (hA r)) (hp p r _ (hA r))
+  calc
+    _ ≤ (L * dist p r) / (1-q) := (le_div_iff₀ (sub_pos.mpr hq)).2 (by linarith)
+    _ = _ := by ring
+
+/-- A common invariant ball supports a continuous injective solution family. -/
+theorem continuous_ball_family {P G : Type*} [MetricSpace P] [MetricSpace G] [CompleteSpace G]
+    (F : P → G → G) (x : G) (R q L : ℝ) (hR : 0 ≤ R) (hq : 0 ≤ q)
+    (hq1 : q < 1) (hL : 0 ≤ L)
+    (hm : ∀ p y, y ∈ Metric.closedBall x R → F p y ∈ Metric.closedBall x R)
+    (hc : ∀ p y z, y ∈ Metric.closedBall x R → z ∈ Metric.closedBall x R →
+      dist (F p y) (F p z) ≤ q * dist y z)
+    (hp : ∀ p r y, y ∈ Metric.closedBall x R → dist (F p y) (F r y) ≤ L * dist p r)
+    (hs : ∀ p r y, y ∈ Metric.closedBall x R → F p y = y → F r y = y → p = r) :
+    ∃ A : P → G, Continuous A ∧ Function.Injective A ∧
+      ∀ p, A p ∈ Metric.closedBall x R ∧ F p (A p) = A p := by
+  obtain ⟨A, hi, hA⟩ := QBIR29.common_injective_fixed_points F x R q hR hq hq1 hm hc hs
+  have hl : LipschitzWith (⟨L/(1-q), div_nonneg hL (sub_nonneg.mpr hq1.le)⟩ : NNReal) A := by
+    apply LipschitzWith.of_dist_le_mul
+    exact ball_parameter_stability F A x R q L hq1 (fun p => (hA p).1)
+      (fun p => (hA p).2.1) hc hp
+  exact ⟨A, hl.continuous, hi, fun p => ⟨(hA p).1, (hA p).2.1⟩⟩
+
+end QBIR30
+
+#print axioms QBIR30.ball_parameter_stability
+#print axioms QBIR30.continuous_ball_family
