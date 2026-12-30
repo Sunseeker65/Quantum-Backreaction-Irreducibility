@@ -3401,3 +3401,75 @@ end QBIR25
 #print axioms QBIR25.mode_force_split
 #print axioms QBIR25.mode_force_bound
 #print axioms QBIR25.common_background
+
+namespace QBIR26
+open Set
+
+/-- A common-background trace equation separates actual solutions, provided the
+    background-dependent mode towers satisfy the stated analytic hypotheses.
+    The existence of those solutions is deliberately not asserted here. -/
+theorem local_geometry_injective {I G : Type*} [Fintype I] [DecidableEq I]
+    (k : I → ℝ) (hk : Function.Injective k)
+    (U : G → ℝ → ℕ → ℝ → ℝ) (W : G → ℕ → ℝ → ℝ)
+    (hu : ∀ x j, QBIR17.Tower (U x j)) (hw : ∀ x, QBIR17.Tower (W x))
+    (su : ∀ x j n, ContDiff ℝ ⊤ (U x j n))
+    (sw : ∀ x n, ContDiff ℝ ⊤ (W x n))
+    (he : ∀ x j t, U x j 3 t = -4*(j+W x 0 t)*U x j 1 t-2*W x 1 t*U x j 0 t)
+    (h0 : ∀ x j, U x j 0 0 = 1) (h1 : ∀ x j, U x j 1 0 = 0)
+    (h2 : ∀ x j, U x j 2 0 = -2*j-2*W x 0 0)
+    (m : ℝ) (hm : m ≠ 0) (a A T : G → ℝ → ℝ)
+    (s : Set ℝ) (hs : IsOpen s) (hz : 0 ∈ s)
+    (ha : ∀ x t, t ∈ s → a x t ≠ 0)
+    (F : (I → ℝ) → G)
+    (hF : ∀ w t, t ∈ s →
+      (-m^2/(a (F w) t)^2)*(∑ i, w i*U (F w) (k i) 0 t)+A (F w) t = T (F w) t) :
+    Function.Injective F := by
+  intro w v e
+  apply QBIR24.local_trace_separation k hk (U (F w)) (W (F w))
+    (hu (F w)) (hw (F w)) (su (F w)) (sw (F w)) (he (F w))
+    (h0 (F w)) (h1 (F w)) (h2 (F w)) m hm (a (F w)) (A (F w)) s hs hz (ha (F w)) w v
+  intro t ht
+  have hv := hF v t ht
+  rw [← e] at hv
+  exact (hF w t ht).trans hv.symm
+
+/-- Restriction of an injective family to any admissible parameter set. -/
+theorem admissible_injective {S G : Type*} (F : S → G) (h : Function.Injective F)
+    (B : Set S) : Function.Injective (fun w : B => F w.val) := by
+  intro w v e
+  exact Subtype.ext (h e)
+
+/-- An exact decoder cannot hide failure of injectivity of the encoder. -/
+theorem encoder_injective {S G P : Type*} (F : S → G) (E : S → P) (D : P → G)
+    (hF : Function.Injective F) (h : ∀ w, D (E w) = F w) : Function.Injective E := by
+  intro w v e
+  apply hF
+  exact (h w).symm.trans ((congrArg D e).trans (h v))
+
+/-- The topological obstruction is isolated as an explicit external input.
+    No continuity of the decoder is required. -/
+theorem continuous_encoding_obstruction {S G P : Type*} [TopologicalSpace S]
+    [TopologicalSpace P] (F : S → G) (E : S → P) (D : P → G)
+    (hF : Function.Injective F) (h : ∀ w, D (E w) = F w)
+    (hc : Continuous E) (hdim : ∀ f : S → P, Continuous f → ¬ Function.Injective f) : False :=
+  hdim E hc (encoder_injective F E D hF h)
+
+/-- The budget construction supplies a nonempty open domain, not merely a
+    collection of isolated admissible states. -/
+theorem open_admissible_domain {I : Type*} [Fintype I] (c : I → ℝ) (d z : ℝ)
+    (hd : 0 < d) (hz : 0 < z) :
+    ∃ B : Set (I → ℝ), IsOpen B ∧ B.Nonempty ∧
+      ∀ w ∈ B, (∀ i, 0 < w i) ∧ 0 < QBIR23.compensated c d z w ∧
+        d*QBIR23.compensated c d z w+∑ i, c i*w i=d*z := by
+  refine ⟨QBIR25.budget c d z, QBIR25.budget_open c d z,
+    QBIR25.budget_nonempty c d z hd hz, ?_⟩
+  intro w hw
+  exact ⟨hw.1, QBIR25.budget_compensator c d z hd w hw⟩
+
+end QBIR26
+
+#print axioms QBIR26.local_geometry_injective
+#print axioms QBIR26.admissible_injective
+#print axioms QBIR26.encoder_injective
+#print axioms QBIR26.continuous_encoding_obstruction
+#print axioms QBIR26.open_admissible_domain
