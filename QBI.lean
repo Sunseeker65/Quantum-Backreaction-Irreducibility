@@ -3566,7 +3566,7 @@ open scoped BigOperators
 
 /-- A finite positive mode sum is bounded uniformly in the weights. -/
 theorem weighted_square_bound {I : Type*} [Fintype I] (w q : I → ℝ) (B Q : ℝ)
-    (hw : ∀ i, 0 ≤ w i) (hb : ∑ i, w i ≤ B) (hq : ∀ i, |q i| ≤ Q) (hQ : 0 ≤ Q) :
+    (hw : ∀ i, 0 ≤ w i) (hb : ∑ i, w i ≤ B) (hq : ∀ i, |q i| ≤ Q) (_hQ : 0 ≤ Q) :
     ∑ i, w i * q i ^ 2 ≤ B * Q ^ 2 := by
   calc
     _ ≤ ∑ i, w i * Q ^ 2 := by
@@ -3637,8 +3637,8 @@ theorem closed_ball_fixed_point {G : Type*} [MetricSpace G] [CompleteSpace G]
       dist (F y) (F z) ≤ q * dist y z) :
     ∃ y ∈ Metric.closedBall x R, F y = y := by
   let B := Metric.closedBall x R
-  letI : CompleteSpace B := Metric.isClosed_closedBall.completeSpace_coe
-  letI : Nonempty B := ⟨⟨x, by simpa [B, Metric.mem_closedBall] using hR⟩⟩
+  let : CompleteSpace B := Metric.isClosed_closedBall.completeSpace_coe
+  let : Nonempty B := ⟨⟨x, by simpa [B, Metric.mem_closedBall] using hR⟩⟩
   let f : B → B := fun y => ⟨F y, hm y y.property⟩
   obtain ⟨y, hy, _, _⟩ := QBI.contraction_fixed_point f hq hq1
     (fun y z => hc y y.property z z.property)
@@ -3679,3 +3679,84 @@ end QBIR28
 #print axioms QBIR28.ball_invariant
 #print axioms QBIR28.closed_ball_fixed_point
 #print axioms QBIR28.finite_trace_injective
+
+
+namespace QBIR29
+open Set Filter
+open scoped Topology BigOperators
+
+/-- On a convex open interval, a vanishing derivative fixes the value
+    everywhere. Connectedness is essential; openness alone is insufficient. -/
+theorem interval_constant (s : Set ℝ) (hs : Convex ℝ s) (hz : 0 ∈ s)
+    (f : ℝ → ℝ) (hf : ∀ t ∈ s, HasDerivAt f 0 t) (h0 : f 0 = 0) :
+    ∀ t ∈ s, f t = 0 := by
+  have hd : DifferentiableOn ℝ f s := fun t ht => (hf t ht).differentiableAt.differentiableWithinAt
+  intro t ht
+  have h := hs.is_const_of_derivWithin_eq_zero hd (fun u hu => by
+    by_cases hU : UniqueDiffWithinAt ℝ s u
+    · exact (hf u hu).hasDerivWithinAt.derivWithin hU
+    · exact derivWithin_zero_of_not_uniqueDiffWithinAt hU) ht hz
+  exact h.trans h0
+
+/-- Finite regularity separation on an open interval without a postulated
+    local constancy principle. -/
+theorem interval_separation {I : Type*} [Fintype I] [DecidableEq I]
+    (k c : I → ℝ) (hk : Function.Injective k) (U : I → ℕ → ℝ → ℝ)
+    (V D : ℝ → ℝ) (s : Set ℝ) (hs : IsOpen s) (hv : Convex ℝ s) (hz : 0 ∈ s)
+    (hd : ∀ i j t, j < 3 → t ∈ s → HasDerivAt (U i j) (U i (j+1) t) t)
+    (he : ∀ i t, t ∈ s → U i 3 t = -4*(k i+V t)*U i 1 t-2*D t*U i 0 t)
+    (h0 : ∀ i, U i 0 0 = 1) (h2 : ∀ i, U i 2 0 = -2*k i-2*V 0)
+    (hm : ∀ t ∈ s, QBIR27.moment k c U 0 0 t = 0) : c = 0 :=
+  QBIR27.finite_regular_separation k c hk U V D s hs hz hd he h0 h2
+    (fun f hf h => interval_constant s hv hz f hf h) hm
+
+/-- The same closure for the physical trace channel. -/
+theorem interval_trace_injective {I : Type*} [Fintype I] [DecidableEq I]
+    (k : I → ℝ) (hk : Function.Injective k) (U : I → ℕ → ℝ → ℝ)
+    (V D a A : ℝ → ℝ) (m : ℝ) (hm : m ≠ 0)
+    (s : Set ℝ) (hs : IsOpen s) (hv : Convex ℝ s) (hz : 0 ∈ s)
+    (ha : ∀ t ∈ s, a t ≠ 0)
+    (hd : ∀ i j t, j < 3 → t ∈ s → HasDerivAt (U i j) (U i (j+1) t) t)
+    (he : ∀ i t, t ∈ s → U i 3 t = -4*(k i+V t)*U i 1 t-2*D t*U i 0 t)
+    (h0 : ∀ i, U i 0 0 = 1) (h2 : ∀ i, U i 2 0 = -2*k i-2*V 0)
+    (w v : I → ℝ)
+    (ht : ∀ t ∈ s, A t - m^2/(a t)^2 * (∑ i, w i * U i 0 t) =
+      A t - m^2/(a t)^2 * (∑ i, v i * U i 0 t)) : w = v :=
+  QBIR28.finite_trace_injective k hk U V D a A m hm s hs hz ha hd he h0 h2
+    (fun f hf h => interval_constant s hv hz f hf h) w v ht
+
+/-- Uniform existence, uniqueness and separation on a common closed ball.
+    The physical self-map and contraction estimates remain explicit inputs. -/
+theorem common_injective_fixed_points {P G : Type*} [MetricSpace G] [CompleteSpace G]
+    (F : P → G → G) (x : G) (R q : ℝ) (hR : 0 ≤ R) (hq : 0 ≤ q) (hq1 : q < 1)
+    (hm : ∀ p y, y ∈ Metric.closedBall x R → F p y ∈ Metric.closedBall x R)
+    (hc : ∀ p y z, y ∈ Metric.closedBall x R → z ∈ Metric.closedBall x R →
+      dist (F p y) (F p z) ≤ q * dist y z)
+    (hs : ∀ p r y, y ∈ Metric.closedBall x R → F p y = y → F r y = y → p = r) :
+    ∃ A : P → G, Function.Injective A ∧
+      ∀ p, A p ∈ Metric.closedBall x R ∧ F p (A p) = A p ∧
+        ∀ y ∈ Metric.closedBall x R, F p y = y → y = A p := by
+  have ex : ∀ p, ∃ y ∈ Metric.closedBall x R, F p y = y := fun p =>
+    QBIR28.closed_ball_fixed_point (F p) x R q hR hq hq1 (hm p) (hc p)
+  choose A hA hF using ex
+  refine ⟨A, ?_, ?_⟩
+  · intro p r e
+    exact hs p r (A p) (hA p) (hF p) (by rw [e]; exact hF r)
+  · intro p
+    refine ⟨hA p, hF p, ?_⟩
+    intro y hy hfy
+    have h := hc p y (A p) hy (hA p)
+    rw [hfy, hF p] at h
+    have hz : dist y (A p) = 0 := by
+      by_contra hn
+      have hp : 0 < dist y (A p) := lt_of_le_of_ne dist_nonneg (Ne.symm hn)
+      have hh := mul_pos (sub_pos.mpr hq1) hp
+      nlinarith
+    exact dist_eq_zero.mp hz
+
+end QBIR29
+
+#print axioms QBIR29.interval_constant
+#print axioms QBIR29.interval_separation
+#print axioms QBIR29.interval_trace_injective
+#print axioms QBIR29.common_injective_fixed_points
