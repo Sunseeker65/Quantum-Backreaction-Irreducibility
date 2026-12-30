@@ -4024,3 +4024,74 @@ end QBIR33
 #print axioms QBIR33.radial_shell_summable
 #print axioms QBIR33.radial_shell_sum_bound
 #print axioms QBIR33.radial_shell_difference
+
+namespace QBIR34
+open Set MeasureTheory Filter
+open scoped BigOperators
+
+/-- Actual unit-shell integral, rather than an assumed shell bound. -/
+def shell (r : ℝ → ℝ) (n : ℕ) : ℝ :=
+  ∫ k in ((n : ℝ)+1)..((n : ℝ)+2), k^2*r k
+
+theorem shell_bound (r : ℝ → ℝ) (C : ℝ) (hC : 0 ≤ C)
+    (hr : ∀ k ≥ 1, |r k| ≤ C/k^4) (n : ℕ) :
+    |shell r n| ≤ C/((n : ℝ)+1)^2 := by
+  have hab : (n : ℝ)+1 ≤ (n : ℝ)+2 := by linarith
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const
+    (a := (n : ℝ)+1) (b := (n : ℝ)+2) (f := fun k : ℝ => k^2*r k)
+    (C := C/((n : ℝ)+1)^2) (fun k hk => by
+      rw [Set.uIoc_of_le hab] at hk
+      have hk1 : 1 ≤ k := by linarith [hk.1, Nat.cast_nonneg (α := ℝ) n]
+      rw [Real.norm_eq_abs]
+      exact QBIR33.radial_shell_majorant n k C (r k) hC hk.1.le (hr k hk1))
+  rw [show (n : ℝ)+2-((n : ℝ)+1) = 1 by ring, abs_one, mul_one, Real.norm_eq_abs] at h
+  exact h
+
+theorem shell_summable (r : ℝ → ℝ) (C : ℝ) (hC : 0 ≤ C)
+    (hr : ∀ k ≥ 1, |r k| ≤ C/k^4) : Summable (shell r) :=
+  QBIR33.radial_shell_summable _ _ (shell_bound r C hC hr)
+
+theorem shell_sub (r s : ℝ → ℝ) (hr : Continuous r) (hs : Continuous s) (n : ℕ) :
+    shell r n - shell s n = shell (fun k => r k-s k) n := by
+  unfold shell
+  rw [← intervalIntegral.integral_sub (((continuous_id.pow 2).mul hr).intervalIntegrable _ _)
+    (((continuous_id.pow 2).mul hs).intervalIntegrable _ _)]
+  apply intervalIntegral.integral_congr
+  intro k _
+  ring
+
+theorem shell_lipschitz {G : Type*} [MetricSpace G] (r : G → ℝ → ℝ) (C : ℝ)
+    (hC : 0 ≤ C) (hc : ∀ a, Continuous (r a))
+    (hr : ∀ a k, 1 ≤ k → |r a k| ≤ C/k^4)
+    (hd : ∀ a b k, 1 ≤ k → |r a k-r b k| ≤ (C*dist a b)/k^4)
+    (a b : G) :
+    |(∑' n, shell (r a) n)-(∑' n, shell (r b) n)| ≤
+      ∑' n : ℕ, (C*dist a b)/((n : ℝ)+1)^2 := by
+  apply QBIR33.radial_shell_difference (fun a => shell (r a)) C a b
+  · exact shell_bound _ C hC (hr a)
+  · exact shell_bound _ C hC (hr b)
+  · intro n
+    rw [shell_sub _ _ (hc a) (hc b)]
+    exact shell_bound _ _ (mul_nonneg hC dist_nonneg) (hd a b) n
+
+/-- Finite radial cutoff is exactly the sum of its unit shells. -/
+theorem cutoff_shells (r : ℝ → ℝ) (hr : Continuous r) (N : ℕ) :
+    (∫ k in (1 : ℝ)..((N : ℝ)+1), k^2*r k) = ∑ n ∈ Finset.range N, shell r n := by
+  have hc : Continuous (fun k : ℝ => k^2*r k) := (continuous_id.pow 2).mul hr
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [Finset.sum_range_succ, ← ih]
+    unfold shell
+    rw [intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _)]
+    congr 1
+    push_cast
+    ring
+
+end QBIR34
+
+#print axioms QBIR34.shell_bound
+#print axioms QBIR34.shell_summable
+#print axioms QBIR34.shell_sub
+#print axioms QBIR34.shell_lipschitz
+#print axioms QBIR34.cutoff_shells
