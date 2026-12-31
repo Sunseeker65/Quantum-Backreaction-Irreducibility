@@ -8038,21 +8038,21 @@ theorem covariance_determinant (A B C D : ℝ) :
 theorem trial_determinant (W U : ℝ) (hW : W ≠ 0) :
     (1/(2*W))*(W/2+U^2/(8*W^3))-(-U/(4*W^2))^2=1/4 := by
   field_simp [hW]
-  all_goals ring
+  ring
 
 /-- The mixed covariance defect is precisely the WKB residual times A. -/
 theorem trial_mixed_defect (D W U V : ℝ) (hW : W ≠ 0) :
     -V/(4*W^2)+U^2/(2*W^3)-(W/2+U^2/(8*W^3))+D/(2*W) =
       (D-W^2-V/(2*W)+3*U^2/(4*W^2))/(2*W) := by
   field_simp [hW]
-  all_goals ring
+  ring
 
 /-- The momentum covariance defect contains the same residual. -/
 theorem trial_momentum_defect (D W U V : ℝ) (hW : W ≠ 0) :
     U/2+U*V/(4*W^3)-3*U^3/(8*W^4)+2*D*(-U/(4*W^2)) =
       -U/(2*W^2)*(D-W^2-V/(2*W)+3*U^2/(4*W^2)) := by
   field_simp [hW]
-  all_goals ring
+  ring
 
 /-- The stiff frequency terms cancel in the covariance error energy. -/
 theorem covariance_energy_derivative (D X Y Z : ℝ → ℝ) (t d F G : ℝ)
@@ -8064,8 +8064,8 @@ theorem covariance_energy_derivative (D X Y Z : ℝ → ℝ) (t d F G : ℝ)
   have h := (((hd.pow 2).mul (hx.pow 2)).add
     ((hd.const_mul 2).mul (hy.pow 2))).add (hz.pow 2)
   convert h using 1
-  all_goals simp [Pi.pow_apply]
-  all_goals ring
+  simp [Pi.pow_apply]
+  ring
 
 /-- A frequency-independent energy inequality for the subtracted covariance. -/
 theorem covariance_energy_bound (D d X Y Z F G M : ℝ)
@@ -8101,3 +8101,69 @@ end QBIR57
 #print axioms QBIR57.covariance_energy_derivative
 #print axioms QBIR57.covariance_energy_bound
 #print axioms QBIR57.covariance_position_gain
+
+namespace QBIR58
+open Set
+
+/-- The covariance forcing is controlled by the WKB residual itself. -/
+theorem residual_forcing (D W U R : ℝ) (hW : W ≠ 0)
+    (h : D/(2*W^2)+U^2/(4*W^4) ≤ (2:ℝ)) :
+    2*D*(R/(2*W))^2+(-U/(2*W^2)*R)^2 ≤ 2*R^2 := by
+  have he : 2*D*(R/(2*W))^2+(-U/(2*W^2)*R)^2 =
+      (D/(2*W^2)+U^2/(4*W^4))*R^2 := by
+    field_simp [hW]
+    ring
+  rw [he]
+  exact mul_le_mul_of_nonneg_right h (sq_nonneg R)
+
+/-- Integrate the actual covariance error system, with uniform residual forcing. -/
+theorem covariance_integrated (D X Y Z d F G : ℝ → ℝ) (M B t : ℝ)
+    (hM : 0 ≤ M) (hB : 0 ≤ B) (ht : 0 ≤ t)
+    (hd : ∀ s, HasDerivAt D (d s) s)
+    (hx : ∀ s, HasDerivAt X (2*Y s) s)
+    (hy : ∀ s, HasDerivAt Y (Z s-D s*X s+F s) s)
+    (hz : ∀ s, HasDerivAt Z (-2*D s*Y s+G s) s)
+    (hp : ∀ s ∈ Icc 0 t, 0 ≤ D s)
+    (hm : ∀ s ∈ Icc 0 t, d s ≤ M*D s)
+    (hb : ∀ s ∈ Icc 0 t, 2*D s*(F s)^2+(G s)^2 ≤ B) :
+    D t^2*X t^2+2*D t*Y t^2+Z t^2 ≤ Real.exp ((2*M+1)*t)*
+      (D 0^2*X 0^2+2*D 0*Y 0^2+Z 0^2+B*t) := by
+  apply QBIR43.integrated_gap
+    (fun s => D s^2*X s^2+2*D s*Y s^2+Z s^2)
+    (fun s => 2*D s*d s*X s^2+2*d s*Y s^2+4*D s*Y s*F s+2*Z s*G s)
+    (2*M+1) B t (by linarith) hB ht
+  · intro s
+    exact QBIR57.covariance_energy_derivative D X Y Z s (d s) (F s) (G s)
+      (hd s) (hx s) (hy s) (hz s)
+  · intro s hs
+    have h := QBIR57.covariance_energy_bound (D s) (d s) (X s) (Y s) (Z s)
+      (F s) (G s) M (hp s hs) hM (hm s hs)
+    linarith [hb s hs]
+
+/-- A fourth-order residual yields a sixth-order position error, provided
+    the initial covariance error energy has eighth-order decay. -/
+theorem position_sixth (k D X Y Z A : ℝ) (hk : 0 < k) (hA : 0 ≤ A)
+    (hd : k^2 ≤ D) (he : D^2*X^2+2*D*Y^2+Z^2 ≤ A^2/k^8) :
+    |X| ≤ A/k^6 := by
+  have h := QBIR57.covariance_position_gain k D X Y Z (A^2/k^8) hk hd he
+  have hh : A^2/k^8/k^4 = (A/k^6)^2 := by
+    field_simp [ne_of_gt hk]
+  rw [hh] at h
+  have hn : 0 ≤ A/k^6 := by positivity
+  by_contra! hc
+  have hp := mul_pos (sub_pos.mpr hc) (show 0 < |X|+A/k^6 by linarith [abs_nonneg X])
+  nlinarith [sq_abs X]
+
+/-- The radial position-error integrand retains fourth-order decay. -/
+theorem radial_position (k X A : ℝ) (hk : 0 < k) (h : |X| ≤ A/k^6) :
+    |k^2*X| ≤ A/k^4 := by
+  rw [abs_mul, abs_of_nonneg (sq_nonneg k)]
+  calc
+    k^2*|X| ≤ k^2*(A/k^6) := mul_le_mul_of_nonneg_left h (sq_nonneg k)
+    _ = A/k^4 := by field_simp [ne_of_gt hk]
+
+end QBIR58
+#print axioms QBIR58.residual_forcing
+#print axioms QBIR58.covariance_integrated
+#print axioms QBIR58.position_sixth
+#print axioms QBIR58.radial_position
