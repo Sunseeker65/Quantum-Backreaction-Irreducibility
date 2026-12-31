@@ -6428,3 +6428,131 @@ end QBIR46
 #print axioms QBIR46.supported_wavefront_univ
 #print axioms QBIR46.supported_regular_smooth_transfer
 #print axioms QBIR46.supported_wavefront_smooth_transfer
+
+
+/- R47: direct FHT N4 and EBP B/C transfers. EBP source blob 1b62b87ba6ec61a354f257e44816c00d64a61de6. -/
+namespace QBIR47FHT
+open MeasureTheory Filter Set Topology FHTN3Wavefront FHTN2Microlocal
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+  [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem wavefront_scale (u : TemperedDistribution X ℂ) (x ξ : X) (r : ℝ) (hr : 0 < r) :
+    (x,ξ) ∈ wavefront u ↔ (x,r • ξ) ∈ wavefront u := by
+  change (ξ ≠ 0 ∧ ¬ RegularAt u x ξ) ↔ (r • ξ ≠ 0 ∧ ¬ RegularAt u x (r • ξ))
+  rw [← regularAt_positive_scale u x ξ r hr]
+  simp [ne_of_gt hr]
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem amplitude_add (u v : TemperedDistribution X ℂ) (χ : Cutoff X) (ξ : X) :
+    amplitude (u+v) χ ξ = amplitude u χ ξ + amplitude v χ ξ := rfl
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem amplitude_sub (u v : TemperedDistribution X ℂ) (χ : Cutoff X) (ξ : X) :
+    amplitude (u-v) χ ξ = amplitude u χ ξ - amplitude v χ ξ := rfl
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem amplitude_smul (c : ℂ) (u : TemperedDistribution X ℂ) (χ : Cutoff X) (ξ : X) :
+    amplitude (c • u) χ ξ = c * amplitude u χ ξ := rfl
+
+omit [InnerProductSpace ℝ X] [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem rapid_smul (c : ℂ) (Γ : Set X) (f : X → ℂ) (h : RapidOn Γ f) :
+    RapidOn Γ (fun ξ => c * f ξ) := by
+  intro n
+  obtain ⟨C,hC⟩ := h n
+  refine ⟨‖c‖*C,?_⟩
+  intro ξ hξ
+  rw [norm_mul]
+  calc
+    ‖ξ‖ ^ n * (‖c‖ * ‖f ξ‖) = ‖c‖ * (‖ξ‖ ^ n * ‖f ξ‖) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left (hC ξ hξ) (norm_nonneg _)
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem regularAt_smul (c : ℂ) (u : TemperedDistribution X ℂ) (x ξ : X) (h : RegularAt u x ξ) :
+    RegularAt (c • u) x ξ := by
+  obtain ⟨χ,hχ,Γ,hΓ,hξ,hR⟩ := h
+  refine ⟨χ,hχ,Γ,hΓ,hξ,?_⟩
+  have he : amplitude (c • u) χ = fun η => c * amplitude u χ η := by
+    funext η
+    exact amplitude_smul c u χ η
+  rw [he]
+  exact rapid_smul c Γ (amplitude u χ) hR
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem wavefront_smul_subset (c : ℂ) (u : TemperedDistribution X ℂ) : wavefront (c • u) ⊆ wavefront u := by
+  intro p hp
+  exact ⟨hp.1,fun h => hp.2 (regularAt_smul c u p.1 p.2 h)⟩
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem wavefront_smul_nonzero (c : ℂ) (hc : c ≠ 0) (u : TemperedDistribution X ℂ) :
+    wavefront (c • u) = wavefront u := by
+  apply Set.Subset.antisymm (wavefront_smul_subset c u)
+  have h := wavefront_smul_subset c⁻¹ (c • u)
+  simpa only [smul_smul,inv_mul_cancel₀ hc,one_smul] using h
+end QBIR47FHT
+
+namespace QBIR47EBP
+theorem b_trace_determines_pressure (r p A : ℝ) (h : -r+3*p=A) :
+    p = (A+r)/3 := by linarith
+
+theorem b_conservation_trace_equiv (a r p A dr : ℝ) (h : -r+3*p=A) :
+    a*dr+3*(r+p)=0 ↔ a*dr+4*r+A=0 := by
+  constructor
+  · intro hh
+    linarith
+  · intro hh
+    linarith
+
+theorem b_weighted_difference_derivative (r s : ℝ → ℝ) (a dr ds A : ℝ)
+    (hr : HasDerivAt r dr a) (hs : HasDerivAt s ds a)
+    (h₁ : a*dr+4*r a+A=0) (h₂ : a*ds+4*s a+A=0) :
+    HasDerivAt (fun x => x^4*(r x-s x)) 0 a := by
+  have h := ((hasDerivAt_id a).pow 4).mul (hr.sub hs)
+  have he : (4:ℝ)*a^3*(r a-s a)+a^4*(dr-ds)=0 := by
+    linear_combination a^3*(h₁-h₂)
+  convert h using 1
+  all_goals first | rfl | (simp; nlinarith [he])
+
+theorem c_weighted_difference_constant (r s : ℝ → ℝ) (U : Set ℝ)
+    (ho : IsOpen U) (hc : IsPreconnected U) (dr ds A : ℝ → ℝ)
+    (hr : ∀ x ∈ U, HasDerivAt r (dr x) x)
+    (hs : ∀ x ∈ U, HasDerivAt s (ds x) x)
+    (h₁ : ∀ x ∈ U, x*dr x+4*r x+A x=0)
+    (h₂ : ∀ x ∈ U, x*ds x+4*s x+A x=0)
+    (x y : ℝ) (hx : x ∈ U) (hy : y ∈ U) :
+    x^4*(r x-s x)=y^4*(r y-s y) := by
+  have h (z : ℝ) (hz : z ∈ U) : HasDerivAt (fun t => t^4*(r t-s t)) 0 z :=
+    b_weighted_difference_derivative r s z (dr z) (ds z) (A z)
+      (hr z hz) (hs z hz) (h₁ z hz) (h₂ z hz)
+  exact ho.is_const_of_deriv_eq_zero hc
+    (fun z hz => (h z hz).differentiableAt.differentiableWithinAt)
+    (fun z hz => (h z hz).deriv) hx hy
+
+theorem density_unique (r s : ℝ → ℝ) (U : Set ℝ)
+    (ho : IsOpen U) (hc : IsPreconnected U) (dr ds A : ℝ → ℝ)
+    (hr : ∀ x ∈ U, HasDerivAt r (dr x) x)
+    (hs : ∀ x ∈ U, HasDerivAt s (ds x) x)
+    (h₁ : ∀ x ∈ U, x*dr x+4*r x+A x=0)
+    (h₂ : ∀ x ∈ U, x*ds x+4*s x+A x=0)
+    (hn : ∀ x ∈ U, x ≠ 0) (x₀ : ℝ) (hx₀ : x₀ ∈ U)
+    (hinit : r x₀ = s x₀) : ∀ x ∈ U, r x = s x := by
+  intro x hx
+  have h := c_weighted_difference_constant r s U ho hc dr ds A hr hs h₁ h₂ x x₀ hx hx₀
+  rw [hinit, sub_self, mul_zero] at h
+  exact sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_left (pow_ne_zero 4 (hn x hx)))
+
+end QBIR47EBP
+
+#print axioms QBIR47FHT.wavefront_scale
+#print axioms QBIR47FHT.amplitude_add
+#print axioms QBIR47FHT.amplitude_sub
+#print axioms QBIR47FHT.amplitude_smul
+#print axioms QBIR47FHT.rapid_smul
+#print axioms QBIR47FHT.regularAt_smul
+#print axioms QBIR47FHT.wavefront_smul_subset
+#print axioms QBIR47FHT.wavefront_smul_nonzero
+#print axioms QBIR47EBP.b_trace_determines_pressure
+#print axioms QBIR47EBP.b_conservation_trace_equiv
+#print axioms QBIR47EBP.b_weighted_difference_derivative
+#print axioms QBIR47EBP.c_weighted_difference_constant
+#print axioms QBIR47EBP.density_unique
