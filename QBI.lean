@@ -5713,7 +5713,7 @@ theorem inverse_gap (x y b : ℝ) (hb : 0 < b) (hx : b ≤ x) (hy : b ≤ y) :
     |1/x-1/y| ≤ |x-y|/b^2 := by
   have xp := hb.trans_le hx
   have yp := hb.trans_le hy
-  rw [show 1/x-1/y = (y-x)/(x*y) by field_simp; ring, abs_div,
+  rw [show 1/x-1/y = (y-x)/(x*y) by field_simp <;> ring, abs_div,
     abs_of_pos (mul_pos xp yp), abs_sub_comm y x]
   exact div_le_div_of_nonneg_left (abs_nonneg _) (sq_pos_of_pos hb)
     (by simpa [pow_two] using mul_le_mul hx hy hb.le xp.le)
@@ -5748,6 +5748,7 @@ variable {G : Type*} [MetricSpace G]
 
 def UV (r : G → ℝ → ℝ) (a : G) : ℝ := ∑' n, QBIR34.shell (r a) n
 
+omit [MetricSpace G] in
 theorem uv_bound (r : G → ℝ → ℝ) (C : ℝ) (hC : 0 ≤ C)
     (hr : ∀ a k, 1 ≤ k → |r a k| ≤ C/k^4) (a : G) : |UV r a| ≤ C*mass := by
   unfold UV mass
@@ -5769,6 +5770,7 @@ theorem uv_lipschitz (r : G → ℝ → ℝ) (C L : ℝ) (hC : 0 ≤ C) (hL : 0 
       exact QBIR34.shell_bound _ _ (mul_nonneg hL dist_nonneg) (hd a b) n
     _ = _ := by rw [sum_factor]; unfold mass; ring
 
+omit [MetricSpace G] in
 theorem uv_cutoff (r : G → ℝ → ℝ) (C : ℝ) (hC : 0 ≤ C)
     (hc : ∀ a, Continuous (r a)) (hr : ∀ a k, 1 ≤ k → |r a k| ≤ C/k^4) (a : G) :
     Tendsto (fun N : ℕ => ∫ k in (1 : ℝ)..((N : ℝ)+1), k^2*r a k) atTop (𝓝 (UV r a)) := by
@@ -5778,7 +5780,8 @@ theorem uv_cutoff (r : G → ℝ → ℝ) (C : ℝ) (hC : 0 ≤ C)
 /-- The infrared interval is finite and needs no ultraviolet decay. -/
 def IR (r : G → ℝ → ℝ) (a : G) := ∫ k in (0 : ℝ)..1, k^2*r a k
 
-theorem ir_bound (r : G → ℝ → ℝ) (B : ℝ) (hB : 0 ≤ B)
+omit [MetricSpace G] in
+theorem ir_bound (r : G → ℝ → ℝ) (B : ℝ) (_hB : 0 ≤ B)
     (hr : ∀ a k, 0 ≤ k → k ≤ 1 → |r a k| ≤ B) (a : G) : |IR r a| ≤ B := by
   have h := intervalIntegral.norm_integral_le_of_norm_le_const
     (a := (0 : ℝ)) (b := 1) (f := fun k : ℝ => k^2*r a k) (C := B) (fun k hk => by
@@ -5791,8 +5794,9 @@ theorem ir_bound (r : G → ℝ → ℝ) (B : ℝ) (hB : 0 ≤ B)
 theorem ir_sub (r : G → ℝ → ℝ) (hc : ∀ a, Continuous (r a)) (a b : G) :
     IR r a-IR r b = ∫ k in (0 : ℝ)..1, k^2*(r a k-r b k) := by
   unfold IR
-  rw [← intervalIntegral.integral_sub (((continuous_id.pow 2).mul (hc a)).intervalIntegrable _ _)
-    (((continuous_id.pow 2).mul (hc b)).intervalIntegrable _ _)]
+  have h1 : Continuous (fun k : ℝ => k^2*r a k) := (continuous_id.pow 2).mul (hc a)
+  have h2 : Continuous (fun k : ℝ => k^2*r b k) := (continuous_id.pow 2).mul (hc b)
+  rw [← intervalIntegral.integral_sub (h1.intervalIntegrable _ _) (h2.intervalIntegrable _ _)]
   apply intervalIntegral.integral_congr
   intro k _
   ring
@@ -5848,3 +5852,87 @@ end QBIR38
 #print axioms QBIR38.ir_lipschitz
 #print axioms QBIR38.source_bound
 #print axioms QBIR38.source_lipschitz
+
+
+namespace QBIR39
+open Set Filter
+open scoped Topology
+
+/-- Short-time evolution with a bounded, Lipschitz renormalized source. -/
+theorem short_time (B L R : ℝ) (hB : 0 ≤ B) (hL : 0 ≤ L) (hR : 0 < R) :
+    ∃ T : ℝ, 0 < T ∧ T*B ≤ R ∧ T*L < 1 := by
+  let T := min (R/(B+1)) (1/(L+1)) / 2
+  have hb : 0 < B+1 := by linarith
+  have hl : 0 < L+1 := by linarith
+  have ht : 0 < T := div_pos (lt_min (div_pos hR hb) (div_pos zero_lt_one hl)) (by norm_num)
+  have h1 : T ≤ R/(B+1)/2 := div_le_div_of_nonneg_right (min_le_left _ _) (by norm_num)
+  have h2 : T ≤ 1/(L+1)/2 := div_le_div_of_nonneg_right (min_le_right _ _) (by norm_num)
+  have e1 : T*(B+1) ≤ R/2 := by
+    apply (le_div_iff₀ hb).1
+    calc
+      T ≤ R/(B+1)/2 := h1
+      _ = (R/2)/(B+1) := by ring
+  have e2 : T*(L+1) ≤ 1/2 := by
+    apply (le_div_iff₀ hl).1
+    calc
+      T ≤ 1/(L+1)/2 := h2
+      _ = (1/2)/(L+1) := by ring
+  exact ⟨T, ht, by nlinarith, by nlinarith⟩
+
+variable {G : Type*} [MetricSpace G] [CompleteSpace G]
+
+/-- A uniform evolution estimate and source bound give actual fixed points. -/
+theorem source_fixed_point (F : G → G) (S : G → ℝ) (x : G) (R T B L : ℝ)
+    (hR : 0 ≤ R) (hT : 0 ≤ T) (hL : 0 ≤ L) (hb : T*B ≤ R) (hq : T*L < 1)
+    (hs : ∀ y, |S y| ≤ B) (hl : ∀ y z, |S y-S z| ≤ L*dist y z)
+    (hm : ∀ y, dist (F y) x ≤ T*|S y|)
+    (hc : ∀ y z, dist (F y) (F z) ≤ T*|S y-S z|) :
+    ∃ y ∈ Metric.closedBall x R, F y = y := by
+  apply QBIR28.closed_ball_fixed_point F x R (T*L) hR (mul_nonneg hT hL) hq
+  · intro y _
+    exact (hm y).trans ((mul_le_mul_of_nonneg_left (hs y) hT).trans hb)
+  · intro y _ z _
+    exact (hc y z).trans (by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (hl y z) hT)
+
+/-- Uniform cutoff error propagates through the nonlinear fixed point. -/
+omit [CompleteSpace G] in
+theorem cutoff_solution_error (F H : G → G) (a b : G) (q E : ℝ)
+    (hq : q < 1) (ha : F a = a) (hb : H b = b)
+    (hc : ∀ y z, dist (F y) (F z) ≤ q*dist y z)
+    (he : dist (F b) (H b) ≤ E) : dist a b ≤ E/(1-q) := by
+  have h : dist a b ≤ q*dist a b+E := calc
+    dist a b = dist (F a) (H b) := by rw [ha,hb]
+    _ ≤ dist (F a) (F b)+dist (F b) (H b) := dist_triangle _ _ _
+    _ ≤ _ := add_le_add (hc a b) he
+  exact (le_div_iff₀ (sub_pos.mpr hq)).2 (by linarith)
+
+/-- The same geometry cannot solve two separated source equations. -/
+omit [CompleteSpace G] [MetricSpace G] in
+theorem source_separation {P : Type*} (S : G → P → ℝ) (E : G → ℝ)
+    (A : P → G) (he : ∀ p, E (A p) = S (A p) p)
+    (hs : ∀ y, Function.Injective (S y)) : Function.Injective A := by
+  intro p r h
+  apply hs (A p)
+  calc
+    S (A p) p = E (A p) := (he p).symm
+    _ = E (A r) := congrArg E h
+    _ = S (A r) r := he r
+    _ = S (A p) r := by rw [h]
+
+/-- Fixed-point uniqueness does not require differentiability. -/
+omit [CompleteSpace G] in
+theorem solution_unique (F : G → G) (a b : G) (q : ℝ) (hq : q < 1)
+    (ha : F a = a) (hb : F b = b)
+    (hc : dist (F a) (F b) ≤ q*dist a b) : a = b := by
+  rw [ha,hb] at hc
+  by_contra hne
+  have hp : 0 < dist a b := dist_pos.mpr hne
+  nlinarith [mul_pos (sub_pos.mpr hq) hp]
+
+end QBIR39
+
+#print axioms QBIR39.short_time
+#print axioms QBIR39.source_fixed_point
+#print axioms QBIR39.cutoff_solution_error
+#print axioms QBIR39.source_separation
+#print axioms QBIR39.solution_unique
