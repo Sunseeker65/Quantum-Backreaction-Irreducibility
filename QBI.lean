@@ -8529,3 +8529,86 @@ end QBIR63
 #print axioms QBIR63.uniform_square
 #print axioms QBIR63.uniform_inverse_frequency
 #print axioms QBIR63.uniform_extract
+
+namespace QBIR64
+open QBIR48 QBIR60 QBIR61 QBIR62 QBIR63
+
+theorem uniform_neg {ι : Type*} {δ : ℝ} {f g : ι → ℝ}
+    (h : UniformPair δ f g) : UniformPair δ (fun i => -f i) (fun i => -g i) := by
+  obtain ⟨K,hK,h⟩ := h
+  exact ⟨K,hK,fun i => pr_neg (h i)⟩
+
+theorem uniform_cube {ι : Type*} {δ : ℝ} {f g : ι → ℝ} (hd : 0 ≤ δ)
+    (h : UniformPair δ f g) : UniformPair δ (fun i => (f i)^3) (fun i => (g i)^3) := by
+  simpa only [pow_succ, pow_one] using uniform_mul hd (uniform_square hd h) h
+
+theorem uniform_fourth {ι : Type*} {δ : ℝ} {f g : ι → ℝ} (hd : 0 ≤ δ)
+    (h : UniformPair δ f g) : UniformPair δ (fun i => (f i)^4) (fun i => (g i)^4) := by
+  have e (x : ℝ) : (x^2)^2 = x^4 := by ring
+  simpa only [e] using uniform_square hd (uniform_square hd h)
+
+theorem uniform_reciprocal_square {ι : Type*} {δ : ℝ} (k : ι → ℝ)
+    (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i) :
+    UniformPair δ (fun i => 1/(k i)^2) (fun i => 1/(k i)^2) := by
+  refine ⟨1,by norm_num,fun i => ?_⟩
+  have hp : 0 < (k i)^2 := by have := hk i; positivity
+  have hq : 1 ≤ (k i)^2 := by nlinarith [hk i, sq_nonneg (k i-1)]
+  have hb : 1/(k i)^2 ≤ 1 := (div_le_iff₀ hp).2 (by simpa using hq)
+  refine ⟨?_,?_,?_⟩
+  · rw [abs_of_nonneg (by positivity)]; exact hb
+  · rw [abs_of_nonneg (by positivity)]; exact hb
+  · simpa using hd
+
+/-- The full normalized residual polynomial has a single constant on the entire index set. -/
+theorem uniform_residual {ι : Type*} {δ : ℝ}
+    {r r' a a' z z' c c' e e' b b' u u' v v' : ι → ℝ}
+    (hd : 0 ≤ δ) (hr : UniformPair δ r r') (ha : UniformPair δ a a')
+    (hz : UniformPair δ z z') (hc : UniformPair δ c c') (he : UniformPair δ e e')
+    (hb : UniformPair δ b b') (hu : UniformPair δ u u') (hv : UniformPair δ v v') :
+    UniformPair δ
+      (fun i => (1/4)*(-e i*u i+r i*z i*b i*u i*v i)+(5/16)*((a i+r i*c i)^2*(u i)^2-(a i)^2*(v i)^2))
+      (fun i => (1/4)*(-e' i*u' i+r' i*z' i*b' i*u' i*v' i)+(5/16)*((a' i+r' i*c' i)^2*(u' i)^2-(a' i)^2*(v' i)^2)) :=
+  uniform_add (uniform_scale (1/4) (uniform_add (uniform_mul hd (uniform_neg he) hu)
+    (uniform_mul hd (uniform_mul hd (uniform_mul hd (uniform_mul hd hr hz) hb) hu) hv)))
+    (uniform_scale (5/16) (uniform_sub (uniform_mul hd (uniform_square hd (uniform_add ha (uniform_mul hd hr hc))) (uniform_square hd hu))
+      (uniform_mul hd (uniform_square hd ha) (uniform_square hd hv))))
+
+theorem concrete_residual {ι : Type*} {δ : ℝ}
+    (k D H B C a a' b b' z z' c c' e e' : ι → ℝ)
+    (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i)
+    (hD : ∀ i, (k i)^2/2 ≤ D i) (hH : ∀ i, (k i)^2/2 ≤ H i)
+    (hB : ∀ i, (k i)^2/2 ≤ B i) (hC : ∀ i, (k i)^2/2 ≤ C i)
+    (hDB : ∀ i, B i = D i+z i/(k i)^2) (hHC : ∀ i, C i = H i+z' i/(k i)^2)
+    (ha : UniformPair δ a a') (hb : UniformPair δ b b') (hz : UniformPair δ z z')
+    (hc : UniformPair δ c c') (he : UniformPair δ e e')
+    (hg : ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |D i-H i| ≤ L*δ)
+    (hj : ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |B i-C i| ≤ L*δ) :
+    ∃ L : ℝ, 0 ≤ L ∧ ∀ i,
+      |(QBIR35.correction (B i) (a i+c i/(k i)^2) (b i+e i/(k i)^2)-QBIR35.correction (D i) (a i) (b i))-
+       (QBIR35.correction (C i) (a' i+c' i/(k i)^2) (b' i+e' i/(k i)^2)-QBIR35.correction (H i) (a' i) (b' i))| ≤ L*δ/(k i)^4 := by
+  obtain ⟨L,hL,hg⟩ := hg
+  obtain ⟨J,hJ,hj⟩ := hj
+  have hv := uniform_inverse_frequency k D H hd hL hk hD hH hg
+  have hu := uniform_inverse_frequency k B C hd hJ hk hB hC hj
+  have hr := uniform_reciprocal_square k hd hk
+  have h := uniform_residual hd hr ha hz hc he hb hu hv
+  have hp (i : ι) : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
+  have hn (i : ι) : 0 < (k i)^2/2 := by positivity
+  have eq1 (i : ι) := residual_factor (k i) (D i) (B i) (a i) (b i) (z i) (c i) (e i)
+    (hp i).ne' (lt_of_lt_of_le (hn i) (hD i)).ne' (lt_of_lt_of_le (hn i) (hB i)).ne' (hDB i)
+  have eq2 (i : ι) := residual_factor (k i) (H i) (C i) (a' i) (b' i) (z' i) (c' i) (e' i)
+    (hp i).ne' (lt_of_lt_of_le (hn i) (hH i)).ne' (lt_of_lt_of_le (hn i) (hC i)).ne' (hHC i)
+  apply uniform_extract k _ _ hp
+  obtain ⟨K,hK,h⟩ := h
+  refine ⟨K,hK,fun i => ?_⟩
+  dsimp only
+  rw [eq1 i,eq2 i]
+  convert h i using 1 <;> ring
+
+end QBIR64
+#print axioms QBIR64.uniform_neg
+#print axioms QBIR64.uniform_cube
+#print axioms QBIR64.uniform_fourth
+#print axioms QBIR64.uniform_reciprocal_square
+#print axioms QBIR64.uniform_residual
+#print axioms QBIR64.concrete_residual
