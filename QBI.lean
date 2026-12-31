@@ -6193,7 +6193,6 @@ namespace QBIR44
 theorem reciprocal_difference (D H : ℝ) (hd : D ≠ 0) (hh : H ≠ 0) :
     1/D - 1/H = (H-D)/(D*H) := by
   field_simp
-  ring
 
 /-- The subtraction gains four powers of frequency, not two. -/
 theorem reciprocal_gap (k D H A : ℝ) (hk : 0 < k) (hd : k^2 ≤ D)
@@ -6231,9 +6230,10 @@ theorem subtracted_quotient_bound (k D H x y A B L : ℝ)
   have hB := (abs_nonneg _).trans hb
   have hL : 0 ≤ L := by
     have h := (abs_nonneg _).trans hl
-    exact (div_nonneg_iff_of_pos_right hp).mp h
+    by_contra! hn
+    exact (not_lt_of_ge h) (div_neg_of_neg_of_pos hn hp)
   rw [quotient_difference x y D H hD.ne' hH.ne', add_div]
-  apply (abs_triangle _ _).trans
+  refine (abs_add_le _ _).trans ?_
   apply add_le_add
   · rw [abs_div, abs_of_pos hD]
     calc
