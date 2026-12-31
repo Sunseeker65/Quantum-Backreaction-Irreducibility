@@ -8187,7 +8187,7 @@ theorem difference_forcing (D L U V F G : ℝ) (hD : 0 ≤ D) :
 
 /-- The geometric forcing is bounded by the reference error energy,
     with an additional inverse frequency-squared gain. -/
-theorem geometric_forcing (D H L U V W E : ℝ) (hD : 0 ≤ D)
+theorem geometric_forcing (D H L U V W E : ℝ) (_hD : 0 ≤ D)
     (hH : 0 < H) (hc : D ≤ 2*H)
     (he : H^2*U^2+2*H*V^2+W^2 ≤ E) :
     4*D*L^2*U^2+8*L^2*V^2 ≤ 8*L^2*E/H := by
@@ -8219,11 +8219,11 @@ theorem integrated_difference (D H X Y Z U V W d F G P Q : ℝ → ℝ)
     (fun s => Z s-W s) d (fun s => F s-P s-(D s-H s)*U s)
     (fun s => G s-Q s-2*(D s-H s)*V s) M B t hM hB ht hd
   · intro s
-    convert (hx s).sub (hu s) using 1 <;> ring
+    convert (hx s).sub (hu s) using 1 ; ring
   · intro s
-    convert (hy s).sub (hv s) using 1 <;> ring
+    convert (hy s).sub (hv s) using 1 ; ring
   · intro s
-    convert (hz s).sub (hw s) using 1 <;> ring
+    convert (hz s).sub (hw s) using 1 ; ring
   · exact hp
   · exact hm
   · exact hb
@@ -8242,3 +8242,86 @@ end QBIR59
 #print axioms QBIR59.geometric_forcing
 #print axioms QBIR59.integrated_difference
 #print axioms QBIR59.radial_difference
+
+namespace QBIR60
+open QBIR48
+
+/-- Frequency-normalized correction jets, using the existing FHT paired bounds. -/
+def paired (δ x y : ℝ) : Prop := ∃ K : ℝ, Pr K δ x y
+
+theorem paired_add {δ x y u v : ℝ} (h : paired δ x y) (g : paired δ u v) :
+    paired δ (x+u) (y+v) := by
+  obtain ⟨K,hK⟩ := h
+  obtain ⟨L,hL⟩ := g
+  exact ⟨K+L, pr_add hK hL⟩
+
+theorem paired_sub {δ x y u v : ℝ} (h : paired δ x y) (g : paired δ u v) :
+    paired δ (x-u) (y-v) := by
+  obtain ⟨K,hK⟩ := h
+  obtain ⟨L,hL⟩ := g
+  exact ⟨K+L, pr_sub hK hL⟩
+
+theorem paired_mul {δ x y u v : ℝ} (hd : 0 ≤ δ) (h : paired δ x y) (g : paired δ u v) :
+    paired δ (x*u) (y*v) := by
+  obtain ⟨K,hK⟩ := h
+  obtain ⟨L,hL⟩ := g
+  exact ⟨2*(K*L), pr_mul hd hK hL⟩
+
+/-- Exact fourth-order factorization of the corrected WKB residual.
+    c,e are normalized first and second correction jets; f is the
+    uncorrected second jet. The normalized zeroth correction is z. -/
+theorem residual_factor (k D B a b z c e : ℝ) (hk : k ≠ 0)
+    (hD : D ≠ 0) (hB : B ≠ 0) (h : B=D+z/k^2) :
+    k^4*(QBIR35.correction B (a+c/k^2) (b+e/k^2)-QBIR35.correction D a b) =
+      (1/4)*(-e*(k^2/B)+(1/k^2)*z*b*(k^2/B)*(k^2/D))+
+      (5/16)*((a+c/k^2)^2*(k^2/B)^2-a^2*(k^2/D)^2) := by
+  have hz : B-D=z/k^2 := by linarith
+  have hq : 1/D-1/B=z/(k^2*B*D) := by
+    rw [QBIR35.reciprocal_difference D B hD hB, hz]
+    field_simp [hk,hD,hB]
+  have hs : -(b+e/k^2)/(4*B)+b/(4*D) =
+      -e/(4*k^2*B)+b/4*(1/D-1/B) := by
+    field_simp [hk,hD,hB]
+    ring
+  unfold QBIR35.correction
+  rw [show -(b+e/k^2)/(4*B)+5*(a+c/k^2)^2/(16*B^2)-
+      (-b/(4*D)+5*a^2/(16*D^2)) =
+      (-(b+e/k^2)/(4*B)+b/(4*D))+
+        (5*(a+c/k^2)^2/(16*B^2)-5*a^2/(16*D^2)) by ring, hs, hq]
+  field_simp [hk,hD,hB]
+  ring
+
+/-- Uniform paired bound for the explicit normalized residual polynomial.
+    All constants are independent of the frequency. -/
+theorem residual_polynomial {δ K r r' a a' z z' c c' e e' b b' u u' v v' : ℝ}
+    (hd : 0 ≤ δ) (hr : Pr K δ r r') (ha : Pr K δ a a')
+    (hz : Pr K δ z z') (hc : Pr K δ c c') (he : Pr K δ e e')
+    (hb : Pr K δ b b') (hu : Pr K δ u u') (hv : Pr K δ v v') :
+    Pr ((1/4)*(2*(K*K)+2*(2*(2*(2*(K*K)*K)*K)*K)) +
+      (5/16)*(2*(2*((K+2*(K*K))*(K+2*(K*K)))*(2*(K*K)))+2*(2*(K*K)*(2*(K*K))))) δ
+      ((1/4)*(-e*u+r*z*b*u*v)+(5/16)*((a+r*c)^2*u^2-a^2*v^2))
+      ((1/4)*(-e'*u'+r'*z'*b'*u'*v')+(5/16)*((a'+r'*c')^2*u'^2-a'^2*v'^2)) := by
+  have h1 := pr_mul hd (pr_neg he) hu
+  have h2 := pr_mul hd (pr_mul hd (pr_mul hd (pr_mul hd hr hz) hb) hu) hv
+  have h3 := pr_scale (pr_add h1 h2) (show |(1/4:ℝ)| ≤ 1/4 by norm_num)
+  have h4 := pr_add ha (pr_mul hd hr hc)
+  have h5 := pr_mul hd (pr_mul hd h4 h4) (pr_mul hd hu hu)
+  have h6 := pr_mul hd (pr_mul hd ha ha) (pr_mul hd hv hv)
+  have h7 := pr_scale (pr_sub h5 h6) (show |(5/16:ℝ)| ≤ 5/16 by norm_num)
+  simpa only [pow_two] using pr_add h3 h7
+
+/-- Extract the frequency-decaying Lipschitz bound from a normalized pair. -/
+theorem unnormalize {k L δ x y : ℝ} (hk : 0 < k)
+    (h : Pr L δ (k^4*x) (k^4*y)) : |x-y| ≤ L*δ/k^4 := by
+  apply (le_div_iff₀ (pow_pos hk 4)).2
+  have hh := h.2.2
+  rw [← mul_sub, abs_mul, abs_of_pos (pow_pos hk 4)] at hh
+  simpa only [mul_comm] using hh
+
+end QBIR60
+#print axioms QBIR60.paired_add
+#print axioms QBIR60.paired_sub
+#print axioms QBIR60.paired_mul
+#print axioms QBIR60.residual_factor
+#print axioms QBIR60.residual_polynomial
+#print axioms QBIR60.unnormalize
