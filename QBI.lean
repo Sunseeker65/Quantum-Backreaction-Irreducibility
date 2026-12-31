@@ -7711,13 +7711,11 @@ theorem jet_inv {p : ℝ} (hp : 0 < p) (q : ℝ) : Jet p q (fun x => x⁻¹) := 
   refine ⟨fun n x => (-1) ^ n * (n.factorial : ℝ) * (x ^ (n + 1))⁻¹, ?_, fun n x hx => ?_⟩
   · funext x
     simp
-  · try beta_reduce
-    have x0 : x ≠ 0 := (hp.trans_le hx.1).ne'
+  · have x0 : x ≠ 0 := (hp.trans_le hx.1).ne'
     have e : x * x⁻¹ = 1 := mul_inv_cancel₀ x0
     have d := ((hasDerivAt_pow (n + 1) x).fun_inv (pow_ne_zero _ x0)).const_mul
       ((-1) ^ n * (n.factorial : ℝ))
     refine d.congr_deriv ?_
-    try beta_reduce
     rw [Nat.factorial_succ, Nat.add_sub_cancel, Nat.cast_mul, div_eq_mul_inv, ← inv_pow, ← inv_pow,
       ← inv_pow]
     have e2 : x ^ n * x⁻¹ ^ n = 1 := by rw [← mul_pow, e, one_pow]
@@ -7735,7 +7733,6 @@ theorem jet_log {p : ℝ} (hp : 0 < p) (q : ℝ) : Jet p q Real.log := by
     have k := Real.hasDerivAt_log (hp.trans_le hx.1).ne'
     have e : D 0 x = x⁻¹ := by rw [h0]
     change HasDerivAt Real.log (D 0 x) x
-    try beta_reduce
     rw [e]
     exact k
   | succ n => exact d n x hx
@@ -7873,3 +7870,156 @@ end QBIR55
 #print axioms QBIR55.c_conformal_conservation
 #print axioms QBIR55.c_friedmann_reduction
 #print axioms QBIR55.c_classical_branch_rationalized
+
+namespace QBIR56
+open Set MeasureTheory Filter Topology
+open scoped BigOperators
+theorem dyadic_cover (R r : ℝ) (hR : 0<R) (hr : R≤ r) :
+    ∃ j : ℕ, r∈Icc (R*2^j) (2*(R*2^j)) := by
+  have hpow (j : ℕ) : 1≤ (2:ℝ)^j := by
+    induction j with
+    | zero => norm_num
+    | succ j ih => rw [pow_succ]; linarith
+  have hnat (j : ℕ) : (j:ℝ)≤ (2:ℝ)^j := by
+    induction j with
+    | zero => norm_num
+    | succ j ih => rw [Nat.cast_succ,pow_succ]; linarith [hpow j]
+  obtain ⟨m,hm⟩ := exists_nat_gt (r/R)
+  have hm' : r≤ 2*(R*2^m) := by
+    have h1 := (div_lt_iff₀ hR).1 hm
+    have h2 := mul_le_mul_of_nonneg_right (hnat m) hR.le
+    have h3 : 0≤ R*2^m := by positivity
+    nlinarith
+  have hc (m : ℕ) : ∀ u : ℝ, R≤ u → u≤ 2*(R*2^m) →
+      ∃ j : ℕ, u∈Icc (R*2^j) (2*(R*2^j)) := by
+    induction m with
+    | zero =>
+      intro u hl hu
+      exact ⟨0,by simpa only [pow_zero,mul_one] using (show u∈Icc R (2*R) from ⟨hl,by simpa only [pow_zero,mul_one] using hu⟩)⟩
+    | succ m ih =>
+      intro u hl hu
+      by_cases h : u≤ 2*(R*2^m)
+      · exact ih u hl h
+      · refine ⟨m+1,?_,hu⟩
+        rw [pow_succ]
+        linarith [lt_of_not_ge h]
+  exact hc m r hr hm'
+
+-- Exact inverse-square geometric majorant. The finite extended sum follows
+-- from a real summable series, avoiding division by infinity.
+theorem dyadic_summable (R C : ℝ) (hR : 0<R) :
+    Summable (fun j : ℕ => C*((R*2^j)⁻¹)^2) := by
+  have hs := (summable_geometric_of_lt_one (by norm_num : (0:ℝ)≤ 1/4)
+    (by norm_num : (1/4:ℝ)<1)).mul_left (C*(R⁻¹)^2)
+  have he : (fun j : ℕ => C*((R*2^j)⁻¹)^2) = fun j => (C*(R⁻¹)^2)*(1/4:ℝ)^j := by
+    funext j
+    have h2 : (2:ℝ)^j≠0 := pow_ne_zero _ (by norm_num)
+    have h1 : ((R*2^j)⁻¹)^2=(R⁻¹)^2*(((2:ℝ)^j)⁻¹)^2 := by
+      field_simp [ne_of_gt hR,h2]
+    have h3 : (((2:ℝ)^j)⁻¹)^2=(1/4:ℝ)^j := by
+      rw [← inv_pow, pow_right_comm]
+      norm_num
+    rw [h1,h3]
+    ring
+  rw [he]
+  exact hs
+
+
+theorem c_collision_obstructs_finite_derivative (g C a da dx x : ℝ)
+    (hC : C ≠ 0) (ha : a ≠ 0) (hda : da ≠ 0)
+    (hc : 1-2*g*x=0)
+    (hd : (1-2*g*x)*dx = -4*C*da/a^5) : False := by
+  rw [hc, zero_mul] at hd
+  have hz : -4*C*da=0 := (div_eq_zero_iff.mp hd.symm).resolve_right (pow_ne_zero 5 ha)
+  exact (mul_ne_zero (mul_ne_zero (by norm_num) hC) hda) hz
+
+theorem c_acceleration_from_response (g C a H x y : ℝ)
+    (ha : a ≠ 0) (hH : H ≠ 0)
+    (h : (1-2*g*x)*(2*H*(y-x)) = -4*C*(H*a)/a^5) :
+    (1-2*g*x)*(y-x) = -2*C/a^4 := by
+  have hq : -4*C*(H*a)/a^5=2*H*(-2*C/a^4) := by
+    field_simp [ha]
+    ring
+  rw [hq] at h
+  have hz : (2*H)*((1-2*g*x)*(y-x)-(-2*C/a^4))=0 := by
+    linear_combination h
+  exact sub_eq_zero.mp ((mul_eq_zero.mp hz).resolve_left
+    (mul_ne_zero (by norm_num) hH))
+
+section
+variable {G : Type*} [AddCommGroup G]
+def translate (a : G) (f : G → ℂ) : G → ℂ := fun m => f (m+a)
+def delta (a : G) (f : G → ℂ) : G → ℂ := fun m => translate a f m-f m
+def iterDelta (a : G) : ℕ → (G → ℂ) → (G → ℂ)
+  | 0, f => f
+  | n+1, f => delta a (iterDelta a n f)
+
+theorem translate_zero (f : G → ℂ) : translate 0 f=f := by funext m; simp [translate]
+theorem translate_add (a b : G) (f : G → ℂ) : translate a (translate b f)=translate (a+b) f := by
+  funext m; simp [translate,add_assoc]
+theorem translate_summable (a : G) (f : G → ℂ) (hf : Summable f) : Summable (translate a f) := by
+  exact (Equiv.addRight a).summable_iff.mpr hf
+
+theorem translate_tsum (a : G) (f : G → ℂ) : (∑' m, translate a f m) = ∑' m, f m :=
+  (Equiv.addRight a).tsum_eq f
+
+theorem delta_zero (f : G → ℂ) : delta 0 f=0 := by funext m; simp [delta,translate]
+theorem delta_add (a : G) (f g : G → ℂ) : delta a (f+g)=delta a f+delta a g := by
+  funext m; simp only [delta,translate,Pi.add_apply]; ring
+
+theorem delta_sub (a : G) (f g : G → ℂ) : delta a (f-g)=delta a f-delta a g := by
+  funext m; simp only [delta,translate,Pi.sub_apply]; ring
+
+theorem delta_mul (a : G) (f g : G → ℂ) (m : G) :
+    delta a (fun x => f x*g x) m = delta a f m*translate a g m+f m*delta a g m := by
+  simp only [delta,translate]; ring
+
+theorem delta_commute (a b : G) (f : G → ℂ) : delta a (delta b f)=delta b (delta a f) := by
+  funext m; simp only [delta,translate]; rw [show m+a+b=m+b+a by abel]; ring
+
+theorem delta_summable (a : G) (f : G → ℂ) (hf : Summable f) : Summable (delta a f) :=
+  (translate_summable a f hf).sub hf
+
+theorem delta_tsum_zero (a : G) (f : G → ℂ) (hf : Summable f) : (∑' m, delta a f m)=0 := by
+  unfold delta
+  rw [(translate_summable a f hf).tsum_sub hf,translate_tsum,sub_self]
+
+theorem iter_summable (a : G) (f : G → ℂ) (hf : Summable f) (n : ℕ) : Summable (iterDelta a n f) := by
+  induction n with
+  | zero => exact hf
+  | succ n ih => exact delta_summable a _ ih
+
+theorem iter_tsum_zero (a : G) (f : G → ℂ) (hf : Summable f) (n : ℕ) : (∑' m, iterDelta a (n+1) f m)=0 :=
+  delta_tsum_zero a _ (iter_summable a f hf n)
+
+theorem norm_summable_mul_bounded {ι : Type*} (f g : ι → ℂ) (hf : Summable (fun m => ‖f m‖))
+    (B : ℝ) (hB : 0 ≤ B) (hg : ∀ m, ‖g m‖ ≤ B) : Summable (fun m => ‖f m*g m‖) := by
+  apply (hf.mul_right B).of_nonneg_of_le (fun m => norm_nonneg _)
+  intro m
+  exact (norm_mul _ _).le.trans (mul_le_mul_of_nonneg_left (hg m) (norm_nonneg _))
+
+theorem norm_summable_translate (a : G) (f : G → ℂ) (hf : Summable (fun m => ‖f m‖)) :
+    Summable (fun m => ‖f (m+a)‖) := (Equiv.addRight a).summable_iff.mpr hf
+
+
+end
+end QBIR56
+#print axioms QBIR56.dyadic_cover
+#print axioms QBIR56.dyadic_summable
+#print axioms QBIR56.c_collision_obstructs_finite_derivative
+#print axioms QBIR56.c_acceleration_from_response
+#print axioms QBIR56.translate_zero
+#print axioms QBIR56.translate_add
+#print axioms QBIR56.translate_summable
+#print axioms QBIR56.translate_tsum
+#print axioms QBIR56.delta_zero
+#print axioms QBIR56.delta_add
+#print axioms QBIR56.delta_sub
+#print axioms QBIR56.delta_mul
+#print axioms QBIR56.delta_commute
+#print axioms QBIR56.delta_summable
+#print axioms QBIR56.delta_tsum_zero
+#print axioms QBIR56.iter_summable
+#print axioms QBIR56.iter_tsum_zero
+#print axioms QBIR56.norm_summable_mul_bounded
+#print axioms QBIR56.norm_summable_translate
