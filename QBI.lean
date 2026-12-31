@@ -4200,3 +4200,1492 @@ end QBIR36
 #print axioms QBIR36.inverse_square_bound
 #print axioms QBIR36.correction_split
 #print axioms QBIR36.second_jet_bound
+
+namespace QBIR37UV
+open QBIR35 QBIR36 Filter MeasureTheory
+open scoped Topology BigOperators
+
+theorem abs_triangle (a b : ℝ) : |a+b| ≤ |a| + |b| := by
+  simpa only [Real.norm_eq_abs] using norm_add_le a b
+
+theorem abs_difference (a b : ℝ) : |a-b| ≤ |a| + |b| := by
+  simpa only [Real.norm_eq_abs] using norm_sub_le a b
+
+/-- Squared trial frequencies can lose half the uncorrected gap. -/
+theorem half_gap (D B k : ℝ) (hd : k^2 ≤ D) (he : |D-B| ≤ k^2/2) : k^2 ≤ 2*B := by
+  linarith [(abs_le.mp he).2]
+
+theorem half_inverse (B D k : ℝ) (hk : 0 < k)
+    (hb : k^2 ≤ 2*B) (hd : k^2 ≤ D) :
+    |1/B-1/D| ≤ 2*|D-B|/k^4 := by
+  have hp : 0 < k^2 := sq_pos_of_pos hk
+  have hB : 0 < B := by linarith
+  have hD := hp.trans_le hd
+  rw [reciprocal_difference _ _ hB.ne' hD.ne', abs_div, abs_of_pos (mul_pos hB hD)]
+  have hh : k^4 ≤ 2*(B*D) := by
+    calc
+      k^4 = k^2*k^2 := by ring
+      _ ≤ (2*B)*D := mul_le_mul hb hd hp.le (hp.le.trans hb)
+      _ = _ := by ring
+  rw [div_le_div_iff₀ (mul_pos hB hD) (by positivity : 0 < k^4)]
+  calc
+    _ ≤ |D-B| * (2*(B*D)) := mul_le_mul_of_nonneg_left hh (abs_nonneg _)
+    _ = _ := by ring
+
+theorem quotient_decay (B D X Y k C H M : ℝ) (hk : 0 < k)
+    (hb : k^2 ≤ 2*B) (hd : k^2 ≤ D)
+    (hc : 0 ≤ C) (hx : |X-Y| ≤ C/k^2) (hy : |Y| ≤ H) (hm : |D-B| ≤ M) :
+    |X/B-Y/D| ≤ (2*C+2*H*M)/k^4 := by
+  have hp : 0 < k^2 := sq_pos_of_pos hk
+  have hB : 0 < B := by linarith
+  have hD := hp.trans_le hd
+  have h₁ : |(X-Y)/B| ≤ 2*C/k^4 := by
+    calc
+      _ = |2*((X-Y)/(2*B))| := by
+        field_simp
+      _ = 2*|(X-Y)/(2*B)| := by rw [abs_mul, abs_of_pos (by norm_num : (0:ℝ)<2)]
+      _ ≤ 2*(C/k^4) := mul_le_mul_of_nonneg_left (second_jet_bound _ _ k C hk hb hc hx)
+        (by norm_num)
+      _ = _ := by ring
+  have h₂ : |Y*(1/B-1/D)| ≤ 2*H*M/k^4 := by
+    rw [abs_mul]
+    calc
+      _ ≤ H*(2*|D-B|/k^4) := mul_le_mul hy (half_inverse B D k hk hb hd)
+        (abs_nonneg _) ((abs_nonneg _).trans hy)
+      _ ≤ H*(2*M/k^4) := mul_le_mul_of_nonneg_left
+        (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hm (by norm_num))
+          (by positivity)) ((abs_nonneg _).trans hy)
+      _ = _ := by ring
+  rw [quotient_split _ _ _ _ hB.ne' hD.ne', add_div (2*C) (2*H*M)]
+  exact (abs_triangle _ _).trans (add_le_add h₁ h₂)
+
+theorem square_decay (B X k P : ℝ) (hk : 0 < k)
+    (hb : k^2 ≤ 2*B) (hx : |X| ≤ P) : |X^2/B^2| ≤ 4*P^2/k^4 := by
+  have h₁ : X^2 ≤ P^2 := by
+    have h := abs_le.mp hx
+    nlinarith [mul_nonneg (sub_nonneg.mpr h.2) (show 0 ≤ P+X by linarith [h.1])]
+  rw [abs_of_nonneg (div_nonneg (sq_nonneg _) (sq_nonneg _))]
+  calc
+    _ = 4*X^2*(1/(2*B)^2) := by
+      rw [mul_pow]
+      simp only [div_eq_mul_inv, mul_inv_rev]
+      ring
+    _ ≤ 4*P^2*(1/k^4) := mul_le_mul (mul_le_mul_of_nonneg_left h₁ (by norm_num))
+      (inverse_square_bound _ k hk hb) (by positivity) (by positivity)
+    _ = _ := by ring
+
+def majorant (C H M P Q : ℝ) := (2*C+2*H*M)/4+5*(4*P^2+4*Q^2)/16
+
+/-- A fourth-order majorant for the full correction difference. No first
+jet difference estimate is required, only bounds on each first jet. -/
+theorem correction_decay (B B1 B2 D D1 D2 k C H M P Q : ℝ)
+    (hk : 0 < k) (hb : k^2 ≤ 2*B) (hd : k^2 ≤ D) (hc : 0 ≤ C)
+    (hx : |B2-D2| ≤ C/k^2) (hy : |D2| ≤ H) (hm : |D-B| ≤ M)
+    (hp : |B1| ≤ P) (hq : |D1| ≤ Q) :
+    |correction B B1 B2-correction D D1 D2| ≤ majorant C H M P Q/k^4 := by
+  have hd' : k^2 ≤ 2*D := by linarith [sq_nonneg k]
+  have h₁ := quotient_decay _ _ _ _ _ _ _ _ hk hb hd hc hx hy hm
+  have h₂ := square_decay _ _ _ _ hk hb hp
+  have h₃ := square_decay _ _ _ _ hk hd' hq
+  have h₄ := (abs_difference (B1^2/B^2) (D1^2/D^2)).trans (add_le_add h₂ h₃)
+  have he : correction B B1 B2-correction D D1 D2 =
+      -(B2/B-D2/D)/4+5*(B1^2/B^2-D1^2/D^2)/16 := by
+    unfold correction
+    simp only [div_eq_mul_inv, mul_inv_rev]
+    ring
+  rw [he]
+  refine (abs_triangle _ _).trans ?_
+  rw [abs_div, abs_neg, abs_div, abs_mul, abs_of_pos (by norm_num : (0:ℝ)<4),
+    abs_of_pos (by norm_num : (0:ℝ)<5), abs_of_pos (by norm_num : (0:ℝ)<16)]
+  calc
+    _ ≤ ((2*C+2*H*M)/k^4)/4+5*(4*P^2/k^4+4*Q^2/k^4)/16 :=
+      add_le_add (div_le_div_of_nonneg_right h₁ (by norm_num))
+        (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left h₄ (by norm_num)) (by norm_num))
+    _ = _ := by unfold majorant; ring
+
+/-- The trial functions and their pointwise jet identities are explicit.
+The second-jet difference estimate remains an analytic input. -/
+structure Trial (r : ℝ → ℝ) (C H M P Q : ℝ) : Prop where
+  hc : 0 ≤ C
+  data : ∀ k ≥ (1 : ℝ), ∃ W W1 W2 B B1 B2 D D1 D2 : ℝ,
+    r k = D-W^2-W2/(2*W)+3*W1^2/(4*W^2) ∧ W ≠ 0 ∧
+    B = W^2 ∧ B1 = 2*W*W1 ∧ B2 = 2*W1^2+2*W*W2 ∧ D = B-correction D D1 D2 ∧
+    k^2 ≤ 2*B ∧ k^2 ≤ D ∧ |B2-D2| ≤ C/k^2 ∧ |D2| ≤ H ∧ |D-B| ≤ M ∧
+    |B1| ≤ P ∧ |D1| ≤ Q
+
+variable {r : ℝ → ℝ} {C H M P Q : ℝ}
+
+theorem Trial.decay (h : Trial r C H M P Q) (k : ℝ) (hk : 1 ≤ k) :
+    |r k| ≤ majorant C H M P Q / k^4 := by
+  obtain ⟨W,W1,W2,B,B1,B2,D,D1,D2,he,hw,hb,h₁,h₂,hd,hg,hkD,hx,hy,hm,hp,hq⟩ := h.data k hk
+  rw [he, corrected_residual W W1 W2 B B1 B2 D D1 D2 hw hb h₁ h₂ hd]
+  exact correction_decay _ _ _ _ _ _ k _ _ _ _ _ (zero_lt_one.trans_le hk)
+    hg hkD h.hc hx hy hm hp hq
+
+theorem Trial.nonneg (h : Trial r C H M P Q) : 0 ≤ majorant C H M P Q := by
+  have ht := h.decay 1 le_rfl
+  simpa only [one_pow, div_one] using (abs_nonneg _).trans ht
+
+theorem Trial.summable (h : Trial r C H M P Q) : Summable (QBIR34.shell r) :=
+  QBIR34.shell_summable r _ h.nonneg h.decay
+
+theorem Trial.bound (h : Trial r C H M P Q) :
+    |∑' n, QBIR34.shell r n| ≤ ∑' n : ℕ, majorant C H M P Q/((n : ℝ)+1)^2 :=
+  QBIR33.radial_shell_sum_bound _ _ (QBIR34.shell_bound r _ h.nonneg h.decay)
+
+theorem Trial.cutoff (h : Trial r C H M P Q) (hr : Continuous r) :
+    Tendsto (fun N : ℕ => ∫ k in (1 : ℝ)..((N : ℝ)+1), k^2*r k)
+      atTop (𝓝 (∑' n, QBIR34.shell r n)) := by
+  simp_rw [QBIR34.cutoff_shells r hr]
+  exact h.summable.hasSum.tendsto_sum_nat
+
+end QBIR37UV
+
+namespace QBIR37Jets
+open QBIR35 QBIR37UV Filter
+open scoped Topology
+
+/-- Explicit derivatives of the adiabatic correction as functions of
+the time jets of D, the uncorrected squared frequency. -/
+def jetFirst (D a b c : ℝ) :=
+  (-c/4)/D + (7/8*a*b)/D^2 - (5/8*a^3)/D^3
+
+def second (D a b c d : ℝ) :=
+  (-d/4)/D + (9/8*a*c + 7/8*b^2)/D^2 - (29/8*a^2*b)/D^3 + (15/8*a^4)/D^4
+
+theorem correction_deriv (D a b : ℝ → ℝ) (c t : ℝ) (hd : D t ≠ 0)
+    (h : HasDerivAt D (a t) t) (ha : HasDerivAt a (b t) t) (hb : HasDerivAt b c t) :
+    HasDerivAt (fun s => correction (D s) (a s) (b s))
+      (jetFirst (D t) (a t) (b t) c) t := by
+  have h₁ := hb.neg.div (h.const_mul 4) (mul_ne_zero (by norm_num) hd)
+  have h₂ := ((ha.pow 2).const_mul 5).div ((h.pow 2).const_mul 16)
+    (mul_ne_zero (by norm_num) (pow_ne_zero 2 hd))
+  have ht : HasDerivAt (fun s => correction (D s) (a s) (b s)) _ t := h₁.add h₂
+  convert ht using 1
+  norm_num [jetFirst, Pi.pow_apply, Pi.neg_apply]
+  field_simp
+  ring
+
+theorem first_deriv (D a b c : ℝ → ℝ) (d t : ℝ) (hd : D t ≠ 0)
+    (h : HasDerivAt D (a t) t) (ha : HasDerivAt a (b t) t)
+    (hb : HasDerivAt b (c t) t) (hc : HasDerivAt c d t) :
+    HasDerivAt (fun s => jetFirst (D s) (a s) (b s) (c s))
+      (second (D t) (a t) (b t) (c t) d) t := by
+  have h₁ := (hc.neg.div_const 4).div h hd
+  have h₂ := ((ha.const_mul (7/8)).mul hb).div (h.pow 2) (pow_ne_zero 2 hd)
+  have h₃ := ((ha.pow 3).const_mul (5/8)).div (h.pow 3) (pow_ne_zero 3 hd)
+  have ht : HasDerivAt (fun s => jetFirst (D s) (a s) (b s) (c s)) _ t := (h₁.add h₂).sub h₃
+  convert ht using 1
+  norm_num [second, Pi.pow_apply, Pi.mul_apply, Pi.neg_apply]
+  field_simp
+  ring
+
+/-- Majorants for D derivatives bounded by M, valid when k ≥ 1. -/
+def Z (M : ℝ) := M/4 + 5/16*M^2
+def Y (M : ℝ) := M/4 + 7/8*M*M + 5/8*M^3
+def X (M : ℝ) := M/4 + (9/8*M*M + 7/8*M^2) + 29/8*M^2*M + 15/8*M^4
+
+variable {D k M : ℝ}
+
+theorem term_bound (hk : 1 ≤ k) (hd : k^2 ≤ D) (n : ℕ)
+    {x A : ℝ} (hx : |x| ≤ A) : |x/D^(n+1)| ≤ A/k^2 := by
+  have hk' : 1 ≤ k^2 := one_le_pow₀ hk
+  have hd' := hk'.trans hd
+  have hp : 0 < D := zero_lt_one.trans_le hd'
+  have he : k^2 ≤ D^(n+1) := by
+    rw [pow_succ]
+    exact hd.trans (le_mul_of_one_le_left hp.le (one_le_pow₀ hd'))
+  rw [abs_div, abs_of_pos (pow_pos hp _)]
+  exact div_le_div₀ hx ((abs_nonneg _).trans hx) (zero_lt_one.trans_le hk') he
+
+theorem sum_bound {x y A B : ℝ} (hx : |x| ≤ A/k^2) (hy : |y| ≤ B/k^2) :
+    |x+y| ≤ (A+B)/k^2 := by
+  rw [add_div]
+  exact (abs_triangle _ _).trans (add_le_add hx hy)
+
+theorem sub_bound {x y A B : ℝ} (hx : |x| ≤ A/k^2) (hy : |y| ≤ B/k^2) :
+    |x-y| ≤ (A+B)/k^2 := by
+  rw [add_div]
+  exact (abs_difference _ _).trans (add_le_add hx hy)
+
+theorem correction_bound (hk : 1 ≤ k) (hd : k^2 ≤ D) {a b : ℝ}
+    (ha : |a| ≤ M) (hb : |b| ≤ M) : |correction D a b| ≤ Z M/k^2 := by
+  have he : correction D a b = (-b/4)/D^1 + (5/16*a^2)/D^2 := by
+    unfold correction
+    simp only [div_eq_mul_inv, mul_inv_rev]
+    ring
+  rw [he]
+  unfold Z
+  apply sum_bound
+  · apply term_bound hk hd 0
+    rw [abs_div, abs_neg, abs_of_pos (by norm_num : (0:ℝ)<4)]
+    exact div_le_div_of_nonneg_right hb (by norm_num)
+  · apply term_bound hk hd 1
+    rw [abs_mul, abs_of_pos (by norm_num : (0:ℝ)<5/16), abs_pow]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) ha _) (by norm_num)
+
+theorem first_bound (hk : 1 ≤ k) (hd : k^2 ≤ D) {a b c : ℝ}
+    (ha : |a| ≤ M) (hb : |b| ≤ M) (hc : |c| ≤ M) : |jetFirst D a b c| ≤ Y M/k^2 := by
+  have hm : 0 ≤ M := (abs_nonneg _).trans ha
+  unfold jetFirst Y
+  apply sub_bound
+  · apply sum_bound
+    · rw [← pow_one D]
+      apply term_bound hk hd 0
+      rw [abs_div, abs_neg, abs_of_pos (by norm_num : (0:ℝ)<4)]
+      exact div_le_div_of_nonneg_right hc (by norm_num)
+    · apply term_bound hk hd 1
+      rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0:ℝ)<7/8)]
+      exact mul_le_mul (mul_le_mul_of_nonneg_left ha (by norm_num)) hb (abs_nonneg _) (by positivity)
+  · apply term_bound hk hd 2
+    rw [abs_mul, abs_of_pos (by norm_num : (0:ℝ)<5/8), abs_pow]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) ha _) (by norm_num)
+
+theorem second_bound (hk : 1 ≤ k) (hd : k^2 ≤ D) {a b c d : ℝ}
+    (ha : |a| ≤ M) (hb : |b| ≤ M) (hc : |c| ≤ M) (he : |d| ≤ M) :
+    |second D a b c d| ≤ X M/k^2 := by
+  have hm : 0 ≤ M := (abs_nonneg _).trans ha
+  unfold second X
+  apply sum_bound
+  · apply sub_bound
+    · apply sum_bound
+      · rw [← pow_one D]
+        apply term_bound hk hd 0
+        rw [abs_div, abs_neg, abs_of_pos (by norm_num : (0:ℝ)<4)]
+        exact div_le_div_of_nonneg_right he (by norm_num)
+      · apply term_bound hk hd 1
+        refine (abs_triangle _ _).trans (add_le_add ?_ ?_)
+        · rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0:ℝ)<9/8)]
+          exact mul_le_mul (mul_le_mul_of_nonneg_left ha (by norm_num)) hc (abs_nonneg _)
+            (by positivity)
+        · rw [abs_mul, abs_of_pos (by norm_num : (0:ℝ)<7/8), abs_pow]
+          exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) hb _) (by norm_num)
+    · apply term_bound hk hd 2
+      rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0:ℝ)<29/8), abs_pow]
+      exact mul_le_mul (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) ha _)
+        (by norm_num)) hb (abs_nonneg _) (by positivity)
+  · apply term_bound hk hd 3
+    rw [abs_mul, abs_of_pos (by norm_num : (0:ℝ)<15/8), abs_pow]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) ha _) (by norm_num)
+
+/-- Derive both corrected jet bounds and the frequency gap. -/
+theorem corrected_bounds (hk : 1 ≤ k) (hd : k^2 ≤ D) (hg : 2*Z M ≤ k^2)
+    {a b c d : ℝ} (ha : |a| ≤ M) (hb : |b| ≤ M) (hc : |c| ≤ M) (he : |d| ≤ M) :
+    k^2 ≤ 2*(D+correction D a b) ∧ |D-(D+correction D a b)| ≤ Z M ∧
+    |a+jetFirst D a b c| ≤ M+Y M ∧ |(b+second D a b c d)-b| ≤ X M/k^2 := by
+  have hm : 0 ≤ M := (abs_nonneg _).trans ha
+  have hk' : 1 ≤ k^2 := one_le_pow₀ hk
+  have hZ : 0 ≤ Z M := by unfold Z; positivity
+  have hY : 0 ≤ Y M := by unfold Y; positivity
+  have hz : |D-(D+correction D a b)| ≤ Z M := by
+    rw [show D-(D+correction D a b) = -correction D a b by ring, abs_neg]
+    exact (correction_bound hk hd ha hb).trans (div_le_self hZ hk')
+  refine ⟨half_gap _ _ _ hd (hz.trans (by linarith)), hz, ?_, ?_⟩
+  · exact (abs_triangle _ _).trans (add_le_add ha ((first_bound hk hd ha hb hc).trans
+      (div_le_self hY hk')))
+  · rw [add_sub_cancel_left]
+    exact second_bound hk hd ha hb hc he
+
+/-- The assumed second-jet estimate from the trial criterion is eliminated.
+Only the uncorrected jet bounds and the explicit square-root relations enter. -/
+theorem raw_decay (hk : 1 ≤ k) (hd : k^2 ≤ D) (hg : 2*Z M ≤ k^2)
+    {a b c d : ℝ} (ha : |a| ≤ M) (hb : |b| ≤ M) (hc : |c| ≤ M) (he : |d| ≤ M)
+    (W W1 W2 : ℝ) (hw : W ≠ 0) (h0 : D+correction D a b = W^2)
+    (h1 : a+jetFirst D a b c = 2*W*W1)
+    (h2 : b+second D a b c d = 2*W1^2+2*W*W2) :
+    |D-W^2-W2/(2*W)+3*W1^2/(4*W^2)| ≤ majorant (X M) M (Z M) (M+Y M) M/k^4 := by
+  have hm : 0 ≤ M := (abs_nonneg _).trans ha
+  obtain ⟨hg',hz,hy,hx⟩ := corrected_bounds hk hd hg ha hb hc he
+  rw [corrected_residual W W1 W2 _ _ _ D a b hw h0 h1 h2 (by ring)]
+  exact correction_decay _ _ _ _ _ _ k _ _ _ _ _ (zero_lt_one.trans_le hk) hg' hd
+    (by unfold X; positivity) hx hb hz hy ha
+
+end QBIR37Jets
+
+namespace QBIR37Jets
+open Filter Set QBIR35 QBIR37UV MeasureTheory
+open scoped Topology
+
+/-- A fourth-order estimate on a high-frequency tail suffices. The finite
+band is controlled by continuity, without a smallness assumption on M. -/
+theorem extend_tail (r : ℝ → ℝ) (hr : Continuous r) (T C : ℝ)
+    (ht : ∀ k ≥ (1 : ℝ), T ≤ k^2 → |r k| ≤ C/k^4) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ k ≥ (1 : ℝ), |r k| ≤ A/k^4 := by
+  let R : ℝ := max 1 T
+  have hR : 1 ≤ R := le_max_left _ _
+  have hcont : Continuous (fun k : ℝ => |r k| * k^4) :=
+    hr.abs.mul (continuous_id.pow 4)
+  obtain ⟨x, _, hx⟩ := isCompact_Icc.exists_isMaxOn (Set.nonempty_Icc.mpr hR)
+    hcont.continuousOn
+  refine ⟨max (|r x| * x^4) C, le_trans (by positivity : 0 ≤ |r x| * x^4)
+    (le_max_left _ _), ?_⟩
+  intro k hk
+  have hp : 0 < k := zero_lt_one.trans_le hk
+  by_cases h : k ≤ R
+  · have hb : |r k| * k^4 ≤ |r x| * x^4 := hx (show k ∈ Icc 1 R from ⟨hk,h⟩)
+    exact (le_div_iff₀ (pow_pos hp 4)).mpr (hb.trans (le_max_left _ _))
+  · have hT : T ≤ k := (le_max_right 1 T).trans (lt_of_not_ge h).le
+    have hsq : k ≤ k^2 := by nlinarith
+    exact (ht k hk (hT.trans hsq)).trans
+      (div_le_div_of_nonneg_right (le_max_right _ _) (by positivity))
+
+/-- The residual needs jet data only in the ultraviolet. The conclusion
+concerns the weighted WKB residual, not the full stress-energy tensor. -/
+theorem raw_radial_limit (r : ℝ → ℝ) (hr : Continuous r) (M : ℝ)
+    (data : ∀ k ≥ (1 : ℝ), 2 * Z M ≤ k^2 →
+      ∃ D a b c d W W1 W2 : ℝ, k^2 ≤ D ∧ |a| ≤ M ∧ |b| ≤ M ∧ |c| ≤ M ∧ |d| ≤ M ∧
+        W ≠ 0 ∧ D + correction D a b = W^2 ∧
+        a + jetFirst D a b c = 2*W*W1 ∧
+        b + second D a b c d = 2*W1^2 + 2*W*W2 ∧
+        r k = D-W^2-W2/(2*W)+3*W1^2/(4*W^2)) :
+    Summable (QBIR34.shell r) ∧
+    Tendsto (fun N : ℕ => ∫ k in (1 : ℝ)..((N : ℝ)+1), k^2*r k)
+      atTop (𝓝 (∑' n, QBIR34.shell r n)) := by
+  have tail : ∀ k ≥ (1 : ℝ), 2 * Z M ≤ k^2 →
+      |r k| ≤ majorant (X M) M (Z M) (M+Y M) M / k^4 := by
+    intro k hk hg
+    obtain ⟨D,a,b,c,d,W,W1,W2,hd,ha,hb,hc,he,hw,h0,h1,h2,eq⟩ := data k hk hg
+    rw [eq]
+    exact raw_decay hk hd hg ha hb hc he W W1 W2 hw h0 h1 h2
+  obtain ⟨A,hA,hdec⟩ := extend_tail r hr _ _ tail
+  have hs := QBIR34.shell_summable r A hA hdec
+  refine ⟨hs, ?_⟩
+  simp_rw [QBIR34.cutoff_shells r hr]
+  exact hs.hasSum.tendsto_sum_nat
+
+end QBIR37Jets
+
+
+/-!
+R37. Local irreducibility in the massive, finite-mode system.
+
+The proof uses two independent ingredients. A C¹ map cannot inject an open
+n-dimensional set into fewer than n real coordinates. This is proved below
+by successively taking regular level sets, including the locally constant
+case. Independently, the scalar scale-factor germ distinguishes the modes.
+The decoder will require no regularity. The construction uses positive
+finite occupations, not a claim of existence of a renormalized vacuum.
+-/
+
+namespace QBIR37Dimension
+open Set Filter Metric Module
+open scoped Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- The zero-coordinate case of the dimension argument. -/
+theorem open_singleton_rank (U : Set E) (ho : IsOpen U) (hu : U.Nonempty)
+    (he : ∀ x ∈ U, ∀ y ∈ U, x = y) : finrank ℝ E ≤ 0 := by
+  obtain ⟨x, hx⟩ := hu
+  by_contra h
+  have hn : Nontrivial E := (Module.finrank_pos_iff_of_free ℝ E).mp (Nat.pos_of_not_le h)
+  have hu' : U ∈ 𝓝[≠] x := mem_nhdsWithin_of_mem_nhds (ho.mem_nhds hx)
+  obtain ⟨y, hy, hyx⟩ := Filter.nonempty_of_mem (inter_mem hu' self_mem_nhdsWithin)
+  exact (show y ≠ x from hyx) (he y hy x hx)
+
+omit [FiniteDimensional ℝ E] in
+/-- A right inverse to a nonzero real covector, normalized to one. -/
+theorem unit_direction (A : E →L[ℝ] ℝ) (ha : A ≠ 0) : ∃ v, A v = 1 := by
+  have h : ∃ w, A w ≠ 0 := by
+    by_contra! hn
+    exact ha (ContinuousLinearMap.ext hn)
+  obtain ⟨w, hw⟩ := h
+  exact ⟨(A w)⁻¹ • w, by rw [map_smul, smul_eq_mul, inv_mul_cancel₀ hw]⟩
+
+/-- Translate a graph in the transverse direction. -/
+def graphMap (K : Submodule ℝ E) (x v : E) (u : K → ℝ) (y : K) : E :=
+  x + ((y : E) + u y • v)
+
+omit [FiniteDimensional ℝ E] in
+theorem graph_injective (A : E →L[ℝ] ℝ) (x v : E) (hv : A v = 1)
+    (u : LinearMap.ker A.toLinearMap → ℝ) :
+    Function.Injective (graphMap (LinearMap.ker A.toLinearMap) x v u) := by
+  intro y z he
+  have hy : A (y : E) = 0 := y.property
+  have hz : A (z : E) = 0 := z.property
+  unfold graphMap at he
+  have h := add_left_cancel he
+  have hu := congrArg A h
+  simp only [map_add, map_smul, hy, hz, hv, zero_add, smul_eq_mul, mul_one] at hu
+  rw [hu] at h
+  exact Subtype.ext (add_right_cancel h)
+
+/-- A scalar regular level contains an injectively parametrized C¹ graph. -/
+theorem regular_slice (f : E → ℝ) (x : E) (hf : ContDiffAt ℝ 1 f x)
+    (ha : fderiv ℝ f x ≠ 0) :
+    ∃ (K : Submodule ℝ E) (g : K → E), finrank ℝ E ≤ finrank ℝ K + 1 ∧
+      Function.Injective g ∧ g 0 = x ∧ ContDiffAt ℝ 1 g 0 ∧
+      ∀ᶠ y in 𝓝 (0 : K), f (g y) = f x := by
+  let A := fderiv ℝ f x
+  let K := LinearMap.ker A.toLinearMap
+  let : CompleteSpace K := FiniteDimensional.complete ℝ K
+  obtain ⟨v, hv⟩ := unit_direction A ha
+  let T : (K × ℝ) →L[ℝ] E :=
+    K.subtypeL.comp (ContinuousLinearMap.fst ℝ K ℝ) +
+      (ContinuousLinearMap.snd ℝ K ℝ).smulRight v
+  let d : K × ℝ → E := fun p => x + T p
+  have h0 : d 0 = x := by simp [d]
+  have hd : HasFDerivAt d T 0 := T.hasFDerivAt.const_add x
+  have hfx : ContDiffAt ℝ 1 f (d 0) := by rw [h0]; exact hf
+  have hF : ContDiffAt ℝ 1 (f ∘ d) 0 :=
+    hfx.comp 0 (contDiffAt_const.add T.contDiff.contDiffAt)
+  have hdF : fderiv ℝ (f ∘ d) 0 = A.comp T := by
+    rw [(hfx.differentiableAt_one.hasFDerivAt.comp 0 hd).fderiv, h0]
+  have hi : (fderiv ℝ (f ∘ d) 0 ∘L ContinuousLinearMap.inr ℝ K ℝ).IsInvertible := by
+    rw [hdF]
+    refine ⟨ContinuousLinearEquiv.refl ℝ ℝ, ?_⟩
+    apply ContinuousLinearMap.ext
+    intro t
+    change t = A (((0 : K) : E) + t • v)
+    simp [hv]
+  let u := hF.implicitFunction one_ne_zero hi
+  have hu : ContDiffAt ℝ 1 u (0 : K) := hF.contDiffAt_implicitFunction one_ne_zero hi
+  have hu0 : u 0 = 0 := hF.implicitFunction_apply_self one_ne_zero hi
+  refine ⟨K, graphMap K x v u, ?_, graph_injective A x v hv u, ?_, ?_, ?_⟩
+  · have hr := A.toLinearMap.finrank_range_add_finrank_ker
+    have hb := (LinearMap.range A.toLinearMap).finrank_le
+    rw [Module.finrank_self] at hb
+    change finrank ℝ E ≤ finrank ℝ (LinearMap.ker A.toLinearMap) + 1
+    omega
+  · simp [graphMap, hu0]
+  · exact (contDiffAt_const.add T.contDiff.contDiffAt : ContDiffAt ℝ 1 d (0, u 0)).comp
+      (0 : K) (contDiffAt_id.prodMk hu)
+  · have he : ∀ᶠ y in 𝓝 (0 : K), f (d (y, u y)) = f (d 0) :=
+      hF.eventually_apply_implicitFunction one_ne_zero hi
+    rw [h0] at he
+    exact he
+
+/-- One scalar output can reduce the local dimension by at most one.
+The exceptional case of a vanishing differential needs no regularity
+assumption on the level set. -/
+theorem scalar_slice (U : Set E) (ho : IsOpen U) (hu : U.Nonempty)
+    (f : E → ℝ) (hf : ∀ x ∈ U, ContDiffAt ℝ 1 f x) :
+    ∃ (K : Submodule ℝ E) (g : K → E) (S : Set K) (c : ℝ),
+      finrank ℝ E ≤ finrank ℝ K + 1 ∧ IsOpen S ∧ S.Nonempty ∧
+      Function.Injective g ∧ ∀ y ∈ S, g y ∈ U ∧ ContDiffAt ℝ 1 g y ∧ f (g y) = c := by
+  by_cases h : ∃ x ∈ U, fderiv ℝ f x ≠ 0
+  · obtain ⟨x, hx, hn⟩ := h
+    obtain ⟨K, g, hr, hi, hg, hd, he⟩ := regular_slice f x (hf x hx) hn
+    have hm : ∀ᶠ y in 𝓝 (0 : K), g y ∈ U :=
+      hd.continuousAt.eventually (ho.eventually_mem (by rw [hg]; exact hx))
+    have hs : ∀ᶠ y in 𝓝 (0 : K), g y ∈ U ∧ ContDiffAt ℝ 1 g y ∧ f (g y) = f x :=
+      hm.and ((hd.eventually (by simp)).and he)
+    obtain ⟨S, hS, hso, hz⟩ := _root_.mem_nhds_iff.mp hs
+    exact ⟨K, g, S, f x, hr, hso, ⟨0, hz⟩, hi, fun _ hy => hS hy⟩
+  · push Not at h
+    obtain ⟨x, hx⟩ := hu
+    obtain ⟨r, hr, hb⟩ := Metric.isOpen_iff.mp ho x hx
+    let K : Submodule ℝ E := ⊤
+    refine ⟨K, K.subtypeL, K.subtypeL ⁻¹' ball x r, f x, ?_,
+      isOpen_ball.preimage K.subtypeL.continuous,
+      ⟨⟨x, by simp [K]⟩, mem_ball_self hr⟩, fun _ _ he => Subtype.ext he, ?_⟩
+    · simp [K]
+    · intro y hy
+      have hy' : (y : E) ∈ ball x r := hy
+      refine ⟨hb hy', K.subtypeL.contDiff.contDiffAt, ?_⟩
+      exact isOpen_ball.is_const_of_fderiv_eq_zero (convex_ball x r).isPreconnected
+        (fun z hz => (hf z (hb hz)).differentiableAt_one.differentiableWithinAt)
+        (fun {z} hz => h z (hb hz)) hy' (mem_ball_self hr)
+
+/-- Dimension obstruction for an arbitrary nonlinear C¹ encoder. -/
+theorem c1_dimension (n : ℕ) :
+    ∀ {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
+      (U : Set X), IsOpen U → U.Nonempty → ∀ e : X → Fin n → ℝ,
+        (∀ x ∈ U, ContDiffAt ℝ 1 e x) → Set.InjOn e U → finrank ℝ X ≤ n := by
+  induction n with
+  | zero =>
+    intro X _ _ _ U ho hu e _ hi
+    apply open_singleton_rank U ho hu
+    exact fun _ hx _ hy => hi hx hy (funext fun i => Fin.elim0 i)
+  | succ n ih =>
+    intro X _ _ _ U ho hu e hd hi
+    obtain ⟨K, g, S, c, hr, hs, hn, hg, h⟩ := scalar_slice U ho hu
+      (fun x => e x 0) (fun x hx => contDiffAt_pi.mp (hd x hx) 0)
+    have hb : finrank ℝ K ≤ n := by
+      apply ih S hs hn (fun y i => e (g y) i.succ)
+      · intro y hy
+        exact contDiffAt_pi.mpr fun i =>
+          (contDiffAt_pi.mp (hd _ (h y hy).1) i.succ).comp y (h y hy).2.1
+      · intro y hy z hz he
+        apply hg
+        apply hi (h y hy).1 (h z hz).1
+        funext i
+        refine Fin.cases ?_ (fun j => ?_) i
+        · exact (h y hy).2.2.trans (h z hz).2.2.symm
+        · exact congrFun he j
+    omega
+
+end QBIR37Dimension
+
+namespace QBIR37Modes
+open Filter Set Metric
+open scoped Topology BigOperators
+
+/-- Only behavior in some neighborhood of the common initial time matters. -/
+theorem local_constant (f : ℝ → ℝ) (h : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt f 0 t) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), f t = f 0 := by
+  obtain ⟨r, hr, hs⟩ := Metric.eventually_nhds_iff_ball.mp h
+  have hc := QBIR29.interval_constant (ball (0 : ℝ) r) (convex_ball _ _) (mem_ball_self hr)
+    (fun t => f t - f 0) (fun t ht => (hs t ht).sub_const _) (sub_self _)
+  exact Filter.eventually_of_mem (ball_mem_nhds (0 : ℝ) hr) fun t ht => sub_eq_zero.mp (hc t ht)
+
+theorem derivative_germ (f g u v : ℝ → ℝ) (he : f =ᶠ[𝓝 0] g)
+    (hf : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt f (u t) t)
+    (hg : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt g (v t) t) : u =ᶠ[𝓝 0] v := by
+  filter_upwards [he.deriv, hf, hg] with t ht h₁ h₂
+  exact h₁.deriv.symm.trans (ht.trans h₂.deriv)
+
+/-- Equality of normalized modes is derived locally. No global bound on
+the frequency and no global uniqueness assumption are needed. -/
+theorem normalized_unique (q p r b K : ℝ → ℝ)
+    (hq : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt q (p t) t ∧ HasDerivAt p (-K t*q t) t)
+    (hr : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt r (b t) t ∧ HasDerivAt b (-K t*r t) t)
+    (q0 : q 0 = 1) (r0 : r 0 = 1) (p0 : p 0 = 0) (b0 : b 0 = 0) :
+    q =ᶠ[𝓝 0] r := by
+  have hw : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt (p*r-q*b) 0 t := by
+    filter_upwards [hq, hr] with t h₁ h₂
+    exact ((h₁.2.mul h₂.1).sub (h₁.1.mul h₂.2)).congr_deriv (by ring)
+  have hn : ∀ᶠ t in 𝓝 (0 : ℝ), r t ≠ 0 :=
+    hr.self_of_nhds.1.continuousAt.eventually_ne (by rw [r0]; exact one_ne_zero)
+  have hd : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt (q/r) 0 t := by
+    filter_upwards [hq, hr, hn, local_constant _ hw] with t h₁ h₂ ht he
+    have hz : p t*r t-q t*b t = 0 := by
+      simpa only [Pi.sub_apply, Pi.mul_apply, p0, b0, zero_mul, mul_zero, sub_zero] using he
+    exact (h₁.1.div h₂.1 ht).congr_deriv (by rw [hz, zero_div])
+  filter_upwards [local_constant _ hd, hn] with t he ht
+  apply (div_eq_one_iff_eq ht).mp
+  simpa only [Pi.div_apply, q0, r0, div_one, one_mul] using he
+
+variable {I : Type*}
+
+/-- Normalized real modes used for the positive finite covariance increment. -/
+structure Modes (k : I → ℝ) (V : ℝ → ℝ) (q p : I → ℝ → ℝ) : Prop where
+  q0 : ∀ i, q i 0 = 1
+  p0 : ∀ i, p i 0 = 0
+  eqs : ∀ᶠ t in 𝓝 (0 : ℝ), ∀ i, HasDerivAt (q i) (p i t) t ∧
+    HasDerivAt (p i) (-(k i+V t)*q i t) t
+
+variable {k : I → ℝ} {V Z : ℝ → ℝ} {q p r b : I → ℝ → ℝ}
+
+theorem Modes.change_potential (h : Modes k V q p) (e : V =ᶠ[𝓝 0] Z) :
+    Modes k Z q p := by
+  refine ⟨h.q0, h.p0, ?_⟩
+  filter_upwards [e, h.eqs] with t ht hq
+  rw [← ht]
+  exact hq
+
+theorem Modes.common [Fintype I] (h : Modes k V q p) (h' : Modes k Z r b)
+    (e : V =ᶠ[𝓝 0] Z) : ∀ᶠ t in 𝓝 (0 : ℝ), ∀ i, q i t = r i t := by
+  apply Filter.eventually_all.mpr
+  intro i
+  exact normalized_unique (q i) (p i) (r i) (b i) (fun t => k i + Z t)
+    ((h.change_potential e).eqs.mono fun _ ht => ht i)
+    (h'.eqs.mono fun _ ht => ht i) (h.q0 i) (h'.q0 i) (h.p0 i) (h'.p0 i)
+
+/-- The four entries needed by the finite-regularity moment argument.
+No infinite smoothness of the potential is imposed. -/
+def jets (k : I → ℝ) (V D : ℝ → ℝ) (q p : I → ℝ → ℝ) (i : I) : ℕ → ℝ → ℝ
+  | 0 => fun t => q i t ^ 2
+  | 1 => fun t => 2*q i t*p i t
+  | 2 => fun t => 2*(p i t ^ 2-(k i+V t)*q i t ^ 2)
+  | _ + 3 => fun t => -4*(k i+V t)*(2*q i t*p i t)-2*D t*q i t ^ 2
+
+theorem Modes.jet_laws (h : Modes k V q p) (D : ℝ → ℝ)
+    (hd : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt V (D t) t) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), ∀ i j, j < 3 →
+      HasDerivAt (jets k V D q p i j) (jets k V D q p i (j+1) t) t := by
+  filter_upwards [h.eqs, hd] with t ht hv
+  intro i j hj
+  interval_cases j
+  · exact QBIR11.oscillator_square_first _ _ _ (ht i).1
+  · exact QBIR11.oscillator_square_second _ _ _ _ (ht i).1 (ht i).2
+  · exact QBIR13.variable_square_third (q i) (p i) (fun u => k i+V u) t (D t)
+      (ht i).1 (ht i).2 (hv.const_add (k i))
+
+theorem Modes.jet_initial (h : Modes k V q p) (D : ℝ → ℝ) (i : I) :
+    jets k V D q p i 0 0 = 1 ∧ jets k V D q p i 2 0 = -2*k i-2*V 0 := by
+  constructor
+  · change q i 0 ^ 2 = 1
+    rw [h.q0, one_pow]
+  · change 2*(p i 0 ^ 2-(k i+V 0)*q i 0 ^ 2) = _
+    rw [h.q0, h.p0]
+    ring
+
+variable [Fintype I]
+
+def source (w : I → ℝ) (q : I → ℝ → ℝ) (t : ℝ) : ℝ := ∑ i, w i * q i t ^ 2
+
+theorem source_sub (w z : I → ℝ) (q : I → ℝ → ℝ) :
+    source (w-z) q = source w q - source z q := by
+  funext t
+  simp only [source, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
+
+theorem Modes.null_source (h : Modes k V q p) (hk : Function.Injective k)
+    (D : ℝ → ℝ) (hd : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt V (D t) t)
+    (w : I → ℝ) (hw : ∀ᶠ t in 𝓝 (0 : ℝ), source w q t = 0) : w = 0 := by
+  classical
+  obtain ⟨δ, hδ, hs⟩ := Metric.eventually_nhds_iff_ball.mp ((h.jet_laws D hd).and hw)
+  apply QBIR29.interval_separation k w hk (jets k V D q p) V D (ball 0 δ)
+    isOpen_ball (convex_ball _ _) (mem_ball_self hδ)
+  · exact fun i j t hj ht => (hs t ht).1 i j hj
+  · exact fun _ _ _ => rfl
+  · exact fun i => (h.jet_initial D i).1
+  · exact fun i => (h.jet_initial D i).2
+  · intro t ht
+    simpa only [QBIR27.moment, pow_zero, mul_one, jets, source] using (hs t ht).2
+
+theorem Modes.identify (h : Modes k V q p) (h' : Modes k Z r b)
+    (hk : Function.Injective k) (e : V =ᶠ[𝓝 0] Z)
+    (D : ℝ → ℝ) (hd : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt V (D t) t)
+    (w z : I → ℝ) (he : source w q =ᶠ[𝓝 0] source z r) : w = z := by
+  apply sub_eq_zero.mp
+  apply h.null_source hk D hd (w-z)
+  filter_upwards [he, h.common h' e] with t ht hu
+  rw [source_sub, Pi.sub_apply, ht]
+  apply sub_eq_zero.mpr
+  unfold source
+  exact Finset.sum_congr rfl fun i _ => by rw [hu i]
+
+/-- A common background functional may contain local counterterms,
+nonlocal terms respecting germ equality, or a common renormalized limit. -/
+def LocalBackground (F : (ℝ → ℝ) → ℝ → ℝ) : Prop :=
+  ∀ a b : ℝ → ℝ, a =ᶠ[𝓝 0] b → F a =ᶠ[𝓝 0] F b
+
+structure Evolution (k w : I → ℝ) (m c : ℝ) (F : (ℝ → ℝ) → ℝ → ℝ)
+    (a v : ℝ → ℝ) (q p : I → ℝ → ℝ) : Prop where
+  init : a 0 ≠ 0
+  modes : Modes k (fun t => m^2*a t^2) q p
+  flow : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt a (v t) t ∧
+    HasDerivAt v (F a t+c*a t*source w q t) t
+
+variable {w z : I → ℝ} {m c : ℝ} {F : (ℝ → ℝ) → ℝ → ℝ} {a v a' v' : ℝ → ℝ}
+
+theorem Evolution.potential_deriv (h : Evolution k w m c F a v q p) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt (fun u => m^2*a u^2) (2*m^2*a t*v t) t := by
+  filter_upwards [h.flow] with t ht
+  exact ((ht.1.pow 2).const_mul (m^2)).congr_deriv (by norm_num; ring)
+
+theorem Evolution.same_source (h : Evolution k w m c F a v q p)
+    (h' : Evolution k z m c F a' v' r b) (hl : LocalBackground F)
+    (hc : c ≠ 0) (e : a =ᶠ[𝓝 0] a') : source w q =ᶠ[𝓝 0] source z r := by
+  have ev := derivative_germ a a' v v' e (h.flow.mono fun _ ht => ht.1)
+    (h'.flow.mono fun _ ht => ht.1)
+  have ea := derivative_germ v v' (fun t => F a t+c*a t*source w q t)
+    (fun t => F a' t+c*a' t*source z r t) ev
+    (h.flow.mono fun _ ht => ht.2) (h'.flow.mono fun _ ht => ht.2)
+  have hn := h.flow.self_of_nhds.1.continuousAt.eventually_ne h.init
+  filter_upwards [e, hl a a' e, ea, hn] with t ht hf he ha
+  change F a t+c*a t*source w q t = F a' t+c*a' t*source z r t at he
+  rw [← ht, ← hf] at he
+  exact mul_left_cancel₀ (mul_ne_zero hc ha) (add_left_cancel he)
+
+/-- No hypothesis of injective response, distinct solutions, or a supplied
+jet hierarchy. Equal scale-factor germs force equality of all weights. -/
+theorem Evolution.rigidity (h : Evolution k w m c F a v q p)
+    (h' : Evolution k z m c F a' v' r b) (hk : Function.Injective k)
+    (hl : LocalBackground F) (hc : c ≠ 0) (e : a =ᶠ[𝓝 0] a') : w = z := by
+  refine h.modes.identify h'.modes hk ?_ _ h.potential_deriv w z (h.same_source h' hl hc e)
+  filter_upwards [e] with t ht
+  simp only [ht]
+
+end QBIR37Modes
+
+namespace QBIR37Flow
+open Set Filter Metric QBIR37Modes
+open scoped Topology BigOperators
+
+variable {I : Type*} [Fintype I]
+
+/-- Weights are included as frozen coordinates to obtain one time
+interval simultaneously for an open set of initial occupations. -/
+abbrev Phase (I : Type*) := (ℝ × ℝ) × (I → ℝ × ℝ) × (I → ℝ)
+
+def initial (u : ℝ) (w : I → ℝ) : Phase I := ((1,u), (fun _ => (1,0)), w)
+
+def drift (K L : ℝ) (a : ℝ → ℝ) (t : ℝ) := -K*a t+2*L*a t^3/3
+
+def rhs (k : I → ℝ) (m K L : ℝ) (x : Phase I) : Phase I :=
+  ((x.1.2, -K*x.1.1 + 2*L*x.1.1^3/3 +
+    m^2*x.1.1*(∑ i, x.2.2 i * (x.2.1 i).1^2)),
+    (fun i => ((x.2.1 i).2, -(k i^2+m^2*x.1.1^2)*(x.2.1 i).1)), 0)
+
+theorem rhs_smooth (k : I → ℝ) (m K L : ℝ) :
+    ContDiff ℝ 1 (rhs k m K L) := by
+  unfold rhs
+  fun_prop
+
+omit [Fintype I] in
+theorem initial_continuous (u : ℝ) : Continuous (initial (I := I) u) := by
+  unfold initial
+  fun_prop
+
+theorem drift_local (K L : ℝ) : LocalBackground (drift K L) := by
+  intro a b e
+  filter_upwards [e] with t ht
+  unfold drift
+  rw [ht]
+
+/-- Component projections for ordinary time derivatives. -/
+theorem pair_deriv {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {f : ℝ → X × Y} {v : X × Y} {t : ℝ}
+    (h : HasDerivAt f v t) :
+    HasDerivAt (fun u => (f u).1) v.1 t ∧ HasDerivAt (fun u => (f u).2) v.2 t := by
+  have h₁ := h.hasFDerivAt.fst.hasDerivAt
+  have h₂ := h.hasFDerivAt.snd.hasDerivAt
+  change HasDerivAt _ ((1 : ℝ) • v).1 t at h₁
+  change HasDerivAt _ ((1 : ℝ) • v).2 t at h₂
+  rw [one_smul] at h₁ h₂
+  exact ⟨h₁,h₂⟩
+
+structure Orbit (k w : I → ℝ) (m K L u : ℝ) (x : ℝ → Phase I) : Prop where
+  init : x 0 = initial u w
+  ode : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt x (rhs k m K L (x t)) t
+
+variable {k w : I → ℝ} {m K L u : ℝ} {x y : ℝ → Phase I}
+
+def scale (x : ℝ → Phase I) (t : ℝ) := (x t).1.1
+def speed (x : ℝ → Phase I) (t : ℝ) := (x t).1.2
+def pos (x : ℝ → Phase I) (i : I) (t : ℝ) := ((x t).2.1 i).1
+def mom (x : ℝ → Phase I) (i : I) (t : ℝ) := ((x t).2.1 i).2
+def spectrum (k : I → ℝ) (i : I) := k i ^ 2
+
+/-- Local well-posedness of the full polynomial system, with no
+Picard bound supplied by the caller. -/
+theorem exists_orbit (k w : I → ℝ) (m K L u : ℝ) :
+    ∃ x, Orbit k w m K L u x := by
+  obtain ⟨x, hx, ε, hε, hd⟩ :=
+    ((rhs_smooth k m K L).contDiffAt (x := initial u w)).exists_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt₀ 0
+  exact ⟨x, hx, Filter.eventually_of_mem (Ioo_mem_nhds (by linarith : (0:ℝ)-ε < 0)
+    (by linarith : (0:ℝ) < 0+ε)) hd⟩
+
+theorem Orbit.unique (h : Orbit k w m K L u x) (h' : Orbit k w m K L u y) :
+    x =ᶠ[𝓝 0] y := by
+  have hd : ContDiffAt ℝ 1 (rhs k m K L) (initial u w) := (rhs_smooth k m K L).contDiffAt
+  obtain ⟨C, S, hs, hl⟩ := hd.exists_lipschitzOnWith
+  have hx : ∀ᶠ t in 𝓝 (0 : ℝ), x t ∈ S := by
+    have hn : S ∈ 𝓝 (x 0) := by rw [h.init]; exact hs
+    exact h.ode.self_of_nhds.continuousAt.tendsto hn
+  have hy : ∀ᶠ t in 𝓝 (0 : ℝ), y t ∈ S := by
+    have hn : S ∈ 𝓝 (y 0) := by rw [h'.init]; exact hs
+    exact h'.ode.self_of_nhds.continuousAt.tendsto hn
+  exact ODE_solution_unique_of_eventually (v := fun _ => rhs k m K L)
+    (s := fun _ => S) (K := C) (Eventually.of_forall fun _ => hl)
+    (h.ode.and hx) (h'.ode.and hy) (h.init.trans h'.init.symm)
+
+theorem Orbit.weights (h : Orbit k w m K L u x) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), (x t).2.2 = w := by
+  have hh : ∀ᶠ t in 𝓝 (0 : ℝ), ∀ i, (x t).2.2 i = w i := by
+    apply Filter.eventually_all.mpr
+    intro i
+    have hd : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt (fun s => (x s).2.2 i) 0 t := by
+      filter_upwards [h.ode] with t ht
+      exact hasDerivAt_pi.mp (pair_deriv (pair_deriv ht).2).2 i
+    have he := local_constant _ hd
+    simpa only [h.init, initial] using he
+  exact hh.mono fun _ he => funext he
+
+theorem Orbit.modes (h : Orbit k w m K L u x) :
+    Modes (spectrum k) (fun t => m^2*scale x t^2) (pos x) (mom x) := by
+  refine ⟨fun i => ?_, fun i => ?_, ?_⟩
+  · simp only [pos, h.init, initial]
+  · simp only [mom, h.init, initial]
+  · filter_upwards [h.ode] with t ht
+    intro i
+    exact pair_deriv (hasDerivAt_pi.mp (pair_deriv (pair_deriv ht).2).1 i)
+
+theorem Orbit.evolution (h : Orbit k w m K L u x) :
+    Evolution (spectrum k) w m (m^2) (drift K L) (scale x) (speed x) (pos x) (mom x) := by
+  refine ⟨by simp [scale, h.init, initial], h.modes, ?_⟩
+  filter_upwards [h.ode, h.weights] with t ht hw
+  have hv := pair_deriv (pair_deriv ht).1
+  rw [← hw]
+  exact hv
+
+theorem Orbit.scale_positive (h : Orbit k w m K L u x) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), 0 < scale x t :=
+  h.evolution.flow.self_of_nhds.1.continuousAt.tendsto
+    (Ioi_mem_nhds (by simp [scale, h.init, initial] : 0 < scale x 0))
+
+theorem Orbit.identify {z : I → ℝ} (h : Orbit k w m K L u x) (h' : Orbit k z m K L u y)
+    (hk : Function.Injective (spectrum k)) (hm : m ≠ 0) (he : scale x =ᶠ[𝓝 0] scale y) :
+    w = z :=
+  h.evolution.rigidity h'.evolution hk (drift_local K L) (pow_ne_zero 2 hm) he
+
+/-- The rescaled energy, including the compensating mode. -/
+def total (k w : I → ℝ) (m : ℝ) (x : ℝ → Phase I) (t : ℝ) : ℝ :=
+  ∑ i, w i * QBIR24.energy (k i) m (scale x t) (pos x i t) (mom x i t)
+
+def cost (k : I → ℝ) (m : ℝ) (i : I) := k i^2+m^2
+
+theorem Orbit.initial_energy (h : Orbit k w m K L u x) :
+    total k w m x 0 = ∑ i, cost k m i * w i := by
+  unfold total
+  apply Finset.sum_congr rfl
+  intro i _
+  simp only [QBIR24.energy, scale, pos, mom, h.init, initial, cost]
+  ring
+
+theorem Orbit.energy_derivative (h : Orbit k w m K L u x) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt (total k w m x)
+      (2*m^2*scale x t*speed x t*source w (pos x) t) t := by
+  filter_upwards [h.evolution.flow, h.modes.eqs] with t ha hq
+  unfold source
+  rw [Finset.mul_sum]
+  unfold total
+  apply HasDerivAt.fun_sum
+  intro i _
+  have hi := QBIR24.energy_hasDeriv (k i) m (scale x) (pos x i) (mom x i) t (speed x t)
+    ha.1 (hq i).1 (hq i).2
+  exact (hi.const_mul (w i)).congr_deriv (by ring)
+
+def balance (k w : I → ℝ) (m K L : ℝ) (x : ℝ → Phase I) (t : ℝ) :=
+  speed x t^2+K*scale x t^2-L*scale x t^4/3-total k w m x t
+
+theorem Orbit.balance_derivative (h : Orbit k w m K L u x) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt (balance k w m K L x) 0 t := by
+  filter_upwards [h.evolution.flow, h.energy_derivative] with t ha he
+  have hd := (((ha.2.pow 2).add ((ha.1.pow 2).const_mul K)).sub
+    (((ha.1.pow 4).const_mul L).div_const 3)).sub he
+  have hh : HasDerivAt (balance k w m K L x) _ t := hd
+  apply hh.congr_deriv
+  norm_num [drift]
+  ring
+
+theorem Orbit.conservation (h : Orbit k w m K L u x)
+    (h0 : u^2+K-L/3 = ∑ i, cost k m i * w i) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), balance k w m K L x t = 0 := by
+  have hz : balance k w m K L x 0 = 0 := by
+    unfold balance
+    rw [h.initial_energy, ← h0]
+    simp [scale, speed, h.init, initial]
+  exact (local_constant _ h.balance_derivative).mono fun _ ht => ht.trans hz
+
+theorem Orbit.friedmann (h : Orbit k w m K L u x)
+    (h0 : u^2+K-L/3 = ∑ i, cost k m i * w i) :
+    ∀ᶠ t in 𝓝 (0 : ℝ),
+    QBIR22.constraint (scale x t) (speed x t) K L 6
+      (QBIR24.density (scale x t) (total k w m x t)) = 0 := by
+  filter_upwards [h.conservation h0, h.scale_positive] with t he ha
+  refine Eq.trans ?_ he
+  unfold QBIR22.constraint QBIR24.density balance
+  have hz : 2 * scale x t ^ 4 ≠ 0 := by positivity
+  have hcan := mul_div_cancel₀ (total k w m x t) hz
+  linear_combination -hcan
+
+end QBIR37Flow
+
+namespace QBIR37Chart
+open QBIR37Flow QBIR37Modes Set Filter Metric
+open scoped Topology BigOperators
+
+abbrev Vec (n : ℕ) := Fin n → ℝ
+variable {n : ℕ}
+
+/-- Mode zero participates in the same dynamical equations as the other modes. -/
+def freq (n : ℕ) (i : Fin (n+1)) : ℝ := i.val
+
+theorem distinct (n : ℕ) : Function.Injective (spectrum (freq n)) := by
+  intro i j he
+  change (i.val : ℝ)^2 = (j.val : ℝ)^2 at he
+  have h : (i.val : ℝ) = (j.val : ℝ) := by
+    rcases (sq_eq_sq_iff_eq_or_eq_neg).mp he with h | h
+    · exact h
+    · linarith [Nat.cast_nonneg (α := ℝ) i.val, Nat.cast_nonneg (α := ℝ) j.val]
+  exact Fin.ext (Nat.cast_injective h)
+
+def price (n : ℕ) (m : ℝ) (i : Fin n) := cost (freq n) m i.succ
+def capacity (K L u : ℝ) := u^2+K-L/3
+def patch (n : ℕ) (m K L u : ℝ) :=
+  QBIR25.budget (price n m) (m^2) (capacity K L u / m^2)
+
+def weights (m K L u : ℝ) (w : Vec n) : Vec (n+1) :=
+  Fin.cons (QBIR23.compensated (price n m) (m^2) (capacity K L u / m^2) w) w
+
+theorem weights_tail (m K L u : ℝ) (w : Vec n) (i : Fin n) :
+    weights m K L u w i.succ = w i := by simp [weights]
+
+theorem weights_injective (m K L u : ℝ) :
+    Function.Injective (weights (n := n) m K L u) := by
+  intro w z h
+  funext i
+  exact (weights_tail m K L u w i).symm.trans ((congrFun h i.succ).trans
+    (weights_tail m K L u z i))
+
+theorem weights_continuous (m K L u : ℝ) :
+    Continuous (weights (n := n) m K L u) := by
+  apply continuous_pi
+  intro i
+  refine Fin.cases ?_ (fun j => ?_) i
+  · simp only [weights, Fin.cons_zero, QBIR23.compensated]
+    fun_prop
+  · simp only [weights_tail]
+    exact continuous_apply j
+
+theorem patch_open (n : ℕ) (m K L u : ℝ) : IsOpen (patch n m K L u) :=
+  QBIR25.budget_open _ _ _
+
+variable {m K L u : ℝ} {w z : Vec n}
+
+theorem patch_nonempty (n : ℕ) (hm : m ≠ 0) (hc : 0 < capacity K L u) :
+    (patch n m K L u).Nonempty :=
+  QBIR25.budget_nonempty _ _ _ (sq_pos_of_ne_zero hm) (div_pos hc (sq_pos_of_ne_zero hm))
+
+theorem weights_positive (hm : m ≠ 0) (hw : w ∈ patch n m K L u) :
+    ∀ i, 0 < weights m K L u w i := by
+  intro i
+  refine Fin.cases ?_ (fun j => ?_) i
+  · simp only [weights, Fin.cons_zero]
+    exact (QBIR25.budget_compensator (price n m) (m^2) (capacity K L u/m^2)
+      (sq_pos_of_ne_zero hm) w hw).1
+  · rw [weights_tail]
+    exact hw.1 j
+
+theorem weights_energy (hm : m ≠ 0) (w : Vec n) :
+    u^2+K-L/3 = ∑ i, cost (freq n) m i * weights m K L u w i := by
+  rw [Fin.sum_univ_succ]
+  have h0 : cost (freq n) m 0 = m^2 := by simp [cost, freq]
+  rw [h0]
+  have hc := QBIR23.compensated_constraint (price n m) (m^2) (capacity K L u/m^2)
+    (pow_ne_zero 2 hm) w
+  rw [mul_div_cancel₀ _ (pow_ne_zero 2 hm)] at hc
+  simpa only [weights, Fin.cons_zero, Fin.cons_succ, price, capacity] using hc.symm
+
+/-- A physical history in the normalized coupling convention g = 6. -/
+def Realizes (m K L u : ℝ) (w : Vec n) (a : ℝ → ℝ) : Prop :=
+  ∃ x, Orbit (freq n) (weights m K L u w) m K L u x ∧ scale x =ᶠ[𝓝 0] a
+
+theorem realization (m K L u : ℝ) (w : Vec n) : ∃ a, Realizes m K L u w a := by
+  obtain ⟨x,hx⟩ := exists_orbit (freq n) (weights m K L u w) m K L u
+  exact ⟨scale x, x, hx, EventuallyEq.rfl⟩
+
+theorem realizes_unique {a b : ℝ → ℝ} (ha : Realizes m K L u w a)
+    (hb : Realizes m K L u w b) : a =ᶠ[𝓝 0] b := by
+  obtain ⟨x,hx,ex⟩ := ha
+  obtain ⟨y,hy,ey⟩ := hb
+  apply ex.symm.trans
+  refine EventuallyEq.trans ?_ ey
+  filter_upwards [hx.unique hy] with t ht
+  unfold scale
+  rw [ht]
+
+theorem realizes_separate {a b : ℝ → ℝ} (hm : m ≠ 0) (ha : Realizes m K L u w a)
+    (hb : Realizes m K L u z b) (he : a =ᶠ[𝓝 0] b) : w = z := by
+  obtain ⟨x,hx,ex⟩ := ha
+  obtain ⟨y,hy,ey⟩ := hb
+  exact weights_injective m K L u (hx.identify hy (distinct n) hm (ex.trans (he.trans ey.symm)))
+
+theorem realizes_iff {a b : ℝ → ℝ} (hm : m ≠ 0) (ha : Realizes m K L u w a)
+    (hb : Realizes m K L u z b) : a =ᶠ[𝓝 0] b ↔ w = z := by
+  refine ⟨realizes_separate hm ha hb, ?_⟩
+  rintro rfl
+  exact realizes_unique ha hb
+
+theorem arbitrarily_close {a b : ℝ → ℝ} (hm : m ≠ 0) (ha : Realizes m K L u w a)
+    (hb : Realizes m K L u z b) (hne : w ≠ z) (ε : ℝ) (hε : 0 < ε) :
+    ∃ t : ℝ, |t| < ε ∧ a t ≠ b t := by
+  by_contra! hh
+  apply hne
+  apply realizes_separate hm ha hb
+  exact Metric.eventually_nhds_iff_ball.mpr ⟨ε, hε, fun t ht =>
+    hh t (by simpa only [Metric.mem_ball, Real.dist_eq, sub_zero] using ht)⟩
+
+/-- Uniform local existence for a whole open chart around any interior point. -/
+theorem common_time (hw : w ∈ patch n m K L u) :
+    ∃ U : Set (Vec n), IsOpen U ∧ w ∈ U ∧ U ⊆ patch n m K L u ∧
+      ∃ ε > (0 : ℝ), ∀ z ∈ U, ∃ x : ℝ → Phase (Fin (n+1)),
+        x 0 = initial u (weights m K L u z) ∧
+        ∀ t ∈ Ioo (-ε) ε, HasDerivAt x (rhs (freq n) m K L (x t)) t := by
+  let J := fun z : Vec n => initial u (weights m K L u z)
+  have hj : Continuous J := (initial_continuous u).comp (weights_continuous m K L u)
+  have hf : ContDiffAt ℝ 1 (rhs (freq n) m K L) (J w) := (rhs_smooth _ _ _ _).contDiffAt
+  obtain ⟨r, hr, ε, hε, hf'⟩ := hf.exists_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt 0
+  refine ⟨patch n m K L u ∩ J ⁻¹' ball (J w) r,
+    (patch_open _ _ _ _ _).inter (isOpen_ball.preimage hj),
+    ⟨hw, mem_ball_self hr⟩, inter_subset_left, ε, hε, ?_⟩
+  intro z hz
+  obtain ⟨x,hx,hd⟩ := hf' (J z) (ball_subset_closedBall hz.2)
+  exact ⟨x, hx, by simpa only [zero_sub, zero_add] using hd⟩
+
+/-- Admissibility, identical initial data, and exact constraint propagation
+for each of the histories used in the obstruction. -/
+theorem physical_family (hm : m ≠ 0) (hw : w ∈ patch n m K L u) :
+    (∀ i, 0 < weights m K L u w i) ∧
+    ∃ x, Orbit (freq n) (weights m K L u w) m K L u x ∧
+      scale x 0 = 1 ∧ speed x 0 = u ∧
+      ∀ᶠ t in 𝓝 (0 : ℝ), 0 < scale x t ∧
+        QBIR22.constraint (scale x t) (speed x t) K L 6
+          (QBIR24.density (scale x t) (total (freq n) (weights m K L u w) m x t)) = 0 := by
+  obtain ⟨x,hx⟩ := exists_orbit (freq n) (weights m K L u w) m K L u
+  exact ⟨weights_positive hm hw, x, hx, by simp [scale, hx.init, initial],
+    by simp [speed, hx.init, initial], hx.scale_positive.and (hx.friedmann (weights_energy hm w))⟩
+
+end QBIR37Chart
+
+namespace QBIR37
+open QBIR37Chart QBIR37Flow QBIR37Modes Set Filter
+open scoped Topology BigOperators
+
+variable {n d : ℕ} {m K L u : ℝ}
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+
+/-- Coordinate-free form of the C¹ obstruction. -/
+theorem dimension_bound {U : Set (Vec n)} (ho : IsOpen U) (hn : U.Nonempty)
+    (E : Vec n → P) (he : ContDiffOn ℝ 1 E U) (hi : InjOn E U) :
+    n ≤ Module.finrank ℝ P := by
+  let J : P ≃L[ℝ] Vec (Module.finrank ℝ P) :=
+    ContinuousLinearEquiv.ofFinrankEq (by simp [Vec])
+  have h := QBIR37Dimension.c1_dimension (Module.finrank ℝ P) U ho hn (J ∘ E)
+    (fun x hx => J.toContinuousLinearMap.contDiff.contDiffAt.comp x
+      ((he x hx).contDiffAt (ho.mem_nhds hx)))
+    (fun _ hx _ hy e => hi hx hy (J.injective e))
+  simpa [Vec] using h
+
+theorem collision {U : Set (Vec n)} (ho : IsOpen U) (hn : U.Nonempty)
+    (E : Vec n → P) (he : ContDiffOn ℝ 1 E U) (hd : Module.finrank ℝ P < n) :
+    ∃ w ∈ U, ∃ z ∈ U, w ≠ z ∧ E w = E z := by
+  by_contra h
+  refine (not_le.mpr hd) (dimension_bound ho hn E he ?_)
+  intro w hw z hz e
+  exact Classical.byContradiction fun hne => h ⟨w, hw, z, hz, hne, e⟩
+
+/-- The coding obstruction only needs a solution for each decoded germ.
+This version allows an arbitrary common background functional. -/
+theorem background_dimension {U : Set (Vec n)} (ho : IsOpen U) (hn : U.Nonempty)
+    (k : Fin (n+1) → ℝ) (hk : Function.Injective k)
+    (W : Vec n → Vec (n+1)) (hw : InjOn W U)
+    (F : (ℝ → ℝ) → ℝ → ℝ) (hl : LocalBackground F) (c : ℝ) (hc : c ≠ 0)
+    (E : Vec n → P) (he : ContDiffOn ℝ 1 E U) (D : P → ℝ → ℝ)
+    (h : ∀ w ∈ U, ∃ a v q p, Evolution k (W w) m c F a v q p ∧ a =ᶠ[𝓝 0] D (E w)) :
+    n ≤ Module.finrank ℝ P := by
+  apply dimension_bound ho hn E he
+  intro w hx z hz e
+  obtain ⟨a,v,q,p,ha,ea⟩ := h w hx
+  obtain ⟨b,t,r,s,hb,eb⟩ := h z hz
+  rw [e] at ea
+  exact hw hx hz (ha.rigidity hb hk hl hc (ea.trans eb.symm))
+
+/-- Exact compression would have to retain at least as many real coordinates
+as there are free, positive occupation parameters. -/
+theorem local_dimension {U : Set (Vec n)} (ho : IsOpen U) (hn : U.Nonempty)
+    (hm : m ≠ 0) (E : Vec n → P) (he : ContDiffOn ℝ 1 E U) (D : P → ℝ → ℝ)
+    (h : ∀ w ∈ U, Realizes m K L u w (D (E w))) :
+    n ≤ Module.finrank ℝ P := by
+  apply dimension_bound ho hn E he
+  intro w hw z hz e
+  have ha := h w hw
+  rw [e] at ha
+  exact realizes_separate hm ha (h z hz) EventuallyEq.rfl
+
+theorem no_exact_code (hm : m ≠ 0) (hc : 0 < capacity K L u)
+    (E : Vec n → P) (he : ContDiffOn ℝ 1 E (patch n m K L u))
+    (hd : Module.finrank ℝ P < n) (D : P → ℝ → ℝ) :
+    ¬ ∀ w ∈ patch n m K L u, Realizes m K L u w (D (E w)) := by
+  intro h
+  exact (not_le.mpr hd) (local_dimension (patch_open _ _ _ _ _) (patch_nonempty n hm hc)
+    hm E he D h)
+
+/-- Even allowing both algorithms to depend on the number of modes does
+not produce a uniform finite-dimensional closure. -/
+theorem no_uniform_closure (P : Type*) [NormedAddCommGroup P] [NormedSpace ℝ P]
+    [FiniteDimensional ℝ P] (hm : m ≠ 0) (hc : 0 < capacity K L u) :
+    ¬ ∀ N : ℕ, ∃ (E : Vec N → P) (D : P → ℝ → ℝ), ContDiffOn ℝ 1 E (patch N m K L u) ∧
+      ∀ w ∈ patch N m K L u, Realizes m K L u w (D (E w)) := by
+  intro h
+  obtain ⟨E,D,he,hr⟩ := h (Module.finrank ℝ P + 1)
+  exact no_exact_code hm hc E he (Nat.lt_succ_self _) D hr
+
+/-- No parameters, analytic inputs, or dimension hypotheses remain
+in this instance. The initial scale and expansion rate are both one. -/
+theorem normalized_no_closure (d : ℕ) :
+    ¬ ∃ (E : Vec (d+1) → Vec d) (D : Vec d → ℝ → ℝ),
+      ContDiffOn ℝ 1 E (patch (d+1) 1 0 0 1) ∧
+      ∀ w ∈ patch (d+1) 1 0 0 1, Realizes 1 0 0 1 w (D (E w)) := by
+  rintro ⟨E,D,he,hr⟩
+  exact no_exact_code one_ne_zero (by norm_num [capacity] : 0 < capacity 0 0 1)
+    E he (by simp [Vec]) D hr
+
+/-- The lower bound is attained by the free occupations themselves.
+An arbitrary choice of solutions gives the matching decoder. -/
+theorem exact_dimension (n : ℕ) (m K L u : ℝ) :
+    ∃ (E : Vec n → Vec n) (D : Vec n → ℝ → ℝ), ContDiff ℝ 1 E ∧
+      ∀ w, Realizes m K L u w (D (E w)) := by
+  choose D hD using fun w : Vec n => realization m K L u w
+  exact ⟨id, D, contDiff_id, hD⟩
+
+/-- Every deficient code has a collision on each open subpatch.
+The two solutions disagree arbitrarily close to the common initial time. -/
+theorem distinguishable_collision {U : Set (Vec n)} (ho : IsOpen U) (hn : U.Nonempty)
+    (hs : U ⊆ patch n m K L u) (hm : m ≠ 0)
+    (E : Vec n → P) (he : ContDiffOn ℝ 1 E U) (hd : Module.finrank ℝ P < n) :
+    ∃ w ∈ U, ∃ z ∈ U, w ≠ z ∧ E w = E z ∧
+      (∀ i, 0 < weights m K L u w i) ∧ (∀ i, 0 < weights m K L u z i) ∧
+      ∃ a b, Realizes m K L u w a ∧ Realizes m K L u z b ∧
+        ∀ ε > (0 : ℝ), ∃ t : ℝ, |t| < ε ∧ a t ≠ b t := by
+  obtain ⟨w,hw,z,hz,hne,e⟩ := collision ho hn E he hd
+  obtain ⟨a,ha⟩ := realization m K L u w
+  obtain ⟨b,hb⟩ := realization m K L u z
+  exact ⟨w,hw,z,hz,hne,e,weights_positive hm (hs hw), weights_positive hm (hs hz),
+    a,b,ha,hb,arbitrarily_close hm ha hb hne⟩
+
+/-- Concrete common-time version with positive weights and the original
+Friedmann constraint. The constraint is a local identity. -/
+theorem constrained_irreducibility (n : ℕ) (hm : m ≠ 0) (hc : 0 < capacity K L u) :
+    ∃ U : Set (Vec n), IsOpen U ∧ U.Nonempty ∧ U ⊆ patch n m K L u ∧
+      ∃ ε > (0 : ℝ), ∃ X : Vec n → ℝ → Phase (Fin (n+1)),
+        (∀ w ∈ U, (∀ i, 0 < weights m K L u w i) ∧
+          X w 0 = initial u (weights m K L u w) ∧
+          (∀ t ∈ Ioo (-ε) ε, HasDerivAt (X w) (rhs (freq n) m K L (X w t)) t) ∧
+          ∀ᶠ t in 𝓝 (0 : ℝ), 0 < scale (X w) t ∧
+            QBIR22.constraint (scale (X w) t) (speed (X w) t) K L 6
+              (QBIR24.density (scale (X w) t) (total (freq n) (weights m K L u w) m (X w) t)) = 0) ∧
+        (∀ d : ℕ, ∀ (E : Vec n → Vec d) (D : Vec d → ℝ → ℝ),
+          ContDiffOn ℝ 1 E U → (∀ w ∈ U, scale (X w) =ᶠ[𝓝 0] D (E w)) → n ≤ d) := by
+  classical
+  obtain ⟨w,hw⟩ := patch_nonempty n hm hc
+  obtain ⟨U,ho,hwU,hs,ε,hε,hx⟩ := QBIR37Chart.common_time hw
+  choose! X hX hX' using hx
+  have horb (z : Vec n) (hz : z ∈ U) : Orbit (freq n) (weights m K L u z) m K L u (X z) :=
+    ⟨hX z hz, Filter.eventually_of_mem (Ioo_mem_nhds (neg_lt_zero.mpr hε) hε) (hX' z hz)⟩
+  refine ⟨U,ho,⟨w,hwU⟩,hs,ε,hε,X,?_,?_⟩
+  · intro z hz
+    have h := horb z hz
+    exact ⟨weights_positive hm (hs hz), h.init, hX' z hz,
+      h.scale_positive.and (h.friedmann (weights_energy hm z))⟩
+  · intro d E D he hd
+    have h : ∀ z ∈ U, Realizes m K L u z (D (E z)) :=
+      fun z hz => ⟨X z, horb z hz, hd z hz⟩
+    simpa [Vec] using local_dimension ho ⟨w,hwU⟩ hm E he D h
+
+end QBIR37
+
+namespace QBIR37Adaptive
+open QBIR37Chart QBIR37Flow Set Filter
+open scoped Topology BigOperators
+
+/-- A transcript of d sequential real queries. Once a previous answer is
+fixed, the next query is C¹ in the original unknown. Selection as a function
+of the previous answers is completely unrestricted. -/
+def Admissible {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] :
+    (d : ℕ) → (X → Vec d) → Prop
+  | 0, _ => True
+  | d+1, E => ContDiff ℝ 1 (fun x => E x 0) ∧
+      ∀ b : ℝ, ∃ Q : X → Vec d, Admissible d Q ∧
+        ∀ x, E x 0 = b → ∀ i : Fin d, E x i.succ = Q x i
+
+/-- Ordinary C¹ maps are a special case. -/
+theorem of_smooth {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (d : ℕ)
+    (E : X → Vec d) (he : ContDiff ℝ 1 E) : Admissible d E := by
+  induction d with
+  | zero => exact True.intro
+  | succ d ih =>
+    rw [Admissible]
+    refine ⟨contDiff_pi.mp he 0, fun _ => ⟨fun x i => E x i.succ, ?_, fun _ _ _ => rfl⟩⟩
+    exact ih _ (contDiff_pi.mpr fun i => contDiff_pi.mp he i.succ)
+
+/-- The chart is carried through the induction. At each step the preceding
+answers become constant on the new chart, so discontinuous branching cannot
+restore the lost dimension. -/
+theorem adaptive_rank {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (d : ℕ) :
+    ∀ (E : X → Vec d), Admissible d E →
+      ∀ {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] [FiniteDimensional ℝ Y]
+        (U : Set Y), IsOpen U → U.Nonempty → ∀ g : Y → X,
+        (∀ x ∈ U, ContDiffAt ℝ 1 g x) → InjOn (E ∘ g) U → Module.finrank ℝ Y ≤ d := by
+  induction d with
+  | zero =>
+    intro E _ Y _ _ _ U ho hu g _ hi
+    exact QBIR37Dimension.open_singleton_rank U ho hu fun _ hx _ hy =>
+      hi hx hy (funext fun i => Fin.elim0 i)
+  | succ d ih =>
+    intro E he Y _ _ _ U ho hu g hg hi
+    rw [Admissible] at he
+    obtain ⟨K, j, S, b, hr, hs, hn, hj, h⟩ := QBIR37Dimension.scalar_slice U ho hu
+      (fun x => E (g x) 0) (fun x hx => he.1.contDiffAt.comp x (hg x hx))
+    obtain ⟨Q,hq,hb⟩ := he.2 b
+    have hdim : Module.finrank ℝ K ≤ d := by
+      apply ih Q hq S hs hn (g ∘ j)
+      · exact fun y hy => (hg _ (h y hy).1).comp y (h y hy).2.1
+      · intro y hy z hz e
+        apply hj
+        apply hi (h y hy).1 (h z hz).1
+        funext i
+        refine Fin.cases ?_ (fun l => ?_) i
+        · exact (h y hy).2.2.trans (h z hz).2.2.symm
+        · exact (hb _ (h y hy).2.2 l).trans ((congrFun e l).trans (hb _ (h z hz).2.2 l).symm)
+    omega
+
+variable {n d : ℕ} {m K L u : ℝ}
+
+theorem adaptive_collision {U : Set (Vec n)} (ho : IsOpen U) (hn : U.Nonempty)
+    (E : Vec n → Vec d) (he : Admissible d E) (hd : d < n) :
+    ∃ w ∈ U, ∃ z ∈ U, w ≠ z ∧ E w = E z := by
+  by_contra h
+  have hi : InjOn (E ∘ id) U := by
+    intro w hw z hz e
+    exact Classical.byContradiction fun hne => h ⟨w, hw, z, hz, hne, e⟩
+  have hh : n ≤ d := by
+    simpa [Vec] using adaptive_rank d E he U ho hn id (fun _ _ => contDiffAt_id) hi
+  exact (not_le.mpr hd) hh
+
+theorem no_adaptive_closure (hm : m ≠ 0) (hc : 0 < capacity K L u)
+    (E : Vec n → Vec d) (he : Admissible d E) (hd : d < n) (D : Vec d → ℝ → ℝ) :
+    ∃ w ∈ patch n m K L u, ¬ Realizes m K L u w (D (E w)) := by
+  obtain ⟨w,hw,z,hz,hne,heq⟩ := adaptive_collision (patch_open _ _ _ _ _)
+    (patch_nonempty n hm hc) E he hd
+  by_cases h : Realizes m K L u w (D (E w))
+  · refine ⟨z,hz,fun h' => hne ?_⟩
+    rw [heq] at h
+    exact realizes_separate hm h h' EventuallyEq.rfl
+  · exact ⟨w,hw,h⟩
+
+/-- A concrete nonlinear or linear statistic can access the compensating
+weight too. Pullback to the free coordinates preserves its regularity. -/
+theorem smooth_weights (n : ℕ) (m K L u : ℝ) :
+    ContDiff ℝ 1 (weights (n := n) m K L u) := by
+  apply contDiff_pi.mpr
+  intro i
+  refine Fin.cases ?_ (fun j => ?_) i
+  · simp only [weights, Fin.cons_zero, QBIR23.compensated]
+    fun_prop
+  · simp only [weights_tail]
+    fun_prop
+
+theorem full_occupation_obstruction (hm : m ≠ 0) (hc : 0 < capacity K L u)
+    (E : Vec (n+1) → Vec d) (he : Admissible d E) (hd : d < n) (D : Vec d → ℝ → ℝ) :
+    ¬ ∀ w ∈ patch n m K L u, Realizes m K L u w (D (E (weights m K L u w))) := by
+  intro h
+  have hi : InjOn (E ∘ weights m K L u) (patch n m K L u) := by
+    intro w hw z hz e
+    have hr := h w hw
+    change E (weights m K L u w) = E (weights m K L u z) at e
+    rw [e] at hr
+    exact realizes_separate hm hr (h z hz) EventuallyEq.rfl
+  have hdim := adaptive_rank d E he _ (patch_open _ _ _ _ _) (patch_nonempty n hm hc)
+    (weights m K L u) (fun _ _ => (smooth_weights n m K L u).contDiffAt) hi
+  exact (not_le.mpr hd) (by simpa [Vec] using hdim)
+
+/-- Any fixed list of spectral probes, including the zero mode. -/
+def probes (B : Fin d → Vec (n+1)) (w : Vec (n+1)) (j : Fin d) : ℝ :=
+  ∑ i, w i * B j i
+
+theorem probes_smooth (B : Fin d → Vec (n+1)) : ContDiff ℝ 1 (probes B) := by
+  unfold probes
+  fun_prop
+
+theorem same_probes (hm : m ≠ 0) (hc : 0 < capacity K L u)
+    (B : Fin d → Vec (n+1)) (hd : d < n) :
+    ∃ w ∈ patch n m K L u, ∃ z ∈ patch n m K L u, w ≠ z ∧
+      probes B (weights m K L u w) = probes B (weights m K L u z) ∧
+      (∀ i, 0 < weights m K L u w i) ∧ (∀ i, 0 < weights m K L u z i) ∧
+      ∃ a b, Realizes m K L u w a ∧ Realizes m K L u z b ∧
+        ∀ ε > (0 : ℝ), ∃ t : ℝ, |t| < ε ∧ a t ≠ b t := by
+  have hdim : Module.finrank ℝ (Vec d) < n := by simpa [Vec] using hd
+  exact QBIR37.distinguishable_collision (patch_open _ _ _ _ _) (patch_nonempty n hm hc)
+    (Set.Subset.refl _) hm (probes B ∘ weights m K L u)
+    ((probes_smooth B).comp (smooth_weights n m K L u)).contDiffOn hdim
+
+/-- Finite power moments of arbitrarily chosen orders cannot close the
+system, even with identical geometric Cauchy data and total energy. -/
+theorem finite_moment_failure (d : ℕ) (orders : Fin d → ℕ) :
+    ∃ w ∈ patch (d+1) 1 0 0 1, ∃ z ∈ patch (d+1) 1 0 0 1,
+      (∀ j, (∑ i, weights 1 0 0 1 w i * spectrum (freq (d+1)) i ^ orders j) =
+            ∑ i, weights 1 0 0 1 z i * spectrum (freq (d+1)) i ^ orders j) ∧
+      ∃ a b, Realizes 1 0 0 1 w a ∧ Realizes 1 0 0 1 z b ∧
+        ∀ ε > (0 : ℝ), ∃ t : ℝ, |t| < ε ∧ a t ≠ b t := by
+  obtain ⟨w,hw,z,hz,_,he,_,_,hr⟩ := same_probes (n := d+1) one_ne_zero
+    (by norm_num [capacity] : 0 < capacity 0 0 1)
+    (fun j i => spectrum (freq (d+1)) i ^ orders j) (Nat.lt_succ_self d)
+  exact ⟨w,hw,z,hz,fun j => congrFun he j,hr⟩
+
+end QBIR37Adaptive
+
+namespace QBIR37Limit
+open QBIR37Modes QBIR37Chart Filter Set
+open scoped Topology BigOperators
+
+/-- Local equality implies equality of every time derivative at each point
+of one common neighborhood, even for unbounded cutoff orders. -/
+theorem common_jets {a b : ℝ → ℝ} (he : a =ᶠ[𝓝 0] b) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), ∀ j, iteratedDeriv j a t = iteratedDeriv j b t := by
+  filter_upwards [he.eventuallyEq_nhds] with t ht
+  have aux : ∀ j, iteratedDeriv j a =ᶠ[𝓝 t] iteratedDeriv j b := by
+    intro j
+    induction j with
+    | zero => simpa only [iteratedDeriv_zero] using ht
+    | succ j ih => rw [iteratedDeriv_succ, iteratedDeriv_succ]; exact ih.deriv
+  exact fun j => (aux j).self_of_nhds
+
+def JointLocal (R : ℕ → (ℝ → ℝ) → ℝ → ℝ) : Prop :=
+  ∀ a b : ℝ → ℝ, a =ᶠ[𝓝 0] b → ∀ᶠ t in 𝓝 (0 : ℝ), ∀ N, R N a t = R N b t
+
+theorem jet_local (C : ℕ → ℝ → (ℕ → ℝ) → ℝ) :
+    JointLocal (fun N a t => C N t (fun j => iteratedDeriv j a t)) := by
+  intro a b h
+  filter_upwards [common_jets h] with t ht
+  intro N
+  exact congrArg (C N t) (funext ht)
+
+theorem joint_sub {R C : ℕ → (ℝ → ℝ) → ℝ → ℝ} (hr : JointLocal R) (hc : JointLocal C) :
+    JointLocal (fun N a t => R N a t - C N a t) := by
+  intro a b h
+  filter_upwards [hr a b h, hc a b h] with t ht hs
+  intro N
+  rw [ht N, hs N]
+
+theorem limit_local (R : ℕ → (ℝ → ℝ) → ℝ → ℝ) (F : (ℝ → ℝ) → ℝ → ℝ)
+    (hr : JointLocal R)
+    (ht : ∀ a, ∀ᶠ t in 𝓝 (0 : ℝ), Tendsto (fun N => R N a t) atTop (𝓝 (F a t))) :
+    LocalBackground F := by
+  intro a b e
+  filter_upwards [hr a b e, ht a, ht b] with t he ha hb
+  exact tendsto_nhds_unique (ha.congr (Eventually.of_forall he)) hb
+
+/-- Two individually divergent common pieces may be subtracted before
+passing to the limit. Convergence of the difference is enough. -/
+theorem subtracted_local (R C : ℕ → (ℝ → ℝ) → ℝ → ℝ) (F : (ℝ → ℝ) → ℝ → ℝ)
+    (hr : JointLocal R) (hc : JointLocal C)
+    (ht : ∀ a, ∀ᶠ t in 𝓝 (0 : ℝ),
+      Tendsto (fun N => R N a t - C N a t) atTop (𝓝 (F a t))) : LocalBackground F :=
+  limit_local _ F (joint_sub hr hc) ht
+
+/-- When the full cutoff is common up to a finite mode change, the
+renormalized difference is exact. The raw vacuum needs no separate limit. -/
+theorem relative_limit (R S C : ℕ → ℝ) (r s x y : ℝ)
+    (hr : Tendsto (fun N => R N-C N) atTop (𝓝 r))
+    (hs : Tendsto (fun N => S N-C N) atTop (𝓝 s))
+    (he : ∀ᶠ N in atTop, R N-S N = x-y) : r-s = x-y :=
+  QBIR31.cutoff_difference R S C r s (x-y) hr hs
+    (tendsto_const_nhds.congr he.symm)
+
+variable {I : Type*} [Fintype I]
+
+/-- A pairwise version which uses only convergence on the two histories
+being compared. Neither a global reference functional nor uniqueness of
+the nonlinear field equation is needed. -/
+theorem pairwise_rigidity (k w z : I → ℝ) (hk : Function.Injective k)
+    (a b v u A B : ℝ → ℝ) (q p r s : I → ℝ → ℝ) (m c : ℝ)
+    (hc : c ≠ 0) (ha : a 0 ≠ 0) (he : a =ᶠ[𝓝 0] b)
+    (h₁ : Modes k (fun t => m^2*a t^2) q p) (h₂ : Modes k (fun t => m^2*b t^2) r s)
+    (hf : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt a (v t) t ∧ HasDerivAt v (A t) t)
+    (hg : ∀ᶠ t in 𝓝 (0 : ℝ), HasDerivAt b (u t) t ∧ HasDerivAt u (B t) t)
+    (R S C : ℕ → ℝ → ℝ)
+    (hR : ∀ᶠ t in 𝓝 (0 : ℝ), Tendsto (fun N => R N t-C N t) atTop (𝓝 (A t)))
+    (hS : ∀ᶠ t in 𝓝 (0 : ℝ), Tendsto (fun N => S N t-C N t) atTop (𝓝 (B t)))
+    (hd : ∀ᶠ t in 𝓝 (0 : ℝ), ∀ᶠ N in atTop,
+      R N t-S N t = c*a t*source w q t-c*b t*source z r t) : w = z := by
+  have hv := derivative_germ a b v u he (hf.mono fun _ h => h.1) (hg.mono fun _ h => h.1)
+  have hA := derivative_germ v u A B hv (hf.mono fun _ h => h.2) (hg.mono fun _ h => h.2)
+  have hn := hf.self_of_nhds.1.continuousAt.eventually_ne ha
+  refine h₁.identify h₂ hk ?_ (fun t => 2*m^2*a t*v t) ?_ w z ?_
+  · filter_upwards [he] with t ht
+    simp only [ht]
+  · filter_upwards [hf] with t ht
+    exact ((ht.1.pow 2).const_mul (m^2)).congr_deriv (by norm_num; ring)
+  · filter_upwards [he, hA, hn, hR, hS, hd] with t ht hAB hnt hr hs hd'
+    have h := relative_limit (fun N => R N t) (fun N => S N t) (fun N => C N t)
+      _ _ _ _ hr hs hd'
+    rw [← ht, hAB, sub_self] at h
+    exact mul_left_cancel₀ (mul_ne_zero hc hnt) (sub_eq_zero.mp h.symm)
+
+end QBIR37Limit
+
+
+#print axioms QBIR37UV.abs_triangle
+#print axioms QBIR37UV.abs_difference
+#print axioms QBIR37UV.half_gap
+#print axioms QBIR37UV.half_inverse
+#print axioms QBIR37UV.quotient_decay
+#print axioms QBIR37UV.square_decay
+#print axioms QBIR37UV.correction_decay
+#print axioms QBIR37UV.Trial.decay
+#print axioms QBIR37UV.Trial.nonneg
+#print axioms QBIR37UV.Trial.summable
+#print axioms QBIR37UV.Trial.bound
+#print axioms QBIR37UV.Trial.cutoff
+#print axioms QBIR37Jets.correction_deriv
+#print axioms QBIR37Jets.first_deriv
+#print axioms QBIR37Jets.term_bound
+#print axioms QBIR37Jets.sum_bound
+#print axioms QBIR37Jets.sub_bound
+#print axioms QBIR37Jets.correction_bound
+#print axioms QBIR37Jets.first_bound
+#print axioms QBIR37Jets.second_bound
+#print axioms QBIR37Jets.corrected_bounds
+#print axioms QBIR37Jets.raw_decay
+#print axioms QBIR37Jets.extend_tail
+#print axioms QBIR37Jets.raw_radial_limit
+#print axioms QBIR37Dimension.open_singleton_rank
+#print axioms QBIR37Dimension.unit_direction
+#print axioms QBIR37Dimension.graph_injective
+#print axioms QBIR37Dimension.regular_slice
+#print axioms QBIR37Dimension.scalar_slice
+#print axioms QBIR37Dimension.c1_dimension
+#print axioms QBIR37Modes.local_constant
+#print axioms QBIR37Modes.derivative_germ
+#print axioms QBIR37Modes.normalized_unique
+#print axioms QBIR37Modes.Modes.change_potential
+#print axioms QBIR37Modes.Modes.common
+#print axioms QBIR37Modes.Modes.jet_laws
+#print axioms QBIR37Modes.Modes.jet_initial
+#print axioms QBIR37Modes.source_sub
+#print axioms QBIR37Modes.Modes.null_source
+#print axioms QBIR37Modes.Modes.identify
+#print axioms QBIR37Modes.Evolution.potential_deriv
+#print axioms QBIR37Modes.Evolution.same_source
+#print axioms QBIR37Modes.Evolution.rigidity
+#print axioms QBIR37Flow.rhs_smooth
+#print axioms QBIR37Flow.initial_continuous
+#print axioms QBIR37Flow.drift_local
+#print axioms QBIR37Flow.pair_deriv
+#print axioms QBIR37Flow.exists_orbit
+#print axioms QBIR37Flow.Orbit.unique
+#print axioms QBIR37Flow.Orbit.weights
+#print axioms QBIR37Flow.Orbit.modes
+#print axioms QBIR37Flow.Orbit.evolution
+#print axioms QBIR37Flow.Orbit.scale_positive
+#print axioms QBIR37Flow.Orbit.identify
+#print axioms QBIR37Flow.Orbit.initial_energy
+#print axioms QBIR37Flow.Orbit.energy_derivative
+#print axioms QBIR37Flow.Orbit.balance_derivative
+#print axioms QBIR37Flow.Orbit.conservation
+#print axioms QBIR37Flow.Orbit.friedmann
+#print axioms QBIR37Chart.distinct
+#print axioms QBIR37Chart.weights_tail
+#print axioms QBIR37Chart.weights_injective
+#print axioms QBIR37Chart.weights_continuous
+#print axioms QBIR37Chart.patch_open
+#print axioms QBIR37Chart.patch_nonempty
+#print axioms QBIR37Chart.weights_positive
+#print axioms QBIR37Chart.weights_energy
+#print axioms QBIR37Chart.realization
+#print axioms QBIR37Chart.realizes_unique
+#print axioms QBIR37Chart.realizes_separate
+#print axioms QBIR37Chart.realizes_iff
+#print axioms QBIR37Chart.arbitrarily_close
+#print axioms QBIR37Chart.common_time
+#print axioms QBIR37Chart.physical_family
+#print axioms QBIR37.dimension_bound
+#print axioms QBIR37.collision
+#print axioms QBIR37.background_dimension
+#print axioms QBIR37.local_dimension
+#print axioms QBIR37.no_exact_code
+#print axioms QBIR37.no_uniform_closure
+#print axioms QBIR37.normalized_no_closure
+#print axioms QBIR37.exact_dimension
+#print axioms QBIR37.distinguishable_collision
+#print axioms QBIR37.constrained_irreducibility
+#print axioms QBIR37Adaptive.of_smooth
+#print axioms QBIR37Adaptive.adaptive_rank
+#print axioms QBIR37Adaptive.adaptive_collision
+#print axioms QBIR37Adaptive.no_adaptive_closure
+#print axioms QBIR37Adaptive.smooth_weights
+#print axioms QBIR37Adaptive.full_occupation_obstruction
+#print axioms QBIR37Adaptive.probes_smooth
+#print axioms QBIR37Adaptive.same_probes
+#print axioms QBIR37Adaptive.finite_moment_failure
+#print axioms QBIR37Limit.common_jets
+#print axioms QBIR37Limit.jet_local
+#print axioms QBIR37Limit.joint_sub
+#print axioms QBIR37Limit.limit_local
+#print axioms QBIR37Limit.subtracted_local
+#print axioms QBIR37Limit.relative_limit
+#print axioms QBIR37Limit.pairwise_rigidity
