@@ -6239,7 +6239,7 @@ theorem subtracted_quotient_bound (k D H x y A B L : ℝ)
     calc
       _ ≤ (L/k^2)/D := div_le_div_of_nonneg_right hl hD.le
       _ ≤ (L/k^2)/k^2 := div_le_div_of_nonneg_left (div_nonneg hL hp.le) hp hd
-      _ = L/k^4 := by field_simp; ring
+      _ = L/k^4 := by field_simp
   · rw [abs_mul]
     calc
       _ ≤ B*(A/k^4) := mul_le_mul hb (reciprocal_gap k D H A hk0 hd hh ha)
@@ -6252,3 +6252,42 @@ end QBIR44
 #print axioms QBIR44.reciprocal_gap
 #print axioms QBIR44.quotient_difference
 #print axioms QBIR44.subtracted_quotient_bound
+
+
+namespace QBIR45
+
+/-- Geometry-dependent quotient subtraction with a common Lipschitz factor. -/
+theorem relative_quotient (k D H x y A B L d : ℝ)
+    (hk : 1 ≤ k) (hd : k^2 ≤ D) (hh : k^2 ≤ H)
+    (ha : |H-D| ≤ A*d) (hb : |y| ≤ B)
+    (hl : |x-y| ≤ (L*d)/k^2) :
+    |x/D-y/H| ≤ (L+B*A)*d/k^4 := by
+  calc
+    _ ≤ (L*d+B*(A*d))/k^4 :=
+      QBIR44.subtracted_quotient_bound k D H x y (A*d) B (L*d) hk hd hh ha hb hl
+    _ = _ := by ring
+
+/-- Close the radial UV Lipschitz estimate for a quotient remainder once
+its numerator and denominator satisfy the indicated relative bounds. -/
+theorem quotient_uv {G : Type*} [MetricSpace G]
+    (x D : G → ℝ → ℝ) (C A B L : ℝ)
+    (hC : 0 ≤ C) (hA : 0 ≤ A) (hB : 0 ≤ B) (hL : 0 ≤ L)
+    (hc : ∀ a, Continuous (fun k => x a k / D a k))
+    (hr : ∀ a k, 1 ≤ k → |x a k / D a k| ≤ C/k^4)
+    (hD : ∀ a k, 1 ≤ k → k^2 ≤ D a k)
+    (ha : ∀ a b k, 1 ≤ k → |D b k-D a k| ≤ A*dist a b)
+    (hb : ∀ b k, 1 ≤ k → |x b k| ≤ B)
+    (hl : ∀ a b k, 1 ≤ k → |x a k-x b k| ≤ L*dist a b/k^2)
+    (a b : G) :
+    |QBIR38.UV (fun g k => x g k / D g k) a -
+      QBIR38.UV (fun g k => x g k / D g k) b| ≤
+      ((L+B*A)*QBIR38.mass)*dist a b := by
+  apply QBIR38.uv_lipschitz _ C (L+B*A) hC (add_nonneg hL (mul_nonneg hB hA)) hc hr
+  intro u v k hk
+  exact relative_quotient k (D u k) (D v k) (x u k) (x v k) A B L (dist u v)
+    hk (hD u k hk) (hD v k hk) (ha u v k hk) (hb v k hk) (hl u v k hk)
+
+end QBIR45
+
+#print axioms QBIR45.relative_quotient
+#print axioms QBIR45.quotient_uv
