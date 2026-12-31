@@ -6159,7 +6159,9 @@ theorem integrated_gap (E F : ℝ → ℝ) (C B t : ℝ)
     (show t ∈ Icc 0 t from ⟨ht, le_rfl⟩) ht
   change B*0 - Real.exp (-C*0)*E 0 ≤ B*t - Real.exp (-C*t)*E t at h
   simp at h
-  exact QBIR42.recover_energy C t (E t) (E 0+B*t) (by linarith)
+  exact QBIR42.recover_energy C t (E t) (E 0+B*t) (by
+    rw [neg_mul]
+    linarith)
 
 /-- A common initial mode gives a quadratic energy response to a bounded forcing. -/
 theorem zero_initial_gap (E F : ℝ → ℝ) (C L D t : ℝ)
@@ -6183,3 +6185,70 @@ end QBIR43
 #print axioms QBIR43.integrated_gap
 #print axioms QBIR43.zero_initial_gap
 #print axioms QBIR43.frequency_gain
+
+
+namespace QBIR44
+
+/-- Exact subtraction of two inverse squared frequencies. -/
+theorem reciprocal_difference (D H : ℝ) (hd : D ≠ 0) (hh : H ≠ 0) :
+    1/D - 1/H = (H-D)/(D*H) := by
+  field_simp
+  ring
+
+/-- The subtraction gains four powers of frequency, not two. -/
+theorem reciprocal_gap (k D H A : ℝ) (hk : 0 < k) (hd : k^2 ≤ D)
+    (hh : k^2 ≤ H) (ha : |H-D| ≤ A) :
+    |1/D-1/H| ≤ A/k^4 := by
+  have hp : 0 < k^2 := pow_pos hk _
+  have hD := hp.trans_le hd
+  have hH := hp.trans_le hh
+  have hA := (abs_nonneg _).trans ha
+  have hprod : k^4 ≤ D*H := by
+    calc
+      k^4 = k^2*k^2 := by ring
+      _ ≤ D*H := mul_le_mul hd hh hp.le hD.le
+  rw [reciprocal_difference D H hD.ne' hH.ne', abs_div,
+    abs_of_pos (mul_pos hD hH)]
+  exact (div_le_div_of_nonneg_right ha (mul_pos hD hH).le).trans
+    (div_le_div_of_nonneg_left hA (pow_pos hk _) hprod)
+
+/-- Separate numerator variation from the cancellation of the denominators. -/
+theorem quotient_difference (x y D H : ℝ) (hd : D ≠ 0) (hh : H ≠ 0) :
+    x/D-y/H = (x-y)/D+y*(1/D-1/H) := by
+  field_simp
+  ring
+
+/-- A numerator already of order k⁻² retains fourth-order decay after
+subtraction, including the geometry-dependent denominator. -/
+theorem subtracted_quotient_bound (k D H x y A B L : ℝ)
+    (hk : 1 ≤ k) (hd : k^2 ≤ D) (hh : k^2 ≤ H)
+    (ha : |H-D| ≤ A) (hb : |y| ≤ B) (hl : |x-y| ≤ L/k^2) :
+    |x/D-y/H| ≤ (L+B*A)/k^4 := by
+  have hk0 : 0 < k := zero_lt_one.trans_le hk
+  have hp : 0 < k^2 := pow_pos hk0 _
+  have hD := hp.trans_le hd
+  have hH := hp.trans_le hh
+  have hB := (abs_nonneg _).trans hb
+  have hL : 0 ≤ L := by
+    have h := (abs_nonneg _).trans hl
+    exact (div_nonneg_iff_of_pos_right hp).mp h
+  rw [quotient_difference x y D H hD.ne' hH.ne', add_div]
+  apply (abs_triangle _ _).trans
+  apply add_le_add
+  · rw [abs_div, abs_of_pos hD]
+    calc
+      _ ≤ (L/k^2)/D := div_le_div_of_nonneg_right hl hD.le
+      _ ≤ (L/k^2)/k^2 := div_le_div_of_nonneg_left (div_nonneg hL hp.le) hp hd
+      _ = L/k^4 := by field_simp; ring
+  · rw [abs_mul]
+    calc
+      _ ≤ B*(A/k^4) := mul_le_mul hb (reciprocal_gap k D H A hk0 hd hh ha)
+        (abs_nonneg _) hB
+      _ = B*A/k^4 := by ring
+
+end QBIR44
+
+#print axioms QBIR44.reciprocal_difference
+#print axioms QBIR44.reciprocal_gap
+#print axioms QBIR44.quotient_difference
+#print axioms QBIR44.subtracted_quotient_bound
