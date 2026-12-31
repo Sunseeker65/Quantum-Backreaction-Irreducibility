@@ -8409,7 +8409,7 @@ theorem normalized_second (k D a b c d : ℝ) (hk : k ≠ 0) (hD : D ≠ 0) :
       (-1/4)*d*(k^2/D)+(9/8*a*c+7/8*b^2)*(k^2/D)^2*(1/k^2)-
       (29/8)*a^2*b*(k^2/D)^3*(1/k^2)^2+(15/8)*a^4*(k^2/D)^4*(1/k^2)^3 := by
   unfold QBIR37Jets.second
-  field_simp [hk,hD] <;> ring
+  field_simp [hk,hD]
 
 theorem correction_pair {δ a a' b b' u u' r r' : ℝ} (hd : 0 ≤ δ)
     (ha : paired δ a a') (hb : paired δ b b') (hu : paired δ u u') (hr : paired δ r r') :
@@ -8468,3 +8468,64 @@ end QBIR62
 #print axioms QBIR62.paired_neg
 #print axioms QBIR62.residual_pair
 #print axioms QBIR62.residual_extract
+
+namespace QBIR63
+open QBIR48 QBIR60 QBIR61 QBIR62
+
+/-- Unlike pointwise paired bounds, this requires a single constant for all indices. -/
+def UniformPair {ι : Type*} (δ : ℝ) (f g : ι → ℝ) : Prop :=
+  ∃ K : ℝ, 0 ≤ K ∧ ∀ i, Pr K δ (f i) (g i)
+
+theorem uniform_add {ι : Type*} {δ : ℝ} {f g u v : ι → ℝ}
+    (h : UniformPair δ f g) (j : UniformPair δ u v) :
+    UniformPair δ (fun i => f i+u i) (fun i => g i+v i) := by
+  obtain ⟨K,hK,h⟩ := h
+  obtain ⟨L,hL,j⟩ := j
+  exact ⟨K+L,add_nonneg hK hL,fun i => pr_add (h i) (j i)⟩
+
+theorem uniform_sub {ι : Type*} {δ : ℝ} {f g u v : ι → ℝ}
+    (h : UniformPair δ f g) (j : UniformPair δ u v) :
+    UniformPair δ (fun i => f i-u i) (fun i => g i-v i) := by
+  obtain ⟨K,hK,h⟩ := h
+  obtain ⟨L,hL,j⟩ := j
+  exact ⟨K+L,add_nonneg hK hL,fun i => pr_sub (h i) (j i)⟩
+
+theorem uniform_mul {ι : Type*} {δ : ℝ} {f g u v : ι → ℝ} (hd : 0 ≤ δ)
+    (h : UniformPair δ f g) (j : UniformPair δ u v) :
+    UniformPair δ (fun i => f i*u i) (fun i => g i*v i) := by
+  obtain ⟨K,hK,h⟩ := h
+  obtain ⟨L,hL,j⟩ := j
+  exact ⟨2*(K*L),by positivity,fun i => pr_mul hd (h i) (j i)⟩
+
+theorem uniform_scale {ι : Type*} {δ : ℝ} {f g : ι → ℝ} (s : ℝ)
+    (h : UniformPair δ f g) : UniformPair δ (fun i => s*f i) (fun i => s*g i) := by
+  obtain ⟨K,hK,h⟩ := h
+  exact ⟨|s| * K,by positivity,fun i => pr_scale (h i) (le_refl |s|)⟩
+
+theorem uniform_square {ι : Type*} {δ : ℝ} {f g : ι → ℝ} (hd : 0 ≤ δ)
+    (h : UniformPair δ f g) : UniformPair δ (fun i => (f i)^2) (fun i => (g i)^2) := by
+  simpa only [pow_two] using uniform_mul hd h h
+
+theorem uniform_inverse_frequency {ι : Type*} {δ L : ℝ} (k D H : ι → ℝ)
+    (hd : 0 ≤ δ) (hL : 0 ≤ L) (hk : ∀ i, 1 ≤ k i)
+    (hD : ∀ i, (k i)^2/2 ≤ D i) (hH : ∀ i, (k i)^2/2 ≤ H i)
+    (hg : ∀ i, |D i-H i| ≤ L*δ) :
+    UniformPair δ (fun i => (k i)^2/D i) (fun i => (k i)^2/H i) := by
+  exact ⟨2+4*L,by linarith,fun i => normalized_inverse (k i) (D i) (H i) L δ
+    (hk i) (hD i) (hH i) hL hd (hg i)⟩
+
+theorem uniform_extract {ι : Type*} {δ : ℝ} (k f g : ι → ℝ)
+    (hk : ∀ i, 0 < k i)
+    (h : UniformPair δ (fun i => (k i)^4*f i) (fun i => (k i)^4*g i)) :
+    ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |f i-g i| ≤ L*δ/(k i)^4 := by
+  obtain ⟨L,hL,h⟩ := h
+  exact ⟨L,hL,fun i => unnormalize (hk i) (h i)⟩
+
+end QBIR63
+#print axioms QBIR63.uniform_add
+#print axioms QBIR63.uniform_sub
+#print axioms QBIR63.uniform_mul
+#print axioms QBIR63.uniform_scale
+#print axioms QBIR63.uniform_square
+#print axioms QBIR63.uniform_inverse_frequency
+#print axioms QBIR63.uniform_extract
