@@ -5713,7 +5713,7 @@ theorem inverse_gap (x y b : ℝ) (hb : 0 < b) (hx : b ≤ x) (hy : b ≤ y) :
     |1/x-1/y| ≤ |x-y|/b^2 := by
   have xp := hb.trans_le hx
   have yp := hb.trans_le hy
-  rw [show 1/x-1/y = (y-x)/(x*y) by field_simp <;> ring, abs_div,
+  rw [show 1/x-1/y = (y-x)/(x*y) by field_simp, abs_div,
     abs_of_pos (mul_pos xp yp), abs_sub_comm y x]
   exact div_le_div_of_nonneg_left (abs_nonneg _) (sq_pos_of_pos hb)
     (by simpa [pow_two] using mul_le_mul hx hy hb.le xp.le)
@@ -5791,6 +5791,7 @@ theorem ir_bound (r : G → ℝ → ℝ) (B : ℝ) (_hB : 0 ≤ B)
       simpa using mul_le_mul hs (hr a k hk.1.le hk.2) (abs_nonneg _) (by norm_num : (0:ℝ) ≤ 1))
   simpa [IR, Real.norm_eq_abs] using h
 
+omit [MetricSpace G] in
 theorem ir_sub (r : G → ℝ → ℝ) (hc : ∀ a, Continuous (r a)) (a b : G) :
     IR r a-IR r b = ∫ k in (0 : ℝ)..1, k^2*(r a k-r b k) := by
   unfold IR
@@ -5811,6 +5812,7 @@ theorem ir_lipschitz (r : G → ℝ → ℝ) (L : ℝ) (hL : 0 ≤ L)
 
 def source (r : G → ℝ → ℝ) (g : G → ℝ) (a : G) := IR r a+UV r a+g a
 
+omit [MetricSpace G] in
 theorem source_bound (r : G → ℝ → ℝ) (g : G → ℝ) (B C H : ℝ)
     (hB : 0 ≤ B) (hC : 0 ≤ C)
     (hi : ∀ a k, 0 ≤ k → k ≤ 1 → |r a k| ≤ B)
@@ -5894,7 +5896,7 @@ theorem source_fixed_point (F : G → G) (S : G → ℝ) (x : G) (R T B L : ℝ)
   · intro y _ z _
     exact (hc y z).trans (by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (hl y z) hT)
 
-/-- Uniform cutoff error propagates through the nonlinear fixed point. -/
+/- Uniform cutoff error propagates through the nonlinear fixed point. -/
 omit [CompleteSpace G] in
 theorem cutoff_solution_error (F H : G → G) (a b : G) (q E : ℝ)
     (hq : q < 1) (ha : F a = a) (hb : H b = b)
@@ -5906,7 +5908,7 @@ theorem cutoff_solution_error (F H : G → G) (a b : G) (q E : ℝ)
     _ ≤ _ := add_le_add (hc a b) he
   exact (le_div_iff₀ (sub_pos.mpr hq)).2 (by linarith)
 
-/-- The same geometry cannot solve two separated source equations. -/
+/- The same geometry cannot solve two separated source equations. -/
 omit [CompleteSpace G] [MetricSpace G] in
 theorem source_separation {P : Type*} (S : G → P → ℝ) (E : G → ℝ)
     (A : P → G) (he : ∀ p, E (A p) = S (A p) p)
@@ -5919,7 +5921,7 @@ theorem source_separation {P : Type*} (S : G → P → ℝ) (E : G → ℝ)
     _ = S (A r) r := he r
     _ = S (A p) r := by rw [h]
 
-/-- Fixed-point uniqueness does not require differentiability. -/
+/- Fixed-point uniqueness does not require differentiability. -/
 omit [CompleteSpace G] in
 theorem solution_unique (F : G → G) (a b : G) (q : ℝ) (hq : q < 1)
     (ha : F a = a) (hb : F b = b)
@@ -5936,3 +5938,60 @@ end QBIR39
 #print axioms QBIR39.cutoff_solution_error
 #print axioms QBIR39.source_separation
 #print axioms QBIR39.solution_unique
+
+
+namespace QBIR40
+open Set
+open QBIR37Chart
+
+/-- A common time and invariant ball follow from the integrated source estimates.
+The source separation hypothesis concerns fixed points, not arbitrary backgrounds. -/
+theorem common_source_family {P G : Type*} [MetricSpace G] [CompleteSpace G]
+    (F : ℝ → P → G → G) (S : P → G → ℝ) (x : G) (R B L : ℝ)
+    (hR : 0 < R) (hB : 0 ≤ B) (hL : 0 ≤ L)
+    (hb : ∀ p y, |S p y| ≤ B)
+    (hl : ∀ p y z, |S p y-S p z| ≤ L*dist y z)
+    (hm : ∀ T > 0, ∀ p y, dist (F T p y) x ≤ T*|S p y|)
+    (hc : ∀ T > 0, ∀ p y z, dist (F T p y) (F T p z) ≤ T*|S p y-S p z|)
+    (hs : ∀ T > 0, ∀ p r y, F T p y = y → F T r y = y → p = r) :
+    ∃ T > 0, ∃ A : P → G, Function.Injective A ∧
+      ∀ p, A p ∈ Metric.closedBall x R ∧ F T p (A p) = A p ∧
+        ∀ y ∈ Metric.closedBall x R, F T p y = y → y = A p := by
+  obtain ⟨T, ht, htb, htl⟩ := QBIR39.short_time B L R hB hL hR
+  refine ⟨T, ht, QBIR29.common_injective_fixed_points (F T) x R (T*L)
+    hR.le (mul_nonneg ht.le hL) htl ?_ ?_ ?_⟩
+  · intro p y _
+    exact Metric.mem_closedBall.mpr ((hm T ht p y).trans
+      ((mul_le_mul_of_nonneg_left (hb p y) ht.le).trans htb))
+  · intro p y z _ _
+    exact (hc T ht p y z).trans (by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (hl p y z) ht.le)
+  · intro p r y _ hy hz
+    exact hs T ht p r y hy hz
+
+/-- Any exact decoder of an injective solution family must preserve dimension. -/
+theorem exact_family_dimension {n : ℕ} {G P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    (U : Set (Vec n)) (ho : IsOpen U) (hn : U.Nonempty)
+    (A : Vec n → G) (ha : Set.InjOn A U)
+    (E : Vec n → P) (he : ContDiffOn ℝ 1 E U) (D : P → G)
+    (hd : ∀ w ∈ U, D (E w) = A w) : n ≤ Module.finrank ℝ P := by
+  apply QBIR37.dimension_bound ho hn E he
+  intro w hw z hz h
+  apply ha hw hz
+  rw [← hd w hw, ← hd z hz, h]
+
+/-- Explicit failure of exact reconstruction for every lower-dimensional encoder. -/
+theorem exact_family_failure {n : ℕ} {G P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    (U : Set (Vec n)) (ho : IsOpen U) (hn : U.Nonempty)
+    (A : Vec n → G) (ha : Set.InjOn A U)
+    (E : Vec n → P) (he : ContDiffOn ℝ 1 E U) (hd : Module.finrank ℝ P < n) :
+    ∃ w ∈ U, ∃ z ∈ U, E w = E z ∧ A w ≠ A z := by
+  obtain ⟨w, hw, z, hz, hne, h⟩ := QBIR37.collision ho hn E he hd
+  exact ⟨w, hw, z, hz, h, fun e => hne (ha hw hz e)⟩
+
+end QBIR40
+
+#print axioms QBIR40.common_source_family
+#print axioms QBIR40.exact_family_dimension
+#print axioms QBIR40.exact_family_failure
