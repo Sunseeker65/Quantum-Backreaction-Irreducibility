@@ -5702,3 +5702,149 @@ end QBIR37Limit
 #print axioms QBIR37Limit.subtracted_local
 #print axioms QBIR37Limit.relative_limit
 #print axioms QBIR37Limit.pairwise_rigidity
+
+
+namespace QBIR38
+open Filter Set
+open scoped Topology BigOperators
+
+/-- Difference of inverse powers, with a common positive lower bound. -/
+theorem inverse_gap (x y b : ℝ) (hb : 0 < b) (hx : b ≤ x) (hy : b ≤ y) :
+    |1/x-1/y| ≤ |x-y|/b^2 := by
+  have xp := hb.trans_le hx
+  have yp := hb.trans_le hy
+  rw [show 1/x-1/y = (y-x)/(x*y) by field_simp; ring, abs_div,
+    abs_of_pos (mul_pos xp yp), abs_sub_comm y x]
+  exact div_le_div_of_nonneg_left (abs_nonneg _) (sq_pos_of_pos hb)
+    (by simpa [pow_two] using mul_le_mul hx hy hb.le xp.le)
+
+theorem product_gap (x y u v A B D E : ℝ) (hx : |x| ≤ A) (hv : |v| ≤ B)
+    (hd : |u-v| ≤ D) (he : |x-y| ≤ E) : |x*u-y*v| ≤ A*D+B*E := by
+  rw [show x*u-y*v = x*(u-v)+v*(x-y) by ring]
+  refine (QBIR37UV.abs_triangle _ _).trans ?_
+  rw [abs_mul, abs_mul]
+  exact add_le_add (mul_le_mul hx hd (abs_nonneg _) ((abs_nonneg _).trans hx))
+    (mul_le_mul hv he (abs_nonneg _) ((abs_nonneg _).trans hv))
+
+theorem square_gap (x y A D : ℝ) (hx : |x| ≤ A) (hy : |y| ≤ A)
+    (hd : |x-y| ≤ D) : |x^2-y^2| ≤ 2*A*D := by
+  rw [show x^2-y^2 = (x+y)*(x-y) by ring, abs_mul]
+  apply mul_le_mul _ hd (abs_nonneg _) (by linarith [(abs_nonneg x).trans hx])
+  exact (QBIR37UV.abs_triangle _ _).trans (by linarith)
+
+/-- A weighted summable majorant controls both the limit and its variation. -/
+theorem sum_factor (C : ℝ) :
+    (∑' n : ℕ, C/((n : ℝ)+1)^2) = C*(∑' n : ℕ, 1/((n : ℝ)+1)^2) := by
+  simp_rw [div_eq_mul_inv, one_mul]
+  exact tsum_mul_left
+
+def mass : ℝ := ∑' n : ℕ, 1/((n : ℝ)+1)^2
+
+theorem mass_nonneg : 0 ≤ mass := by
+  unfold mass
+  exact tsum_nonneg fun _ => by positivity
+
+variable {G : Type*} [MetricSpace G]
+
+def UV (r : G → ℝ → ℝ) (a : G) : ℝ := ∑' n, QBIR34.shell (r a) n
+
+theorem uv_bound (r : G → ℝ → ℝ) (C : ℝ) (hC : 0 ≤ C)
+    (hr : ∀ a k, 1 ≤ k → |r a k| ≤ C/k^4) (a : G) : |UV r a| ≤ C*mass := by
+  unfold UV mass
+  rw [← sum_factor]
+  exact QBIR33.radial_shell_sum_bound _ _ (QBIR34.shell_bound _ C hC (hr a))
+
+theorem uv_lipschitz (r : G → ℝ → ℝ) (C L : ℝ) (hC : 0 ≤ C) (hL : 0 ≤ L)
+    (hc : ∀ a, Continuous (r a))
+    (hr : ∀ a k, 1 ≤ k → |r a k| ≤ C/k^4)
+    (hd : ∀ a b k, 1 ≤ k → |r a k-r b k| ≤ L*dist a b/k^4) (a b : G) :
+    |UV r a-UV r b| ≤ (L*mass)*dist a b := by
+  unfold UV
+  rw [← (QBIR34.shell_summable _ C hC (hr a)).tsum_sub (QBIR34.shell_summable _ C hC (hr b))]
+  calc
+    _ ≤ ∑' n : ℕ, (L*dist a b)/((n : ℝ)+1)^2 := by
+      apply QBIR33.radial_shell_sum_bound
+      intro n
+      rw [QBIR34.shell_sub _ _ (hc a) (hc b)]
+      exact QBIR34.shell_bound _ _ (mul_nonneg hL dist_nonneg) (hd a b) n
+    _ = _ := by rw [sum_factor]; unfold mass; ring
+
+theorem uv_cutoff (r : G → ℝ → ℝ) (C : ℝ) (hC : 0 ≤ C)
+    (hc : ∀ a, Continuous (r a)) (hr : ∀ a k, 1 ≤ k → |r a k| ≤ C/k^4) (a : G) :
+    Tendsto (fun N : ℕ => ∫ k in (1 : ℝ)..((N : ℝ)+1), k^2*r a k) atTop (𝓝 (UV r a)) := by
+  simp_rw [QBIR34.cutoff_shells (r a) (hc a)]
+  exact (QBIR34.shell_summable _ C hC (hr a)).hasSum.tendsto_sum_nat
+
+/-- The infrared interval is finite and needs no ultraviolet decay. -/
+def IR (r : G → ℝ → ℝ) (a : G) := ∫ k in (0 : ℝ)..1, k^2*r a k
+
+theorem ir_bound (r : G → ℝ → ℝ) (B : ℝ) (hB : 0 ≤ B)
+    (hr : ∀ a k, 0 ≤ k → k ≤ 1 → |r a k| ≤ B) (a : G) : |IR r a| ≤ B := by
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const
+    (a := (0 : ℝ)) (b := 1) (f := fun k : ℝ => k^2*r a k) (C := B) (fun k hk => by
+      rw [Set.uIoc_of_le (by norm_num : (0:ℝ) ≤ 1)] at hk
+      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (sq_nonneg k)]
+      have hs : k^2 ≤ 1 := by nlinarith [mul_nonneg hk.1.le (sub_nonneg.mpr hk.2)]
+      simpa using mul_le_mul hs (hr a k hk.1.le hk.2) (abs_nonneg _) (by norm_num : (0:ℝ) ≤ 1))
+  simpa [IR, Real.norm_eq_abs] using h
+
+theorem ir_sub (r : G → ℝ → ℝ) (hc : ∀ a, Continuous (r a)) (a b : G) :
+    IR r a-IR r b = ∫ k in (0 : ℝ)..1, k^2*(r a k-r b k) := by
+  unfold IR
+  rw [← intervalIntegral.integral_sub (((continuous_id.pow 2).mul (hc a)).intervalIntegrable _ _)
+    (((continuous_id.pow 2).mul (hc b)).intervalIntegrable _ _)]
+  apply intervalIntegral.integral_congr
+  intro k _
+  ring
+
+theorem ir_lipschitz (r : G → ℝ → ℝ) (L : ℝ) (hL : 0 ≤ L)
+    (hc : ∀ a, Continuous (r a))
+    (hd : ∀ a b k, 0 ≤ k → k ≤ 1 → |r a k-r b k| ≤ L*dist a b) (a b : G) :
+    |IR r a-IR r b| ≤ L*dist a b := by
+  rw [ir_sub r hc]
+  exact ir_bound (fun (_ : G) k => r a k-r b k) _ (mul_nonneg hL dist_nonneg)
+    (fun _ k hk h1 => hd a b k hk h1) a
+
+def source (r : G → ℝ → ℝ) (g : G → ℝ) (a : G) := IR r a+UV r a+g a
+
+theorem source_bound (r : G → ℝ → ℝ) (g : G → ℝ) (B C H : ℝ)
+    (hB : 0 ≤ B) (hC : 0 ≤ C)
+    (hi : ∀ a k, 0 ≤ k → k ≤ 1 → |r a k| ≤ B)
+    (hu : ∀ a k, 1 ≤ k → |r a k| ≤ C/k^4) (hg : ∀ a, |g a| ≤ H) (a : G) :
+    |source r g a| ≤ B+C*mass+H := by
+  unfold source
+  exact (QBIR37UV.abs_triangle _ _).trans (add_le_add
+    ((QBIR37UV.abs_triangle _ _).trans (add_le_add (ir_bound r B hB hi a) (uv_bound r C hC hu a))) (hg a))
+
+theorem source_lipschitz (r : G → ℝ → ℝ) (g : G → ℝ) (C L M H : ℝ)
+    (hC : 0 ≤ C) (hL : 0 ≤ L) (hM : 0 ≤ M) (hc : ∀ a, Continuous (r a))
+    (hu : ∀ a k, 1 ≤ k → |r a k| ≤ C/k^4)
+    (hi : ∀ a b k, 0 ≤ k → k ≤ 1 → |r a k-r b k| ≤ L*dist a b)
+    (hd : ∀ a b k, 1 ≤ k → |r a k-r b k| ≤ M*dist a b/k^4)
+    (hg : ∀ a b, |g a-g b| ≤ H*dist a b) (a b : G) :
+    |source r g a-source r g b| ≤ (L+M*mass+H)*dist a b := by
+  unfold source
+  rw [show IR r a+UV r a+g a-(IR r b+UV r b+g b) =
+    (IR r a-IR r b)+(UV r a-UV r b)+(g a-g b) by ring]
+  calc
+    _ ≤ L*dist a b+(M*mass)*dist a b+H*dist a b :=
+      (QBIR37UV.abs_triangle _ _).trans (add_le_add
+        ((QBIR37UV.abs_triangle _ _).trans (add_le_add (ir_lipschitz r L hL hc hi a b)
+          (uv_lipschitz r C M hC hM hc hu hd a b))) (hg a b))
+    _ = _ := by ring
+
+end QBIR38
+
+#print axioms QBIR38.inverse_gap
+#print axioms QBIR38.product_gap
+#print axioms QBIR38.square_gap
+#print axioms QBIR38.sum_factor
+#print axioms QBIR38.mass_nonneg
+#print axioms QBIR38.uv_bound
+#print axioms QBIR38.uv_lipschitz
+#print axioms QBIR38.uv_cutoff
+#print axioms QBIR38.ir_bound
+#print axioms QBIR38.ir_sub
+#print axioms QBIR38.ir_lipschitz
+#print axioms QBIR38.source_bound
+#print axioms QBIR38.source_lipschitz
