@@ -7225,7 +7225,7 @@ theorem regular_congr (a b : X → F) (ha : MemLp a ⊤ μ) (hb : MemLp b ⊤ μ
 -- The integral is absolutely convergent even for a merely measurable density.
 omit [CompleteSpace F] in
 theorem bounded_integrable [SecondCountableTopology X] (a : X → F)
-    (ha : AEStronglyMeasurable a μ) (C : ℝ) (hC : 0 ≤ C)
+    (ha : AEStronglyMeasurable a μ) (C : ℝ) (_hC : 0 ≤ C)
     (hb : ∀ x, ‖a x‖ ≤ C) (f : SchwartzMap X ℂ) :
     Integrable (fun x => f x • a x) μ := by
   have h : Integrable (fun x => C * ‖f x‖) μ := (f.integrable (μ := μ)).norm.const_mul C
@@ -7370,3 +7370,147 @@ end QBIR51Microlocal
 #print axioms QBIR51Microlocal.singular_closed
 #print axioms QBIR51Microlocal.smooth_difference_of_regular
 #print axioms QBIR51Microlocal.wavefront_regular_transfer
+
+
+/-! R52: FHT comparison and summable memory estimates. Generic family_sum adapted from FHTN413ModePairs. -/
+namespace QBIR52
+open Set Filter Topology MeasureTheory QBIR48
+open scoped BigOperators Topology
+theorem dominate {F F' G G' : ℝ → ℝ} {t : ℝ} (ht : 0 ≤ t) (hF : ContinuousOn F (Icc 0 t))
+    (hG : ContinuousOn G (Icc 0 t)) (dF : ∀ s ∈ Ioo 0 t, HasDerivAt F (F' s) s)
+    (dG : ∀ s ∈ Ioo 0 t, HasDerivAt G (G' s) s) (hb : ∀ s ∈ Ioo 0 t, |F' s| ≤ G' s)
+    (F0 : F 0 = 0) (G0 : G 0 = 0) : |F t| ≤ G t := by
+  have z0 : (0 : ℝ) ∈ Icc 0 t := ⟨le_refl _, ht⟩
+  have z1 : t ∈ Icc 0 t := ⟨ht, le_refl _⟩
+  have k1 : ∀ s ∈ Ioo 0 t, HasDerivAt (fun r : ℝ => F r - G r) (F' s - G' s) s := fun s hs =>
+    (dF s hs).sub (dG s hs)
+  have k2 : ∀ s ∈ Ioo 0 t, HasDerivAt (fun r : ℝ => -F r - G r) (-F' s - G' s) s := fun s hs =>
+    (dF s hs).neg.sub (dG s hs)
+  have a1 : AntitoneOn (fun r : ℝ => F r - G r) (Icc 0 t) := by
+    refine antitoneOn_of_deriv_nonpos (convex_Icc 0 t) (hF.sub hG) ?_ ?_
+    · rw [interior_Icc]
+      exact fun s hs => (k1 s hs).differentiableAt.differentiableWithinAt
+    · rw [interior_Icc]
+      intro s hs
+      rw [(k1 s hs).deriv]
+      linarith [(abs_le.1 (hb s hs)).2]
+  have a2 : AntitoneOn (fun r : ℝ => -F r - G r) (Icc 0 t) := by
+    refine antitoneOn_of_deriv_nonpos (convex_Icc 0 t) (hF.neg.sub hG) ?_ ?_
+    · rw [interior_Icc]
+      exact fun s hs => (k2 s hs).differentiableAt.differentiableWithinAt
+    · rw [interior_Icc]
+      intro s hs
+      rw [(k2 s hs).deriv]
+      linarith [(abs_le.1 (hb s hs)).1]
+  have b1 : F t - G t ≤ F 0 - G 0 := a1 z0 z1 ht
+  have b2 : -F t - G t ≤ -F 0 - G 0 := a2 z0 z1 ht
+  rw [F0, G0] at b1 b2
+  rw [abs_le]
+  constructor
+  · linarith
+  · linarith
+
+
+theorem pr_tsum {ι : Type*} {f g b : ι → ℝ} {d : ℝ} (hb : Summable b)
+    (h : ∀ n, Pr (b n) d (f n) (g n)) :
+    Pr (∑' n, b n) d (∑' n, f n) (∑' n, g n) := by
+  have hf : ∀ n, ‖f n‖ ≤ b n := fun n => by
+    rw [Real.norm_eq_abs]
+    exact (h n).1
+  have hg : ∀ n, ‖g n‖ ≤ b n := fun n => by
+    rw [Real.norm_eq_abs]
+    exact (h n).2.1
+  have hs : ∀ n, ‖f n - g n‖ ≤ b n * d := fun n => by
+    rw [Real.norm_eq_abs]
+    exact (h n).2.2
+  have sf : Summable f := Summable.of_norm_bounded hb hf
+  have sg : Summable g := Summable.of_norm_bounded hb hg
+  have e : ∑' n, (f n - g n) = ∑' n, f n - ∑' n, g n := (sf.hasSum.sub sg.hasSum).tsum_eq
+  refine ⟨?_, ?_, ?_⟩
+  · rw [← Real.norm_eq_abs]
+    exact tsum_of_norm_bounded hb.hasSum hf
+  · rw [← Real.norm_eq_abs]
+    exact tsum_of_norm_bounded hb.hasSum hg
+  · rw [← e, ← Real.norm_eq_abs]
+    exact tsum_of_norm_bounded (hb.hasSum.mul_right d) hs
+
+theorem pr_sum {ι : Type*} [Fintype ι] {f g b : ι → ℝ} {d : ℝ}
+    (h : ∀ n, Pr (b n) d (f n) (g n)) : Pr (∑ n, b n) d (∑ n, f n) (∑ n, g n) := by
+  have p := pr_tsum (hasSum_fintype b).summable h
+  rw [tsum_fintype, tsum_fintype, tsum_fintype] at p
+  exact p
+
+
+theorem pr_tail {C q d x y : ℝ} (hd : 0 ≤ d) (q0 : 0 ≤ q) (h : Pr (C * q ^ 3) d x y) :
+    Pr (C * (q ^ 4 + q ^ 5)) d (x * q) (y * q) := by
+  have p := pr_scale (s := q) (τ := q) h (abs_of_nonneg q0).le
+  rw [mul_comm q x, mul_comm q y] at p
+  refine pr_mono hd ?_ p
+  have r := mul_nonneg (pr_nonneg h) (sq_nonneg q)
+  have e : C * (q ^ 4 + q ^ 5) = q * (C * q ^ 3) + C * q ^ 3 * q ^ 2 := by ring
+  rw [e]
+  linarith
+
+structure Twin (R t : ℝ) (g f D b : ℝ → ℝ) : Prop where
+  cg : Continuous g
+  cf : Continuous f
+  bg : ∀ s, 0 ≤ s → |g s| ≤ R
+  bf : ∀ s, 0 ≤ s → |f s| ≤ R
+  D0 : D 0 = 0
+  dD : ∀ s, HasDerivAt D (b s) s
+  b0 : ∀ s, 0 ≤ s → 0 ≤ b s
+  near : ∀ r ∈ Icc 0 t, |g r - f r| ≤ b r
+
+theorem twin_self {R t : ℝ} {g : ℝ → ℝ} (cg : Continuous g) (bg : ∀ s, 0 ≤ s → |g s| ≤ R) :
+    Twin R t g g (fun _ => 0) (fun _ => 0) :=
+  ⟨cg, cg, bg, bg, rfl, fun s => hasDerivAt_const s 0, fun _ _ => le_refl _, fun r _ =>
+    le_of_eq (by rw [sub_self, abs_zero])⟩
+
+
+section
+variable {δ ι : Type*} [Fintype δ]
+theorem family_sum {R T : ℝ} {c : δ → ℝ} {B : δ → ι → ℝ} {term : (ℝ → ℝ) → δ → ι → ℝ → ℝ}
+    (sb : ∀ j, Summable (B j)) (hR : 0 ≤ R) (hT : 0 ≤ T)
+    (cont : ∀ g, Continuous g → ∀ j n, ContinuousOn (term g j n) (Icc 0 T))
+    (one : ∀ t ∈ Icc 0 T, ∀ g f D b : ℝ → ℝ, Twin R t g f D b → ∀ j n,
+      Pr (B j n) (D t) (term g j n t)
+        (term f j n t)) (κ : ℝ) :
+    ∃ L : ℝ, 0 ≤ L ∧
+      (∀ g, Continuous g → (∀ s, 0 ≤ s → |g s| ≤ R) →
+        ContinuousOn (fun t => κ * ∑ j, c j * ∑' n : ι, term g j n t) (Icc 0 T)) ∧
+      ∀ t ∈ Icc 0 T, ∀ g f D b : ℝ → ℝ, Twin R t g f D b →
+        Pr L (D t) (κ * ∑ j, c j * ∑' n : ι, term g j n t)
+          (κ * ∑ j, c j * ∑' n : ι, term f j n t) := by
+  obtain ⟨L, hL⟩ : ∃ L : ℝ, L = |κ| * ∑ j, |c j| * ∑' n : ι, B j n := ⟨_, rfl⟩
+  have both : ∀ t ∈ Icc 0 T, ∀ g f D b : ℝ → ℝ, Twin R t g f D b →
+      Pr L (D t) (κ * ∑ j, c j * ∑' n : ι, term g j n t)
+        (κ * ∑ j, c j * ∑' n : ι, term f j n t) := by
+    intro t ht g f D b W
+    have p : ∀ j : δ, Pr (|c j| * ∑' n : ι, B j n) (D t)
+        (c j * ∑' n : ι, term g j n t) (c j * ∑' n : ι, term f j n t) := fun j =>
+      pr_scale (s := c j) (τ := |c j|) (pr_tsum (sb j) fun n => one t ht g f D b W j n)
+        (le_refl _)
+    have q := pr_scale (s := κ) (τ := |κ|) (pr_sum p) (le_refl _)
+    rw [hL]
+    exact q
+  have zero : ∀ s : ℝ, 0 ≤ s → |(fun _ : ℝ => (0 : ℝ)) s| ≤ R := by
+    intro s _
+    change |(0 : ℝ)| ≤ R
+    rw [abs_zero]
+    exact hR
+  refine ⟨L, pr_nonneg (both 0 ⟨le_refl _, hT⟩ _ _ _ _ (twin_self continuous_const zero)),
+    fun g cg bg => ?_, both⟩
+  have o : ∀ j : δ, ContinuousOn (fun t : ℝ => ∑' n : ι, term g j n t) (Icc 0 T) := by
+    intro j
+    refine continuousOn_tsum (fun n => cont g cg j n) (sb j) fun n t ht => ?_
+    rw [Real.norm_eq_abs]
+    exact (one t ht g g _ _ (twin_self cg bg) j n).1
+  exact continuousOn_const.mul (continuousOn_finsetSum _ fun j _ => continuousOn_const.mul (o j))
+end
+end QBIR52
+#print axioms QBIR52.dominate
+#print axioms QBIR52.pr_tsum
+#print axioms QBIR52.pr_sum
+#print axioms QBIR52.pr_tail
+#print axioms QBIR52.twin_self
+#print axioms QBIR52.family_sum
