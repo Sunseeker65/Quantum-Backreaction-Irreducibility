@@ -7514,3 +7514,61 @@ end QBIR52
 #print axioms QBIR52.pr_tail
 #print axioms QBIR52.twin_self
 #print axioms QBIR52.family_sum
+
+
+/-! R53: FHT N209/N210 summation error transfer and finite low-mode completion. -/
+namespace QBIR53
+open scoped BigOperators
+theorem approx_sum {ι : Type*} {G A E : ι → ℝ} (sA : Summable A) (sE : Summable E)
+    (h : ∀ i, |G i - A i| ≤ E i) : Summable G ∧ |∑' i, G i - ∑' i, A i| ≤ ∑' i, E i := by
+  have hs : ∀ i, ‖G i - A i‖ ≤ E i := fun i => by
+    rw [Real.norm_eq_abs]
+    exact h i
+  have sd : Summable fun i => G i - A i := Summable.of_norm_bounded sE hs
+  have sG : Summable G := (sd.add sA).congr fun i => sub_add_cancel (G i) (A i)
+  refine ⟨sG, ?_⟩
+  have e : ∑' i, (G i - A i) = ∑' i, G i - ∑' i, A i := (sG.hasSum.sub sA.hasSum).tsum_eq
+  rw [← e, ← Real.norm_eq_abs]
+  exact tsum_of_norm_bounded sE.hasSum hs
+
+
+theorem summable_of_step {ι : Type*} {G : ι → ℝ} {w : ℝ} (hw : 0 < w)
+    (h : Summable fun i => w * G i) : Summable G := by
+  refine (h.mul_left w⁻¹).congr fun i => ?_
+  rw [← mul_assoc, inv_mul_cancel₀ hw.ne', one_mul]
+
+/-- One step of the iteration: the sum of w G against its main part. -/
+theorem step_approx {ι : Type*} {G A E : ι → ℝ} {w a b : ℝ} (hw : 0 < w) (sA : Summable A)
+    (sE : Summable E) (h : ∀ i, |w * G i - A i| ≤ E i) (hA : |w * ∑' i, A i - a| ≤ b) {c : ℝ}
+    (hE : w * ∑' i, E i ≤ c) :
+    Summable G ∧ |w * (w * ∑' i, G i) - a| ≤ c + b := by
+  obtain ⟨s, d⟩ := approx_sum (G := fun i => w * G i) sA sE h
+  refine ⟨summable_of_step hw s, ?_⟩
+  have d2 : |w * ∑' i, G i - ∑' i, A i| ≤ ∑' i, E i := by
+    rw [← tsum_mul_left]
+    exact d
+  have e : w * (w * ∑' i, G i) - a =
+      w * (w * ∑' i, G i - ∑' i, A i) + (w * ∑' i, A i - a) := by ring
+  rw [e]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_of_pos hw]
+  have d3 := mul_le_mul_of_nonneg_left d2 hw.le
+  linarith
+
+
+theorem summable_of_tail {ι : Type*} [DecidableEq ι] {k : ι → ℝ} {K2 : ℝ} {f : ι → ℝ} (S : Finset ι)
+    (hS : ∀ n, n ∈ S ↔ k n ≤ K2)
+    (ht : Summable (fun n => if K2 < k n then f n else 0)) : Summable f := by
+  have s1 : Summable (fun n => if n ∈ S then f n else 0) :=
+    summable_of_ne_finset_zero (s := S) (fun n hn => by simp only [hn, ↓reduceIte])
+  refine (s1.add ht).congr fun n => ?_
+  by_cases h : n ∈ S
+  · have h' : ¬ K2 < k n := not_lt.2 ((hS n).1 h)
+    simp only [h, h', ↓reduceIte, add_zero]
+  · have h' : K2 < k n := not_le.1 (fun c => h ((hS n).2 c))
+    simp only [h, h', ↓reduceIte, zero_add]
+end QBIR53
+#print axioms QBIR53.approx_sum
+#print axioms QBIR53.summable_of_step
+#print axioms QBIR53.step_approx
+#print axioms QBIR53.summable_of_tail
