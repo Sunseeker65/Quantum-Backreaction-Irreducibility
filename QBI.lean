@@ -6291,3 +6291,140 @@ end QBIR45
 
 #print axioms QBIR45.relative_quotient
 #print axioms QBIR45.quotient_uv
+
+
+/- R46: FHT N19A scalar support-sensitive microlocal transfer.
+   Original proof bodies retained; matrix-only declarations excluded. -/
+namespace QBIR46
+open MeasureTheory Filter Set Topology FHTN3Wavefront FHTN2Microlocal
+open scoped FourierTransform
+local notation "X" => EuclideanSpace ℝ (Fin 8)
+
+def SupportedRegular (U : Set X) (u : TemperedDistribution X ℂ) (x ξ : X) : Prop :=
+  ∃ χ : Cutoff X, (∀ᶠ y in 𝓝 x, χ.value y = 1) ∧ Function.support χ.value ⊆ U ∧
+    ∃ Γ : Set X, IsOpenCone Γ ∧ ξ ∈ Γ ∧ RapidOn Γ (amplitude u χ)
+
+def SupportedWavefront (U : Set X) (u : TemperedDistribution X ℂ) : Set (X × X) :=
+  {p | p.2 ≠ 0 ∧ ¬ SupportedRegular U u p.1 p.2}
+
+def LocalAgreement (U : Set X) (u v : TemperedDistribution X ℂ) : Prop :=
+  ∀ f : SchwartzMap X ℂ, Function.support (f : X → ℂ) ⊆ U → u f = v f
+
+theorem local_agreement_refl (U : Set X) (u : TemperedDistribution X ℂ) : LocalAgreement U u u :=
+  fun _ _ => rfl
+
+theorem local_agreement_symm {U : Set X} {u v : TemperedDistribution X ℂ}
+    (h : LocalAgreement U u v) : LocalAgreement U v u := fun f hf => (h f hf).symm
+
+theorem local_agreement_trans {U : Set X} {u v w : TemperedDistribution X ℂ}
+    (h : LocalAgreement U u v) (h' : LocalAgreement U v w) : LocalAgreement U u w :=
+  fun f hf => (h f hf).trans (h' f hf)
+
+theorem local_agreement_restrict {U V : Set X} {u v : TemperedDistribution X ℂ}
+    (h : LocalAgreement U u v) (hUV : V ⊆ U) : LocalAgreement V u v := fun f hf => h f (hf.trans hUV)
+
+theorem localized_support (χ : Cutoff X) (ξ : X) :
+    Function.support (localizedTest χ ξ : X → ℂ) ⊆ Function.support χ.value := by
+  intro x hx hzero
+  apply hx
+  rw [localized_test_apply,hzero,zero_mul]
+
+theorem local_amplitude {U : Set X} {u v : TemperedDistribution X ℂ}
+    (h : LocalAgreement U u v) (χ : Cutoff X) (hχ : Function.support χ.value ⊆ U) :
+    amplitude u χ = amplitude v χ := by
+  funext ξ
+  exact h (localizedTest χ ξ) ((localized_support χ ξ).trans hχ)
+
+theorem supported_regular_forget {U : Set X} {u : TemperedDistribution X ℂ} {x ξ : X}
+    (h : SupportedRegular U u x ξ) : RegularAt u x ξ := by
+  obtain ⟨χ,hχ,_,Γ,hΓ,hξ,hR⟩ := h
+  exact ⟨χ,hχ,Γ,hΓ,hξ,hR⟩
+
+theorem supported_regular_mono {U V : Set X} {u : TemperedDistribution X ℂ} {x ξ : X}
+    (hUV : U ⊆ V) (h : SupportedRegular U u x ξ) : SupportedRegular V u x ξ := by
+  obtain ⟨χ,hχ,hs,Γ,hΓ,hξ,hR⟩ := h
+  exact ⟨χ,hχ,hs.trans hUV,Γ,hΓ,hξ,hR⟩
+
+theorem supported_regular_base {U : Set X} {u : TemperedDistribution X ℂ} {x ξ : X}
+    (h : SupportedRegular U u x ξ) : x ∈ U := by
+  obtain ⟨χ,hχ,hs,_,_,_,_⟩ := h
+  apply hs
+  change χ.value x ≠ 0
+  rw [mem_of_mem_nhds hχ]
+  exact one_ne_zero
+
+theorem supported_regular_univ (u : TemperedDistribution X ℂ) (x ξ : X) :
+    SupportedRegular Set.univ u x ξ ↔ RegularAt u x ξ := by
+  constructor
+  · exact supported_regular_forget
+  · rintro ⟨χ,hχ,Γ,hΓ,hξ,hR⟩
+    exact ⟨χ,hχ,Set.subset_univ _,Γ,hΓ,hξ,hR⟩
+
+theorem supported_regular_local_iff {U : Set X} {u v : TemperedDistribution X ℂ}
+    (h : LocalAgreement U u v) (x ξ : X) : SupportedRegular U u x ξ ↔ SupportedRegular U v x ξ := by
+  constructor
+  · rintro ⟨χ,hχ,hs,Γ,hΓ,hξ,hR⟩
+    exact ⟨χ,hχ,hs,Γ,hΓ,hξ,by rwa [← local_amplitude h χ hs]⟩
+  · rintro ⟨χ,hχ,hs,Γ,hΓ,hξ,hR⟩
+    exact ⟨χ,hχ,hs,Γ,hΓ,hξ,by rwa [local_amplitude h χ hs]⟩
+
+theorem supported_wavefront_local {U : Set X} {u v : TemperedDistribution X ℂ}
+    (h : LocalAgreement U u v) : SupportedWavefront U u = SupportedWavefront U v := by
+  ext p
+  change (p.2 ≠ 0 ∧ ¬ SupportedRegular U u p.1 p.2) ↔ (p.2 ≠ 0 ∧ ¬ SupportedRegular U v p.1 p.2)
+  rw [supported_regular_local_iff h]
+
+theorem wavefront_into_supported (U : Set X) (u : TemperedDistribution X ℂ) :
+    wavefront u ⊆ SupportedWavefront U u := by
+  intro p hp
+  exact ⟨hp.1,fun h => hp.2 (supported_regular_forget h)⟩
+
+theorem supported_wavefront_antitone {U V : Set X} (hUV : U ⊆ V) (u : TemperedDistribution X ℂ) :
+    SupportedWavefront V u ⊆ SupportedWavefront U u := by
+  intro p hp
+  exact ⟨hp.1,fun h => hp.2 (supported_regular_mono hUV h)⟩
+
+theorem supported_wavefront_univ (u : TemperedDistribution X ℂ) :
+    SupportedWavefront Set.univ u = wavefront u := by
+  ext p
+  change (p.2 ≠ 0 ∧ ¬ SupportedRegular Set.univ u p.1 p.2) ↔ (p.2 ≠ 0 ∧ ¬ RegularAt u p.1 p.2)
+  rw [supported_regular_univ]
+
+theorem supported_regular_smooth_transfer (U : Set X) (u v : TemperedDistribution X ℂ) (K : X → ℂ)
+    (hK : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) K) (h : SmoothDifference u v K) (x ξ : X) :
+    SupportedRegular U u x ξ ↔ SupportedRegular U v x ξ := by
+  constructor
+  · rintro ⟨χ,hχ,hs,Γ,hΓ,hξ,hR⟩
+    exact ⟨χ,hχ,hs,Γ,hΓ,hξ,(localized_transfer K χ.value (amplitude u χ) (amplitude v χ) hK χ.smooth χ.compact
+      (localized_difference u v K h χ) Γ).mp hR⟩
+  · rintro ⟨χ,hχ,hs,Γ,hΓ,hξ,hR⟩
+    exact ⟨χ,hχ,hs,Γ,hΓ,hξ,(localized_transfer K χ.value (amplitude u χ) (amplitude v χ) hK χ.smooth χ.compact
+      (localized_difference u v K h χ) Γ).mpr hR⟩
+
+theorem supported_wavefront_smooth_transfer (U : Set X) (u v : TemperedDistribution X ℂ) (K : X → ℂ)
+    (hK : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) K) (h : SmoothDifference u v K) :
+    SupportedWavefront U u = SupportedWavefront U v := by
+  ext p
+  change (p.2 ≠ 0 ∧ ¬ SupportedRegular U u p.1 p.2) ↔ (p.2 ≠ 0 ∧ ¬ SupportedRegular U v p.1 p.2)
+  rw [supported_regular_smooth_transfer U u v K hK h]
+
+
+end QBIR46
+
+#print axioms QBIR46.local_agreement_refl
+#print axioms QBIR46.local_agreement_symm
+#print axioms QBIR46.local_agreement_trans
+#print axioms QBIR46.local_agreement_restrict
+#print axioms QBIR46.localized_support
+#print axioms QBIR46.local_amplitude
+#print axioms QBIR46.supported_regular_forget
+#print axioms QBIR46.supported_regular_mono
+#print axioms QBIR46.supported_regular_base
+#print axioms QBIR46.supported_regular_univ
+#print axioms QBIR46.supported_regular_local_iff
+#print axioms QBIR46.supported_wavefront_local
+#print axioms QBIR46.wavefront_into_supported
+#print axioms QBIR46.supported_wavefront_antitone
+#print axioms QBIR46.supported_wavefront_univ
+#print axioms QBIR46.supported_regular_smooth_transfer
+#print axioms QBIR46.supported_wavefront_smooth_transfer
