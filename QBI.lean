@@ -8332,7 +8332,7 @@ open QBIR48 QBIR60
 theorem paired_scale {δ x y : ℝ} (s : ℝ) (h : paired δ x y) :
     paired δ (s*x) (s*y) := by
   obtain ⟨K,hK⟩ := h
-  exact ⟨|s|*K, pr_scale hK (le_refl |s|)⟩
+  exact ⟨|s| * K, pr_scale hK (le_refl |s|)⟩
 
 theorem paired_const {δ : ℝ} (hd : 0 ≤ δ) (x : ℝ) : paired δ x x :=
   ⟨|x|, pr_const hd x⟩
@@ -8357,8 +8357,7 @@ theorem normalized_inverse (k D H L δ : ℝ) (hk : 1 ≤ k)
   · rw [abs_of_nonneg u]; linarith
   · rw [abs_of_nonneg v]; linarith
   have he : k^2/D-k^2/H = -(k^2/D)*(k^2/H)*((D-H)/k^2) := by
-    field_simp [d.ne',h.ne',show k ≠ 0 by linarith]
-    <;> ring
+    field_simp [d.ne',h.ne',show k ≠ 0 by linarith]; ring
   rw [he,abs_mul,abs_mul,abs_neg,abs_of_nonneg u,abs_of_nonneg v,abs_div,
     abs_of_nonneg (sq_nonneg k)]
   have hg' : |D-H|/k^2 ≤ L*δ := by
@@ -8375,7 +8374,6 @@ theorem normalized_correction (k D a b : ℝ) (hk : k ≠ 0) (hD : D ≠ 0) :
       (-1/4)*b*(k^2/D)+(5/16)*a^2*(k^2/D)^2*(1/k^2) := by
   unfold QBIR35.correction
   field_simp [hk,hD]
-  <;> ring
 
 /-- Normalized first correction jet. -/
 theorem normalized_first (k D a b c : ℝ) (hk : k ≠ 0) (hD : D ≠ 0) :
@@ -8384,7 +8382,6 @@ theorem normalized_first (k D a b c : ℝ) (hk : k ≠ 0) (hD : D ≠ 0) :
       (5/8)*a^3*(k^2/D)^3*(1/k^2)^2 := by
   unfold QBIR37Jets.jetFirst
   field_simp [hk,hD]
-  <;> ring
 
 end QBIR61
 #print axioms QBIR61.paired_scale
@@ -8393,3 +8390,81 @@ end QBIR61
 #print axioms QBIR61.normalized_inverse
 #print axioms QBIR61.normalized_correction
 #print axioms QBIR61.normalized_first
+
+namespace QBIR62
+open QBIR48 QBIR60 QBIR61
+
+theorem paired_square {δ x y : ℝ} (hd : 0 ≤ δ) (h : paired δ x y) : paired δ (x^2) (y^2) := by
+  simpa only [pow_two] using paired_mul hd h h
+
+theorem paired_cube {δ x y : ℝ} (hd : 0 ≤ δ) (h : paired δ x y) : paired δ (x^3) (y^3) := by
+  simpa only [pow_succ, pow_one] using paired_mul hd (paired_square hd h) h
+
+theorem paired_fourth {δ x y : ℝ} (hd : 0 ≤ δ) (h : paired δ x y) : paired δ (x^4) (y^4) := by
+  have e (z : ℝ) : (z^2)^2 = z^4 := by ring
+  simpa only [e] using paired_square hd (paired_square hd h)
+
+theorem normalized_second (k D a b c d : ℝ) (hk : k ≠ 0) (hD : D ≠ 0) :
+    k^2*QBIR37Jets.second D a b c d =
+      (-1/4)*d*(k^2/D)+(9/8*a*c+7/8*b^2)*(k^2/D)^2*(1/k^2)-
+      (29/8)*a^2*b*(k^2/D)^3*(1/k^2)^2+(15/8)*a^4*(k^2/D)^4*(1/k^2)^3 := by
+  unfold QBIR37Jets.second
+  field_simp [hk,hD] <;> ring
+
+theorem correction_pair {δ a a' b b' u u' r r' : ℝ} (hd : 0 ≤ δ)
+    (ha : paired δ a a') (hb : paired δ b b') (hu : paired δ u u') (hr : paired δ r r') :
+    paired δ ((-1/4)*b*u+(5/16)*a^2*u^2*r) ((-1/4)*b'*u'+(5/16)*a'^2*u'^2*r') :=
+  paired_add (paired_mul hd (paired_scale (-1/4) hb) hu)
+    (paired_mul hd (paired_mul hd (paired_scale (5/16) (paired_square hd ha)) (paired_square hd hu)) hr)
+
+theorem first_pair {δ a a' b b' c c' u u' r r' : ℝ} (hd : 0 ≤ δ)
+    (ha : paired δ a a') (hb : paired δ b b') (hc : paired δ c c') (hu : paired δ u u') (hr : paired δ r r') :
+    paired δ ((-1/4)*c*u+(7/8)*a*b*u^2*r-(5/8)*a^3*u^3*r^2)
+      ((-1/4)*c'*u'+(7/8)*a'*b'*u'^2*r'-(5/8)*a'^3*u'^3*r'^2) :=
+  paired_sub (paired_add (paired_mul hd (paired_scale (-1/4) hc) hu)
+    (paired_mul hd (paired_mul hd (paired_mul hd (paired_scale (7/8) ha) hb) (paired_square hd hu)) hr))
+    (paired_mul hd (paired_mul hd (paired_scale (5/8) (paired_cube hd ha)) (paired_cube hd hu)) (paired_square hd hr))
+
+theorem second_pair {δ a a' b b' c c' d d' u u' r r' : ℝ} (hd : 0 ≤ δ)
+    (ha : paired δ a a') (hb : paired δ b b') (hc : paired δ c c') (he : paired δ d d')
+    (hu : paired δ u u') (hr : paired δ r r') :
+    paired δ ((-1/4)*d*u+(9/8*a*c+7/8*b^2)*u^2*r-(29/8)*a^2*b*u^3*r^2+(15/8)*a^4*u^4*r^3)
+      ((-1/4)*d'*u'+(9/8*a'*c'+7/8*b'^2)*u'^2*r'-(29/8)*a'^2*b'*u'^3*r'^2+(15/8)*a'^4*u'^4*r'^3) :=
+  paired_add (paired_sub (paired_add (paired_mul hd (paired_scale (-1/4) he) hu)
+    (paired_mul hd (paired_mul hd (paired_add (paired_mul hd (paired_scale (9/8) ha) hc)
+      (paired_scale (7/8) (paired_square hd hb))) (paired_square hd hu)) hr))
+    (paired_mul hd (paired_mul hd (paired_mul hd (paired_scale (29/8) (paired_square hd ha)) hb)
+      (paired_cube hd hu)) (paired_square hd hr)))
+    (paired_mul hd (paired_mul hd (paired_scale (15/8) (paired_fourth hd ha)) (paired_fourth hd hu)) (paired_cube hd hr))
+
+theorem paired_neg {δ x y : ℝ} (h : paired δ x y) : paired δ (-x) (-y) := by
+  obtain ⟨K,hK⟩ := h
+  exact ⟨K,pr_neg hK⟩
+
+theorem residual_pair {δ r r' a a' z z' c c' e e' b b' u u' v v' : ℝ}
+    (hd : 0 ≤ δ) (hr : paired δ r r') (ha : paired δ a a') (hz : paired δ z z')
+    (hc : paired δ c c') (he : paired δ e e') (hb : paired δ b b')
+    (hu : paired δ u u') (hv : paired δ v v') :
+    paired δ ((1/4)*(-e*u+r*z*b*u*v)+(5/16)*((a+r*c)^2*u^2-a^2*v^2))
+      ((1/4)*(-e'*u'+r'*z'*b'*u'*v')+(5/16)*((a'+r'*c')^2*u'^2-a'^2*v'^2)) :=
+  paired_add (paired_scale (1/4) (paired_add (paired_mul hd (paired_neg he) hu)
+    (paired_mul hd (paired_mul hd (paired_mul hd (paired_mul hd hr hz) hb) hu) hv)))
+    (paired_scale (5/16) (paired_sub (paired_mul hd (paired_square hd (paired_add ha (paired_mul hd hr hc))) (paired_square hd hu))
+      (paired_mul hd (paired_square hd ha) (paired_square hd hv))))
+
+theorem residual_extract {k δ x y : ℝ} (hk : 0 < k) (h : paired δ (k^4*x) (k^4*y)) :
+    ∃ L : ℝ, 0 ≤ L ∧ |x-y| ≤ L*δ/k^4 := by
+  obtain ⟨L,hL⟩ := h
+  exact ⟨L,pr_nonneg hL,unnormalize hk hL⟩
+
+end QBIR62
+#print axioms QBIR62.paired_square
+#print axioms QBIR62.paired_cube
+#print axioms QBIR62.paired_fourth
+#print axioms QBIR62.normalized_second
+#print axioms QBIR62.correction_pair
+#print axioms QBIR62.first_pair
+#print axioms QBIR62.second_pair
+#print axioms QBIR62.paired_neg
+#print axioms QBIR62.residual_pair
+#print axioms QBIR62.residual_extract
