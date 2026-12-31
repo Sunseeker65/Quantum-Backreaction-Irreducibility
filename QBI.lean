@@ -8289,7 +8289,6 @@ theorem residual_factor (k D B a b z c e : ℝ) (hk : k ≠ 0)
       (-(b+e/k^2)/(4*B)+b/(4*D))+
         (5*(a+c/k^2)^2/(16*B^2)-5*a^2/(16*D^2)) by ring, hs, hq]
   field_simp [hk,hD,hB]
-  ring
 
 /-- Uniform paired bound for the explicit normalized residual polynomial.
     All constants are independent of the frequency. -/
@@ -8325,3 +8324,72 @@ end QBIR60
 #print axioms QBIR60.residual_factor
 #print axioms QBIR60.residual_polynomial
 #print axioms QBIR60.unnormalize
+
+namespace QBIR61
+open QBIR48 QBIR60
+
+/-- Paired bounds are stable under multiplication by a fixed scalar. -/
+theorem paired_scale {δ x y : ℝ} (s : ℝ) (h : paired δ x y) :
+    paired δ (s*x) (s*y) := by
+  obtain ⟨K,hK⟩ := h
+  exact ⟨|s|*K, pr_scale hK (le_refl |s|)⟩
+
+theorem paired_const {δ : ℝ} (hd : 0 ≤ δ) (x : ℝ) : paired δ x x :=
+  ⟨|x|, pr_const hd x⟩
+
+theorem paired_inv {δ x y b : ℝ} (hd : 0 ≤ δ) (hb : 0 < b)
+    (hx : b ≤ x) (hy : b ≤ y) (h : paired δ x y) : paired δ x⁻¹ y⁻¹ := by
+  obtain ⟨K,hK⟩ := h
+  exact ⟨_, pr_inv hd hb hx hy hK⟩
+
+/-- Normalized inverse frequency, with an explicit common bound independent of k. -/
+theorem normalized_inverse (k D H L δ : ℝ) (hk : 1 ≤ k)
+    (hD : k^2/2 ≤ D) (hH : k^2/2 ≤ H) (hL : 0 ≤ L) (hδ : 0 ≤ δ)
+    (hg : |D-H| ≤ L*δ) : Pr (2+4*L) δ (k^2/D) (k^2/H) := by
+  have hk2 : 1 ≤ k^2 := one_le_pow₀ hk
+  have d : 0 < D := by linarith
+  have h : 0 < H := by linarith
+  have u : 0 ≤ k^2/D := by positivity
+  have v : 0 ≤ k^2/H := by positivity
+  have hu : k^2/D ≤ 2 := (div_le_iff₀ d).2 (by linarith)
+  have hv : k^2/H ≤ 2 := (div_le_iff₀ h).2 (by linarith)
+  refine ⟨?_, ?_, ?_⟩
+  · rw [abs_of_nonneg u]; linarith
+  · rw [abs_of_nonneg v]; linarith
+  have he : k^2/D-k^2/H = -(k^2/D)*(k^2/H)*((D-H)/k^2) := by
+    field_simp [d.ne',h.ne',show k ≠ 0 by linarith]
+    <;> ring
+  rw [he,abs_mul,abs_mul,abs_neg,abs_of_nonneg u,abs_of_nonneg v,abs_div,
+    abs_of_nonneg (sq_nonneg k)]
+  have hg' : |D-H|/k^2 ≤ L*δ := by
+    apply (div_le_iff₀ (by positivity : 0 < k^2)).2
+    exact hg.trans (le_mul_of_one_le_right (mul_nonneg hL hδ) hk2)
+  have hm := mul_le_mul hu hv v (by norm_num : (0:ℝ) ≤ 2)
+  have hh := mul_le_mul hm hg' (by positivity : 0 ≤ |D-H|/k^2)
+    (by norm_num : (0:ℝ) ≤ 2*2)
+  nlinarith only [hh,hδ]
+
+/-- Normalized zeroth correction is a polynomial in bounded jets and inverse frequency. -/
+theorem normalized_correction (k D a b : ℝ) (hk : k ≠ 0) (hD : D ≠ 0) :
+    k^2*QBIR35.correction D a b =
+      (-1/4)*b*(k^2/D)+(5/16)*a^2*(k^2/D)^2*(1/k^2) := by
+  unfold QBIR35.correction
+  field_simp [hk,hD]
+  <;> ring
+
+/-- Normalized first correction jet. -/
+theorem normalized_first (k D a b c : ℝ) (hk : k ≠ 0) (hD : D ≠ 0) :
+    k^2*QBIR37Jets.jetFirst D a b c =
+      (-1/4)*c*(k^2/D)+(7/8)*a*b*(k^2/D)^2*(1/k^2)-
+      (5/8)*a^3*(k^2/D)^3*(1/k^2)^2 := by
+  unfold QBIR37Jets.jetFirst
+  field_simp [hk,hD]
+  <;> ring
+
+end QBIR61
+#print axioms QBIR61.paired_scale
+#print axioms QBIR61.paired_const
+#print axioms QBIR61.paired_inv
+#print axioms QBIR61.normalized_inverse
+#print axioms QBIR61.normalized_correction
+#print axioms QBIR61.normalized_first
