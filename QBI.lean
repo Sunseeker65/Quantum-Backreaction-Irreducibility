@@ -5995,3 +5995,91 @@ end QBIR40
 #print axioms QBIR40.common_source_family
 #print axioms QBIR40.exact_family_dimension
 #print axioms QBIR40.exact_family_failure
+
+
+namespace QBIR41
+open Set
+
+-- Direct transfer from FHT, lines 130524–130554 of the supplied source.
+theorem primitive_le {u u' D δ : ℝ → ℝ} {t : ℝ} (du : ∀ s, HasDerivAt u (u' s) s)
+    (dD : ∀ s, HasDerivAt D (δ s) s) (u0 : u 0 = 0) (D0 : D 0 = 0) (ht : 0 ≤ t)
+    (h : ∀ s ∈ Icc 0 t, |u' s| ≤ δ s) : |u t| ≤ D t := by
+  have z0 : (0 : ℝ) ∈ Icc 0 t := ⟨le_refl _, ht⟩
+  have tt : t ∈ Icc 0 t := ⟨ht, le_refl _⟩
+  have sub : ∀ s ∈ interior (Icc 0 t), s ∈ Icc 0 t := fun s hs => interior_subset hs
+  have mono : ∀ w w' : ℝ → ℝ, (∀ s, HasDerivAt w (w' s) s) → (∀ s ∈ Icc 0 t, 0 ≤ w' s) →
+      w 0 ≤ w t := by
+    intro w w' dw hw
+    exact monotoneOn_of_deriv_nonneg (convex_Icc 0 t)
+      (fun s _ => (dw s).continuousAt.continuousWithinAt)
+      (fun s _ => (dw s).differentiableAt.differentiableWithinAt)
+      (fun s hs => by rw [(dw s).deriv]; exact hw s (sub s hs)) z0 tt ht
+  have a1 := mono (fun s => D s - u s) (fun s => δ s - u' s) (fun s => (dD s).fun_sub (du s))
+    fun s hs => by
+      try beta_reduce
+      linarith [(abs_le.1 (h s hs)).2]
+  have a2 := mono (fun s => D s + u s) (fun s => δ s + u' s) (fun s => (dD s).fun_add (du s))
+    fun s hs => by
+      try beta_reduce
+      linarith [(abs_le.1 (h s hs)).1]
+  try beta_reduce at a1
+  try beta_reduce at a2
+  rw [u0, D0] at a1 a2
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
+theorem linear_deriv (r s : ℝ) : HasDerivAt (fun s : ℝ => r * s) r s := by
+  have h := (hasDerivAt_id' s).const_mul r
+  rw [mul_one] at h
+  exact h
+
+
+/-- Scalar mode difference equation on two distinct backgrounds. -/
+theorem scalar_difference (k m a b q r : ℝ) :
+    -(k^2+m^2*a^2)*q - (-(k^2+m^2*b^2)*r) =
+    -(k^2+m^2*a^2)*(q-r) - m^2*(a^2-b^2)*r := by ring
+
+/-- The energy of the scalar difference cancels the high frequency term. -/
+theorem scalar_gap_energy (k V V1 e p forcing : ℝ) :
+    2*p*(-(k^2+V)*e+forcing)+V1*e^2+2*(k^2+V)*e*p =
+    V1*e^2+2*p*forcing := by ring
+
+/-- Exact derivative identity, without assuming an energy estimate. -/
+theorem scalar_gap_derivative (k : ℝ) (V e p : ℝ → ℝ) (t V1 forcing : ℝ)
+    (hv : HasDerivAt V V1 t) (he : HasDerivAt e (p t) t)
+    (hp : HasDerivAt p (-(k^2+V t)*e t+forcing) t) :
+    HasDerivAt (fun s => p s^2+(k^2+V s)*e s^2)
+      (V1*e t^2+2*p t*forcing) t := by
+  have h := (hp.pow 2).add ((hv.const_add (k^2)).mul (he.pow 2))
+  convert h using 1 <;> ring
+
+/-- Coercivity of the difference energy for positive squared frequency. -/
+theorem scalar_gap_coercive (k V e p : ℝ) (hv : 0 ≤ V) :
+    p^2 ≤ p^2+(k^2+V)*e^2 ∧ k^2*e^2 ≤ p^2+(k^2+V)*e^2 := by
+  constructor <;> nlinarith [sq_nonneg p, sq_nonneg k, sq_nonneg e,
+    mul_nonneg hv (sq_nonneg e), mul_nonneg (sq_nonneg k) (sq_nonneg e)]
+
+/-- The geometric forcing is Lipschitz on bounded scalar backgrounds. -/
+theorem scalar_forcing_bound (m a b r A Q D : ℝ)
+    (ha : |a| ≤ A) (hb : |b| ≤ A) (hr : |r| ≤ Q) (hd : |a-b| ≤ D) :
+    |m^2*(a^2-b^2)*r| ≤ m^2*(2*A*D)*Q := by
+  rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg m)]
+  exact mul_le_mul (mul_le_mul_of_nonneg_left (QBIR38.square_gap a b A D ha hb hd)
+    (sq_nonneg m)) hr (abs_nonneg _) (by positivity)
+
+/-- Integrate a genuine scalar energy derivative using the FHT primitive estimate. -/
+theorem scalar_energy_memory (E F D b : ℝ → ℝ) (t : ℝ)
+    (he : ∀ s, HasDerivAt E (F s) s) (hd : ∀ s, HasDerivAt D (b s) s)
+    (h0 : E 0 = 0) (hd0 : D 0 = 0) (ht : 0 ≤ t)
+    (hf : ∀ s ∈ Icc 0 t, |F s| ≤ b s) : |E t| ≤ D t :=
+  primitive_le he hd h0 hd0 ht hf
+
+end QBIR41
+
+#print axioms QBIR41.primitive_le
+#print axioms QBIR41.linear_deriv
+#print axioms QBIR41.scalar_difference
+#print axioms QBIR41.scalar_gap_energy
+#print axioms QBIR41.scalar_gap_derivative
+#print axioms QBIR41.scalar_gap_coercive
+#print axioms QBIR41.scalar_forcing_bound
+#print axioms QBIR41.scalar_energy_memory
