@@ -6834,12 +6834,12 @@ theorem path_volterra {g f D δ : ℝ → ℝ} {c R T t : ℝ} (hc : 0 ≤ c) (h
   have d1 : ∀ s ∈ Icc 0 t, |pri g s - pri f s| ≤ D t := fun s hs =>
     (primitive_le (u := fun s => pri g s - pri f s) (u' := fun s => g s - f s)
       (fun r => (d_pri cg r).fun_sub (d_pri cf r)) dD
-      (by change pri g 0 - pri f 0 = 0; rw [pri_zero, pri_zero, sub_self]) D0 hs.1
+      (by rw [pri_zero, pri_zero, sub_self]) D0 hs.1
       fun r hr => h r ⟨hr.1, hr.2.trans hs.2⟩).trans (grow s hs)
   have d2 : ∀ s ∈ Icc 0 t, |pri (pri g) s - pri (pri f) s| ≤ D t * T := fun s hs =>
     (primitive_le (u := fun s => pri (pri g) s - pri (pri f) s) (u' := fun s => pri g s - pri f s)
       (fun r => (d_pri (pri_cont cg) r).fun_sub (d_pri (pri_cont cf) r)) (linear_deriv (D t))
-      (by change pri (pri g) 0 - pri (pri f) 0 = 0; rw [pri_zero, pri_zero, sub_self])
+      (by rw [pri_zero, pri_zero, sub_self])
       (mul_zero (D t)) hs.1 fun r hr => d1 r ⟨hr.1, hr.2.trans hs.2⟩).trans
       (mul_le_mul_of_nonneg_left (hs.2.trans ht.2) Dt)
   have d3 : ∀ s ∈ Icc 0 t, |pri (pri (pri g)) s - pri (pri (pri f)) s| ≤ D t * T * T := fun s hs =>
@@ -6847,7 +6847,7 @@ theorem path_volterra {g f D δ : ℝ → ℝ} {c R T t : ℝ} (hc : 0 ≤ c) (h
       (u' := fun s => pri (pri g) s - pri (pri f) s)
       (fun r => (d_pri (pri_cont (pri_cont cg)) r).fun_sub (d_pri (pri_cont (pri_cont cf)) r))
       (linear_deriv (D t * T))
-      (by change pri (pri (pri g)) 0 - pri (pri (pri f)) 0 = 0; rw [pri_zero, pri_zero, sub_self])
+      (by rw [pri_zero, pri_zero, sub_self])
       (mul_zero (D t * T)) hs.1 fun r hr => d2 r ⟨hr.1, hr.2.trans hs.2⟩).trans
       (mul_le_mul_of_nonneg_left (hs.2.trans ht.2) (mul_nonneg Dt hT))
   refine ⟨Dt, fun s hs => ?_⟩
@@ -6954,3 +6954,161 @@ end QBIR48
 #print axioms QBIR48.same_path
 #print axioms QBIR48.cont_Ici
 #print axioms QBIR48.shifted_path_gap
+
+/- R49: FHT N38 geometric counterterms, original proofs, with existing conservation algebra reused. -/
+namespace QBIR49FHT
+abbrev Smooth (f : ℝ → ℝ) := ContDiff ℝ ((⊤ : ENat) : WithTop ENat) f
+theorem smooth_deriv {f : ℝ → ℝ} (h : Smooth f) : Smooth (deriv f) :=
+  (contDiff_infty_iff_deriv.mp h).2
+open Set Filter Topology MeasureTheory
+open scoped Topology BigOperators
+set_option maxHeartbeats 12000000
+
+open FHTN38Geometry
+
+def qarA22Curvature (H : ℝ→ℝ) (t : ℝ) : ℝ := 6*(deriv H t+2*(H t)^2)
+
+def qarA22EinsteinRho (H : ℝ→ℝ) (t : ℝ) : ℝ := 3*(H t)^2
+def qarA22EinsteinP (H : ℝ→ℝ) (t : ℝ) : ℝ := -(2*deriv H t+3*(H t)^2)
+
+def qarA22R2Rho (H : ℝ→ℝ) (t : ℝ) : ℝ :=
+  -6*qarA22Curvature H t*(deriv H t+(H t)^2)+(qarA22Curvature H t)^2/2+6*H t*deriv (qarA22Curvature H) t
+
+def qarA22R2P (H : ℝ→ℝ) (t : ℝ) : ℝ :=
+  2*qarA22Curvature H t*(deriv H t+3*(H t)^2)-(qarA22Curvature H t)^2/2-
+    2*deriv (deriv (qarA22Curvature H)) t-4*H t*deriv (qarA22Curvature H) t
+
+theorem qar_a22_curvature_smooth (H : ℝ→ℝ) (hH : Smooth H) : Smooth (qarA22Curvature H) :=
+  contDiff_const.mul ((smooth_deriv hH).add (contDiff_const.mul (hH.pow 2)))
+
+theorem qar_a22_curvature_derivative (H : ℝ→ℝ) (hH : Smooth H) (t : ℝ) :
+    HasDerivAt (qarA22Curvature H) (6*(deriv (deriv H) t+4*H t*deriv H t)) t := by
+  have h := (hH.differentiable (by simp) t).hasDerivAt
+  have h' := ((smooth_deriv hH).differentiable (by simp) t).hasDerivAt
+  apply ((h'.add ((h.pow 2).const_mul 2)).const_mul 6).congr_deriv
+  ring
+
+theorem qar_a22_einstein_conserved (H : ℝ→ℝ) (hH : Smooth H) :
+    qarA22Conserved H (qarA22EinsteinRho H) (qarA22EinsteinP H) := by
+  intro t
+  have h := (hH.differentiable (by simp) t).hasDerivAt
+  apply ((h.pow 2).const_mul 3).congr_deriv
+  unfold qarA22EinsteinRho qarA22EinsteinP
+  ring
+
+theorem qar_a22_R2_density_derivative (H : ℝ→ℝ) (hH : Smooth H) (t : ℝ) :
+    HasDerivAt (qarA22R2Rho H)
+      (-6*(deriv (qarA22Curvature H) t*(deriv H t+(H t)^2)+qarA22Curvature H t*(deriv (deriv H) t+2*H t*deriv H t))+
+        qarA22Curvature H t*deriv (qarA22Curvature H) t+
+        6*(deriv H t*deriv (qarA22Curvature H) t+H t*deriv (deriv (qarA22Curvature H)) t)) t := by
+  have h := (hH.differentiable (by simp) t).hasDerivAt
+  have h' := ((smooth_deriv hH).differentiable (by simp) t).hasDerivAt
+  have hR := qar_a22_curvature_smooth H hH
+  have hr := (hR.differentiable (by simp) t).hasDerivAt
+  have hr' := ((smooth_deriv hR).differentiable (by simp) t).hasDerivAt
+  have hd := ((((hr.mul (h'.add (h.pow 2))).const_mul (-6)).add ((hr.pow 2).div_const 2)).add ((h.mul hr').const_mul 6))
+  let F : ℝ→ℝ := fun y=> -6*(qarA22Curvature H y*(deriv H y+(H y)^2))+(qarA22Curvature H y)^2/2+6*(H y*deriv (qarA22Curvature H) y)
+  change HasDerivAt F _ t at hd
+  have he : F=qarA22R2Rho H := by
+    funext y
+    dsimp only [F,qarA22R2Rho]
+    ring
+  rw [he] at hd
+  apply hd.congr_deriv
+  change -6*(deriv (qarA22Curvature H) t*(deriv H t+(H t)^2)+qarA22Curvature H t*(deriv (deriv H) t+(2:ℝ)*(H t)^(2-1)*deriv H t))+(2:ℝ)*(qarA22Curvature H t)^(2-1)*deriv (qarA22Curvature H) t/2+6*(deriv H t*deriv (qarA22Curvature H) t+H t*deriv (deriv (qarA22Curvature H)) t)=_
+  ring
+
+theorem qar_a22_R2_conserved (H : ℝ→ℝ) (hH : Smooth H) :
+    qarA22Conserved H (qarA22R2Rho H) (qarA22R2P H) := by
+  intro t
+  apply (qar_a22_R2_density_derivative H hH t).congr_deriv
+  rw [(qar_a22_curvature_derivative H hH t).deriv]
+  unfold qarA22R2Rho qarA22R2P
+  rw [(qar_a22_curvature_derivative H hH t).deriv]
+  unfold qarA22Curvature
+  ring
+
+theorem qar_a22_einstein_trace (H : ℝ→ℝ) (t : ℝ) :
+    -qarA22EinsteinRho H t+3*qarA22EinsteinP H t= -qarA22Curvature H t := by
+  unfold qarA22EinsteinRho qarA22EinsteinP qarA22Curvature; ring
+
+theorem qar_a22_R2_trace (H : ℝ→ℝ) (t : ℝ) :
+    -qarA22R2Rho H t+3*qarA22R2P H t=
+      -6*(deriv (deriv (qarA22Curvature H)) t+3*H t*deriv (qarA22Curvature H) t) := by
+  unfold qarA22R2Rho qarA22R2P
+  have h : qarA22Curvature H t=6*(deriv H t+2*(H t)^2) := rfl
+  linear_combination (-2*qarA22Curvature H t)*h
+
+-- Three independent component structures on this FLRW class. The choice of
+-- finite coefficients is a renormalization condition, not a Hadamard theorem.
+def qarA22FiniteRho (H : ℝ→ℝ) (c0 c1 c2 : ℝ) (t : ℝ) : ℝ :=
+  c0+c1*qarA22EinsteinRho H t+c2*qarA22R2Rho H t
+
+def qarA22FiniteP (H : ℝ→ℝ) (c0 c1 c2 : ℝ) (t : ℝ) : ℝ :=
+  -c0+c1*qarA22EinsteinP H t+c2*qarA22R2P H t
+
+theorem qar_a22_finite_conserved (H : ℝ→ℝ) (hH : Smooth H) (c0 c1 c2 : ℝ) :
+    qarA22Conserved H (qarA22FiniteRho H c0 c1 c2) (qarA22FiniteP H c0 c1 c2) :=
+  qar_a22_conserved_add H _ _ _ _
+    (qar_a22_conserved_add H _ _ _ _ (qar_a22_conserved_cosmological H c0)
+      (qar_a22_conserved_scale H _ _ c1 (qar_a22_einstein_conserved H hH)))
+    (qar_a22_conserved_scale H _ _ c2 (qar_a22_R2_conserved H hH))
+
+theorem qar_a22_finite_state_difference (H ρ σ : ℝ→ℝ) (c0 c1 c2 t : ℝ) :
+    (ρ t+qarA22FiniteRho H c0 c1 c2 t)-(σ t+qarA22FiniteRho H c0 c1 c2 t)=ρ t-σ t := by ring
+
+theorem qar_a22_finite_pressure_difference (H P Q : ℝ→ℝ) (c0 c1 c2 t : ℝ) :
+    (P t+qarA22FiniteP H c0 c1 c2 t)-(Q t+qarA22FiniteP H c0 c1 c2 t)=P t-Q t := by ring
+
+theorem qar_a22_finite_preserves_conservation (H ρ P : ℝ→ℝ) (hH : Smooth H) (h : qarA22Conserved H ρ P)
+    (c0 c1 c2 : ℝ) : qarA22Conserved H (fun t=>ρ t+qarA22FiniteRho H c0 c1 c2 t) (fun t=>P t+qarA22FiniteP H c0 c1 c2 t) :=
+  qar_a22_conserved_add H _ _ _ _ h (qar_a22_finite_conserved H hH c0 c1 c2)
+
+theorem qar_a22_finite_flat_density (c0 c1 c2 t : ℝ) : qarA22FiniteRho (fun _=>0) c0 c1 c2 t=c0 := by
+  simp [qarA22FiniteRho,qarA22EinsteinRho,qarA22R2Rho,qarA22Curvature]
+
+theorem qar_a22_finite_flat_pressure (c0 c1 c2 t : ℝ) : qarA22FiniteP (fun _=>0) c0 c1 c2 t= -c0 := by
+  have h : qarA22Curvature (fun _=>0)=(fun _=>0) := by
+    funext x
+    simp [qarA22Curvature]
+  have hzero : deriv (fun _ : ℝ=>(0:ℝ))=(fun _=>0) := by
+    funext x
+    simp
+  rw [qarA22FiniteP,qarA22EinsteinP,qarA22R2P,h]
+  simp [hzero]
+
+
+end QBIR49FHT
+
+#print axioms QBIR49FHT.smooth_deriv
+#print axioms QBIR49FHT.qar_a22_curvature_smooth
+#print axioms QBIR49FHT.qar_a22_curvature_derivative
+#print axioms QBIR49FHT.qar_a22_einstein_conserved
+#print axioms QBIR49FHT.qar_a22_R2_density_derivative
+#print axioms QBIR49FHT.qar_a22_R2_conserved
+#print axioms QBIR49FHT.qar_a22_einstein_trace
+#print axioms QBIR49FHT.qar_a22_R2_trace
+#print axioms QBIR49FHT.qar_a22_finite_conserved
+#print axioms QBIR49FHT.qar_a22_finite_state_difference
+#print axioms QBIR49FHT.qar_a22_finite_pressure_difference
+#print axioms QBIR49FHT.qar_a22_finite_preserves_conservation
+#print axioms QBIR49FHT.qar_a22_finite_flat_density
+#print axioms QBIR49FHT.qar_a22_finite_flat_pressure
+
+/- R49: EBP package A, general FLRW curvature algebra (physical curvature formulas are inputs). -/
+namespace QBIR49EBP
+noncomputable def ricci (x y : ℝ) : ℝ := 6*(x+y)
+noncomputable def euler (x y : ℝ) : ℝ := 24*x*y
+noncomputable def ricciSq (x y : ℝ) : ℝ := 12*(x^2+x*y+y^2)
+noncomputable def riemannSq (x y : ℝ) : ℝ := 12*(x^2+y^2)
+theorem conformal_weyl_identity (x y : ℝ) :
+    riemannSq x y - 2*ricciSq x y + ricci x y^2/3 = 0 := by
+  unfold riemannSq ricciSq ricci
+  ring
+theorem gauss_bonnet_identity (x y : ℝ) :
+    riemannSq x y - 4*ricciSq x y + ricci x y^2 = euler x y := by
+  unfold riemannSq ricciSq ricci euler
+  ring
+end QBIR49EBP
+#print axioms QBIR49EBP.conformal_weyl_identity
+#print axioms QBIR49EBP.gauss_bonnet_identity
