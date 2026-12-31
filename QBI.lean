@@ -6016,14 +6016,10 @@ theorem primitive_le {u u' D δ : ℝ → ℝ} {t : ℝ} (du : ∀ s, HasDerivAt
       (fun s hs => by rw [(dw s).deriv]; exact hw s (sub s hs)) z0 tt ht
   have a1 := mono (fun s => D s - u s) (fun s => δ s - u' s) (fun s => (dD s).fun_sub (du s))
     fun s hs => by
-      try beta_reduce
       linarith [(abs_le.1 (h s hs)).2]
   have a2 := mono (fun s => D s + u s) (fun s => δ s + u' s) (fun s => (dD s).fun_add (du s))
     fun s hs => by
-      try beta_reduce
       linarith [(abs_le.1 (h s hs)).1]
-  try beta_reduce at a1
-  try beta_reduce at a2
   rw [u0, D0] at a1 a2
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
@@ -6050,7 +6046,7 @@ theorem scalar_gap_derivative (k : ℝ) (V e p : ℝ → ℝ) (t V1 forcing : �
     HasDerivAt (fun s => p s^2+(k^2+V s)*e s^2)
       (V1*e t^2+2*p t*forcing) t := by
   have h := (hp.pow 2).add ((hv.const_add (k^2)).mul (he.pow 2))
-  convert h using 1 <;> ring
+  convert h using 1 <;> simp [Pi.pow_apply] <;> ring
 
 /-- Coercivity of the difference energy for positive squared frequency. -/
 theorem scalar_gap_coercive (k V e p : ℝ) (hv : 0 ≤ V) :
@@ -6064,7 +6060,7 @@ theorem scalar_forcing_bound (m a b r A Q D : ℝ)
     |m^2*(a^2-b^2)*r| ≤ m^2*(2*A*D)*Q := by
   rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg m)]
   exact mul_le_mul (mul_le_mul_of_nonneg_left (QBIR38.square_gap a b A D ha hb hd)
-    (sq_nonneg m)) hr (abs_nonneg _) (by positivity)
+    (sq_nonneg m)) hr (abs_nonneg _) (mul_nonneg (sq_nonneg m) (mul_nonneg (mul_nonneg (by norm_num) ((abs_nonneg a).trans ha)) ((abs_nonneg _).trans hd)))
 
 /-- Integrate a genuine scalar energy derivative using the FHT primitive estimate. -/
 theorem scalar_energy_memory (E F D b : ℝ → ℝ) (t : ℝ)
@@ -6083,3 +6079,53 @@ end QBIR41
 #print axioms QBIR41.scalar_gap_coercive
 #print axioms QBIR41.scalar_forcing_bound
 #print axioms QBIR41.scalar_energy_memory
+
+
+namespace QBIR42
+open Set
+
+/-- The forcing term can be absorbed into the energy without a frequency loss. -/
+theorem forcing_absorption (p f : ℝ) : 2*p*f ≤ p^2+f^2 := by
+  nlinarith [sq_nonneg (p-f)]
+
+/-- Uniform differential inequality for the scalar gap, for k² ≥ 1. -/
+theorem gap_differential_bound (k V V1 e p f M : ℝ)
+    (hk : 1 ≤ k^2) (hv : 0 ≤ V) (hm : |V1| ≤ M) :
+    V1*e^2+2*p*f ≤ (M+1)*(p^2+(k^2+V)*e^2)+f^2 := by
+  have hM : 0 ≤ M := (abs_nonneg _).trans hm
+  have he : e^2 ≤ p^2+(k^2+V)*e^2 := by
+    nlinarith [sq_nonneg p, mul_nonneg (sub_nonneg.mpr hk) (sq_nonneg e),
+      mul_nonneg hv (sq_nonneg e)]
+  have hp := (QBIR41.scalar_gap_coercive k V e p hv).1
+  have hV : V1 ≤ M := (le_abs_self _).trans hm
+  have h1 := mul_le_mul_of_nonneg_right hV (sq_nonneg e)
+  have h2 := mul_le_mul_of_nonneg_left he hM
+  linarith [forcing_absorption p f]
+
+/-- Exact integrating-factor derivative for a scalar differential inequality. -/
+theorem weighted_derivative (E : ℝ → ℝ) (C t F : ℝ)
+    (h : HasDerivAt E F t) :
+    HasDerivAt (fun s => Real.exp (-C*s)*E s)
+      (Real.exp (-C*t)*(F-C*E t)) t := by
+  have he := ((QBIR41.linear_deriv (-C) t).exp).mul h
+  convert he using 1 <;> ring
+
+/-- The integrating factor removes the energy term pointwise. -/
+theorem weighted_upper (C t E F B : ℝ) (h : F ≤ C*E+B) :
+    Real.exp (-C*t)*(F-C*E) ≤ Real.exp (-C*t)*B := by
+  exact mul_le_mul_of_nonneg_left (by linarith) (Real.exp_pos _).le
+
+/-- Recover the unweighted estimate from an integrating-factor estimate. -/
+theorem recover_energy (C t E B : ℝ)
+    (h : Real.exp (-C*t)*E ≤ B) : E ≤ Real.exp (C*t)*B := by
+  have h1 := mul_le_mul_of_nonneg_left h (Real.exp_pos (C*t)).le
+  rw [← mul_assoc, ← Real.exp_add, show C*t + -C*t = 0 by ring, Real.exp_zero, one_mul] at h1
+  exact h1
+
+end QBIR42
+
+#print axioms QBIR42.forcing_absorption
+#print axioms QBIR42.gap_differential_bound
+#print axioms QBIR42.weighted_derivative
+#print axioms QBIR42.weighted_upper
+#print axioms QBIR42.recover_energy
