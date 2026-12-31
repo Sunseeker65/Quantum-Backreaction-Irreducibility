@@ -7716,6 +7716,7 @@ theorem jet_inv {p : ℝ} (hp : 0 < p) (q : ℝ) : Jet p q (fun x => x⁻¹) := 
     have d := ((hasDerivAt_pow (n + 1) x).fun_inv (pow_ne_zero _ x0)).const_mul
       ((-1) ^ n * (n.factorial : ℝ))
     refine d.congr_deriv ?_
+    change _ = (-1 : ℝ) ^ (n + 1) * ((n + 1).factorial : ℝ) * (x ^ (n + 1 + 1))⁻¹
     rw [Nat.factorial_succ, Nat.add_sub_cancel, Nat.cast_mul, div_eq_mul_inv, ← inv_pow, ← inv_pow,
       ← inv_pow]
     have e2 : x ^ n * x⁻¹ ^ n = 1 := by rw [← mul_pow, e, one_pow]
@@ -7993,7 +7994,7 @@ theorem iter_tsum_zero (a : G) (f : G → ℂ) (hf : Summable f) (n : ℕ) : (�
   delta_tsum_zero a _ (iter_summable a f hf n)
 
 theorem norm_summable_mul_bounded {ι : Type*} (f g : ι → ℂ) (hf : Summable (fun m => ‖f m‖))
-    (B : ℝ) (hB : 0 ≤ B) (hg : ∀ m, ‖g m‖ ≤ B) : Summable (fun m => ‖f m*g m‖) := by
+    (B : ℝ) (_hB : 0 ≤ B) (hg : ∀ m, ‖g m‖ ≤ B) : Summable (fun m => ‖f m*g m‖) := by
   apply (hf.mul_right B).of_nonneg_of_le (fun m => norm_nonneg _)
   intro m
   exact (norm_mul _ _).le.trans (mul_le_mul_of_nonneg_left (hg m) (norm_nonneg _))
@@ -8023,3 +8024,80 @@ end QBIR56
 #print axioms QBIR56.iter_tsum_zero
 #print axioms QBIR56.norm_summable_mul_bounded
 #print axioms QBIR56.norm_summable_translate
+
+
+namespace QBIR57
+open Set
+
+/- Scalar analogue of the FHT mode-energy cancellation. A,B,C are the
+   position variance, mixed covariance and momentum variance. -/
+theorem covariance_determinant (A B C D : ℝ) :
+    (2*B)*C+A*(-2*D*B)-2*B*(C-D*A)=0 := by ring
+
+/-- The WKB trial covariance has the canonical pure-state determinant. -/
+theorem trial_determinant (W U : ℝ) (hW : W ≠ 0) :
+    (1/(2*W))*(W/2+U^2/(8*W^3))-(-U/(4*W^2))^2=1/4 := by
+  field_simp [hW]
+  all_goals ring
+
+/-- The mixed covariance defect is precisely the WKB residual times A. -/
+theorem trial_mixed_defect (D W U V : ℝ) (hW : W ≠ 0) :
+    -V/(4*W^2)+U^2/(2*W^3)-(W/2+U^2/(8*W^3))+D/(2*W) =
+      (D-W^2-V/(2*W)+3*U^2/(4*W^2))/(2*W) := by
+  field_simp [hW]
+  all_goals ring
+
+/-- The momentum covariance defect contains the same residual. -/
+theorem trial_momentum_defect (D W U V : ℝ) (hW : W ≠ 0) :
+    U/2+U*V/(4*W^3)-3*U^3/(8*W^4)+2*D*(-U/(4*W^2)) =
+      -U/(2*W^2)*(D-W^2-V/(2*W)+3*U^2/(4*W^2)) := by
+  field_simp [hW]
+  all_goals ring
+
+/-- The stiff frequency terms cancel in the covariance error energy. -/
+theorem covariance_energy_derivative (D X Y Z : ℝ → ℝ) (t d F G : ℝ)
+    (hd : HasDerivAt D d t) (hx : HasDerivAt X (2*Y t) t)
+    (hy : HasDerivAt Y (Z t-D t*X t+F) t)
+    (hz : HasDerivAt Z (-2*D t*Y t+G) t) :
+    HasDerivAt (fun s => D s^2*X s^2+2*D s*Y s^2+Z s^2)
+      (2*D t*d*X t^2+2*d*Y t^2+4*D t*Y t*F+2*Z t*G) t := by
+  have h := (((hd.pow 2).mul (hx.pow 2)).add
+    ((hd.const_mul 2).mul (hy.pow 2))).add (hz.pow 2)
+  convert h using 1
+  all_goals simp [Pi.pow_apply]
+  all_goals ring
+
+/-- A frequency-independent energy inequality for the subtracted covariance. -/
+theorem covariance_energy_bound (D d X Y Z F G M : ℝ)
+    (hD : 0 ≤ D) (hM : 0 ≤ M) (hd : d ≤ M*D) :
+    2*D*d*X^2+2*d*Y^2+4*D*Y*F+2*Z*G ≤
+      (2*M+1)*(D^2*X^2+2*D*Y^2+Z^2)+2*D*F^2+G^2 := by
+  have h1 := mul_le_mul_of_nonneg_right hd (show 0 ≤ 2*D*X^2 by positivity)
+  have h2 := mul_le_mul_of_nonneg_right hd (show 0 ≤ 2*Y^2 by positivity)
+  have h3 := mul_nonneg (show 0 ≤ 2*D by positivity) (sq_nonneg (Y-F))
+  have h4 := sq_nonneg (Z-G)
+  have h5 := mul_nonneg hM (sq_nonneg Z)
+  have h6 := mul_nonneg hM (mul_nonneg hD (sq_nonneg Y))
+  have h7 := mul_nonneg (sq_nonneg D) (sq_nonneg X)
+  nlinarith only [h1,h2,h3,h4,h5,h6,h7]
+
+/-- Extract the position-variance error with two powers of frequency gained
+    in the squared energy. -/
+theorem covariance_position_gain (k D X Y Z E : ℝ)
+    (hk : 0 < k) (hd : k^2 ≤ D)
+    (he : D^2*X^2+2*D*Y^2+Z^2 ≤ E) : X^2 ≤ E/k^4 := by
+  have hD : 0 ≤ D := (sq_nonneg k).trans hd
+  have h1 : k^4 ≤ D^2 := by
+    nlinarith [mul_nonneg (sub_nonneg.mpr hd) (add_nonneg hD (sq_nonneg k))]
+  apply (le_div_iff₀ (pow_pos hk 4)).2
+  have h2 := mul_le_mul_of_nonneg_right h1 (sq_nonneg X)
+  nlinarith [mul_nonneg hD (sq_nonneg Y), sq_nonneg Z]
+
+end QBIR57
+#print axioms QBIR57.covariance_determinant
+#print axioms QBIR57.trial_determinant
+#print axioms QBIR57.trial_mixed_defect
+#print axioms QBIR57.trial_momentum_defect
+#print axioms QBIR57.covariance_energy_derivative
+#print axioms QBIR57.covariance_energy_bound
+#print axioms QBIR57.covariance_position_gain
