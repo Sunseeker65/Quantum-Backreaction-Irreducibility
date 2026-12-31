@@ -8167,3 +8167,78 @@ end QBIR58
 #print axioms QBIR58.covariance_integrated
 #print axioms QBIR58.position_sixth
 #print axioms QBIR58.radial_position
+
+namespace QBIR59
+open Set
+
+/-- Subtract two residual covariance systems without losing the stiff cancellation. -/
+theorem difference_system (D H X Y Z U V W dF dG : ℝ) :
+    (Z-D*X)-(W-H*U)+dF = (Z-W)-D*(X-U)+(dF-(D-H)*U) ∧
+    -2*D*Y-(-2*H*V)+dG = -2*D*(Y-V)+(dG-2*(D-H)*V) := by
+  constructor <;> ring
+
+/-- The new forcing consists of residual variation and background variation. -/
+theorem difference_forcing (D L U V F G : ℝ) (hD : 0 ≤ D) :
+    2*D*(F-L*U)^2+(G-2*L*V)^2 ≤
+      4*D*F^2+2*G^2+4*D*L^2*U^2+8*L^2*V^2 := by
+  have h1 := mul_nonneg (show 0 ≤ 2*D by positivity) (sq_nonneg (F+L*U))
+  have h2 := sq_nonneg (G+2*L*V)
+  nlinarith only [h1,h2]
+
+/-- The geometric forcing is bounded by the reference error energy,
+    with an additional inverse frequency-squared gain. -/
+theorem geometric_forcing (D H L U V W E : ℝ) (hD : 0 ≤ D)
+    (hH : 0 < H) (hc : D ≤ 2*H)
+    (he : H^2*U^2+2*H*V^2+W^2 ≤ E) :
+    4*D*L^2*U^2+8*L^2*V^2 ≤ 8*L^2*E/H := by
+  apply (le_div_iff₀ hH).2
+  have h1 := mul_le_mul_of_nonneg_right hc (show 0 ≤ 4*H*L^2*U^2 by positivity)
+  have h2 := mul_le_mul_of_nonneg_left he (show 0 ≤ 8*L^2 by positivity)
+  have h3 : 0 ≤ 8*L^2*H*V^2 := by positivity
+  have h4 : 0 ≤ 8*L^2*W^2 := by positivity
+  nlinarith only [h1,h2,h3,h4]
+
+/-- Integrate the difference system on a common time interval. -/
+theorem integrated_difference (D H X Y Z U V W d F G P Q : ℝ → ℝ)
+    (M B t : ℝ) (hM : 0 ≤ M) (hB : 0 ≤ B) (ht : 0 ≤ t)
+    (hd : ∀ s, HasDerivAt D (d s) s)
+    (hx : ∀ s, HasDerivAt X (2*Y s) s)
+    (hy : ∀ s, HasDerivAt Y (Z s-D s*X s+F s) s)
+    (hz : ∀ s, HasDerivAt Z (-2*D s*Y s+G s) s)
+    (hu : ∀ s, HasDerivAt U (2*V s) s)
+    (hv : ∀ s, HasDerivAt V (W s-H s*U s+P s) s)
+    (hw : ∀ s, HasDerivAt W (-2*H s*V s+Q s) s)
+    (hp : ∀ s ∈ Icc 0 t, 0 ≤ D s)
+    (hm : ∀ s ∈ Icc 0 t, d s ≤ M*D s)
+    (hb : ∀ s ∈ Icc 0 t, 2*D s*(F s-P s-(D s-H s)*U s)^2+
+      (G s-Q s-2*(D s-H s)*V s)^2 ≤ B) :
+    D t^2*(X t-U t)^2+2*D t*(Y t-V t)^2+(Z t-W t)^2 ≤
+      Real.exp ((2*M+1)*t)*(D 0^2*(X 0-U 0)^2+2*D 0*(Y 0-V 0)^2+
+        (Z 0-W 0)^2+B*t) := by
+  apply QBIR58.covariance_integrated D (fun s => X s-U s) (fun s => Y s-V s)
+    (fun s => Z s-W s) d (fun s => F s-P s-(D s-H s)*U s)
+    (fun s => G s-Q s-2*(D s-H s)*V s) M B t hM hB ht hd
+  · intro s
+    convert (hx s).sub (hu s) using 1 <;> ring
+  · intro s
+    convert (hy s).sub (hv s) using 1 <;> ring
+  · intro s
+    convert (hz s).sub (hw s) using 1 <;> ring
+  · exact hp
+  · exact hm
+  · exact hb
+
+/-- The integrated difference energy yields a radial Lipschitz majorant. -/
+theorem radial_difference (k D X Y Z A δ : ℝ) (hk : 0 < k)
+    (hA : 0 ≤ A) (hδ : 0 ≤ δ)
+    (hd : k^2 ≤ D) (he : D^2*X^2+2*D*Y^2+Z^2 ≤ (A*δ)^2/k^8) :
+    |k^2*X| ≤ A*δ/k^4 :=
+  QBIR58.radial_position k X (A*δ) hk
+    (QBIR58.position_sixth k D X Y Z (A*δ) hk (mul_nonneg hA hδ) hd he)
+
+end QBIR59
+#print axioms QBIR59.difference_system
+#print axioms QBIR59.difference_forcing
+#print axioms QBIR59.geometric_forcing
+#print axioms QBIR59.integrated_difference
+#print axioms QBIR59.radial_difference
