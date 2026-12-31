@@ -6556,3 +6556,401 @@ end QBIR47EBP
 #print axioms QBIR47EBP.b_weighted_difference_derivative
 #print axioms QBIR47EBP.c_weighted_difference_constant
 #print axioms QBIR47EBP.density_unique
+
+
+/- R48: FHT paired estimates, primitive calculus, clipping and Volterra path control. Original source ranges 123019–123374, 123541–123543, 130481–130760 (selected blocks). -/
+namespace QBIR48
+open Set MeasureTheory Filter Topology
+open scoped Interval
+open QBIR41 (primitive_le linear_deriv)
+def Pr (K d x y : ℝ) : Prop := |x| ≤ K ∧ |y| ≤ K ∧ |x - y| ≤ K * d
+
+theorem pr_nonneg {K d x y : ℝ} (h : Pr K d x y) : 0 ≤ K := (abs_nonneg x).trans h.1
+
+theorem pr_mono {K L d x y : ℝ} (hd : 0 ≤ d) (hKL : K ≤ L) (h : Pr K d x y) : Pr L d x y :=
+  ⟨h.1.trans hKL, h.2.1.trans hKL, h.2.2.trans (mul_le_mul_of_nonneg_right hKL hd)⟩
+
+theorem pr_const {d : ℝ} (hd : 0 ≤ d) (x : ℝ) : Pr |x| d x x := by
+  refine ⟨le_refl _, le_refl _, ?_⟩
+  rw [sub_self, abs_zero]
+  exact mul_nonneg (abs_nonneg x) hd
+
+theorem pr_add {K L d x y u v : ℝ} (h : Pr K d x y) (g : Pr L d u v) :
+    Pr (K + L) d (x + u) (y + v) := by
+  refine ⟨(abs_add_le _ _).trans (add_le_add h.1 g.1),
+    (abs_add_le _ _).trans (add_le_add h.2.1 g.2.1), ?_⟩
+  have e : x + u - (y + v) = (x - y) + (u - v) := by ring
+  rw [e, add_mul]
+  exact (abs_add_le _ _).trans (add_le_add h.2.2 g.2.2)
+
+theorem pr_neg {K d x y : ℝ} (h : Pr K d x y) : Pr K d (-x) (-y) := by
+  refine ⟨by rw [abs_neg]; exact h.1, by rw [abs_neg]; exact h.2.1, ?_⟩
+  have e : -x - -y = -(x - y) := by ring
+  rw [e, abs_neg]
+  exact h.2.2
+
+theorem pr_sub {K L d x y u v : ℝ} (h : Pr K d x y) (g : Pr L d u v) :
+    Pr (K + L) d (x - u) (y - v) := by
+  rw [sub_eq_add_neg, sub_eq_add_neg]
+  exact pr_add h (pr_neg g)
+
+theorem pr_mul {K L d x y u v : ℝ} (hd : 0 ≤ d) (h : Pr K d x y) (g : Pr L d u v) :
+    Pr (2 * (K * L)) d (x * u) (y * v) := by
+  have hK := pr_nonneg h
+  have hL := pr_nonneg g
+  have hKL := mul_nonneg hK hL
+  have b1 : |x * u| ≤ K * L := by
+    rw [abs_mul]
+    exact mul_le_mul h.1 g.1 (abs_nonneg _) hK
+  have b2 : |y * v| ≤ K * L := by
+    rw [abs_mul]
+    exact mul_le_mul h.2.1 g.2.1 (abs_nonneg _) hK
+  refine ⟨b1.trans (by linarith), b2.trans (by linarith), ?_⟩
+  have e : x * u - y * v = x * (u - v) + (x - y) * v := by ring
+  have c1 : |x * (u - v)| ≤ K * (L * d) := by
+    rw [abs_mul]
+    exact mul_le_mul h.1 g.2.2 (abs_nonneg _) hK
+  have c2 : |(x - y) * v| ≤ K * d * L := by
+    rw [abs_mul]
+    exact mul_le_mul h.2.2 g.2.1 (abs_nonneg _) (mul_nonneg hK hd)
+  rw [e]
+  refine (abs_add_le _ _).trans ?_
+  linarith
+
+/-- A common factor of size at most τ. -/
+theorem pr_scale {K d x y s τ : ℝ} (h : Pr K d x y) (hs : |s| ≤ τ) :
+    Pr (τ * K) d (s * x) (s * y) := by
+  have hK := pr_nonneg h
+  have hτ : 0 ≤ τ := (abs_nonneg s).trans hs
+  refine ⟨?_, ?_, ?_⟩
+  · rw [abs_mul]
+    exact mul_le_mul hs h.1 (abs_nonneg _) hτ
+  · rw [abs_mul]
+    exact mul_le_mul hs h.2.1 (abs_nonneg _) hτ
+  · rw [← mul_sub, abs_mul, mul_assoc]
+    exact mul_le_mul hs h.2.2 (abs_nonneg _) hτ
+
+theorem pr_inv {K b d x y : ℝ} (hd : 0 ≤ d) (hb : 0 < b) (hx : b ≤ x) (hy : b ≤ y)
+    (h : Pr K d x y) : Pr (b⁻¹ + b⁻¹ * b⁻¹ * K) d x⁻¹ y⁻¹ := by
+  have hK := pr_nonneg h
+  have x0 : 0 < x := hb.trans_le hx
+  have y0 : 0 < y := hb.trans_le hy
+  have bi : 0 < b⁻¹ := inv_pos.2 hb
+  have ix : x⁻¹ ≤ b⁻¹ := inv_anti₀ hb hx
+  have iy : y⁻¹ ≤ b⁻¹ := inv_anti₀ hb hy
+  have ax : |x⁻¹| ≤ b⁻¹ := by
+    rw [abs_of_pos (inv_pos.2 x0)]
+    exact ix
+  have ay : |y⁻¹| ≤ b⁻¹ := by
+    rw [abs_of_pos (inv_pos.2 y0)]
+    exact iy
+  have p0 : 0 ≤ b⁻¹ * b⁻¹ * K := mul_nonneg (mul_pos bi bi).le hK
+  refine ⟨ax.trans (by linarith), ay.trans (by linarith), ?_⟩
+  have e : x⁻¹ - y⁻¹ = -(x⁻¹ * y⁻¹ * (x - y)) := by
+    have e1 : x * x⁻¹ = 1 := mul_inv_cancel₀ x0.ne'
+    have e2 : y * y⁻¹ = 1 := mul_inv_cancel₀ y0.ne'
+    linear_combination y⁻¹ * e1 - x⁻¹ * e2
+  rw [e, abs_neg, abs_mul, abs_mul]
+  have m1 := mul_le_mul ax ay (abs_nonneg _) bi.le
+  have m2 := mul_le_mul m1 h.2.2 (abs_nonneg _) (mul_pos bi bi).le
+  have m3 := mul_nonneg bi.le hd
+  linarith
+
+theorem log_diff {b x y : ℝ} (hb : 0 < b) (hx : b ≤ x) (hy : b ≤ y) :
+    Real.log x - Real.log y ≤ b⁻¹ * |x - y| := by
+  have x0 : 0 < x := hb.trans_le hx
+  have y0 : 0 < y := hb.trans_le hy
+  rw [← Real.log_div x0.ne' y0.ne']
+  refine (Real.log_le_sub_one_of_pos (div_pos x0 y0)).trans ?_
+  have e : x / y - 1 = y⁻¹ * (x - y) := by
+    have e2 : y * y⁻¹ = 1 := mul_inv_cancel₀ y0.ne'
+    rw [div_eq_mul_inv]
+    linear_combination e2
+  rw [e]
+  have m1 := mul_le_mul_of_nonneg_left (le_abs_self (x - y)) (inv_pos.2 y0).le
+  have m2 := mul_le_mul_of_nonneg_right (inv_anti₀ hb hy) (abs_nonneg (x - y))
+  exact m1.trans m2
+
+theorem log_size {K b x : ℝ} (hb : 0 < b) (hx : b ≤ x) (hK : |x| ≤ K) :
+    |Real.log x| ≤ K + b⁻¹ := by
+  have x0 : 0 < x := hb.trans_le hx
+  have bi : 0 < b⁻¹ := inv_pos.2 hb
+  have h1 := Real.log_le_sub_one_of_pos x0
+  have h2 := Real.log_le_sub_one_of_pos (inv_pos.2 x0)
+  rw [Real.log_inv] at h2
+  have h3 := inv_anti₀ hb hx
+  have h4 := le_abs_self x
+  rw [abs_le]
+  constructor
+  · linarith [abs_nonneg x]
+  · linarith
+
+theorem pr_log {K b d x y : ℝ} (hd : 0 ≤ d) (hb : 0 < b) (hx : b ≤ x) (hy : b ≤ y)
+    (h : Pr K d x y) : Pr (K + b⁻¹ + b⁻¹ * K) d (Real.log x) (Real.log y) := by
+  have hK := pr_nonneg h
+  have bi : 0 < b⁻¹ := inv_pos.2 hb
+  have p0 := mul_nonneg bi.le hK
+  refine ⟨(log_size hb hx h.1).trans (by linarith), (log_size hb hy h.2.1).trans (by linarith), ?_⟩
+  have m := mul_le_mul_of_nonneg_left h.2.2 bi.le
+  have p1 := mul_nonneg (add_nonneg hK bi.le) hd
+  have l1 := log_diff hb hx hy
+  have l2 := log_diff hb hy hx
+  rw [abs_sub_comm] at l2
+  have e : (K + b⁻¹ + b⁻¹ * K) * d = (K + b⁻¹) * d + b⁻¹ * (K * d) := by ring
+  rw [e, abs_le]
+  constructor
+  · linarith
+  · linarith
+
+
+noncomputable def pri (g : ℝ → ℝ) (t : ℝ) : ℝ := ∫ s in (0 : ℝ)..t, g s
+
+theorem pri_zero (g : ℝ → ℝ) : pri g 0 = 0 := intervalIntegral.integral_same
+
+theorem d_pri {g : ℝ → ℝ} (hg : Continuous g) (t : ℝ) : HasDerivAt (pri g) (g t) t :=
+  (hg.integral_hasStrictDerivAt 0 t).hasDerivAt
+
+theorem pri_cont {g : ℝ → ℝ} (hg : Continuous g) : Continuous (pri g) :=
+  continuous_iff_continuousAt.2 fun t => (d_pri hg t).continuousAt
+
+theorem pri_sub {g f : ℝ → ℝ} (hg : Continuous g) (hf : Continuous f) (t : ℝ) :
+    pri (fun s => g s - f s) t = pri g t - pri f t :=
+  intervalIntegral.integral_sub (hg.intervalIntegrable 0 t) (hf.intervalIntegrable 0 t)
+
+
+noncomputable def acc (g : ℝ → ℝ) (t : ℝ) : ℝ := pri g t
+noncomputable def vel (c : ℝ) (g : ℝ → ℝ) (t : ℝ) : ℝ := c + pri (pri g) t
+noncomputable def scl (c : ℝ) (g : ℝ → ℝ) (t : ℝ) : ℝ := c * t + pri (pri (pri g)) t
+
+/-! ### Cutting off large values -/
+
+noncomputable def trim (R x : ℝ) : ℝ := max (-R) (min R x)
+
+theorem trim_abs {R : ℝ} (hR : 0 ≤ R) (x : ℝ) : |trim R x| ≤ R :=
+  abs_le.2 ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
+
+theorem trim_lip (R x y : ℝ) : |trim R x - trim R y| ≤ |x - y| := by
+  unfold trim
+  have h1 := abs_max_sub_max_le_abs (min R x) (min R y) (-R)
+  rw [max_comm (min R x), max_comm (min R y)] at h1
+  have h2 := abs_min_sub_min_le_max R x R y
+  rw [sub_self, abs_zero, max_eq_right (abs_nonneg (x - y))] at h2
+  exact h1.trans h2
+
+theorem trim_eq {R x : ℝ} (h : |x| ≤ R) : trim R x = x := by
+  have h1 := abs_le.1 h
+  unfold trim
+  rw [min_eq_right h1.2, max_eq_right h1.1]
+
+theorem trim_continuous (R : ℝ) : Continuous (trim R) := by
+  unfold trim
+  exact continuous_const.max (continuous_const.min continuous_id)
+
+/-- If the value after the cut is smaller than R, then nothing was cut. -/
+theorem trim_inactive {R x : ℝ} (h : |trim R x| < R) : trim R x = x := by
+  have h1 := abs_lt.1 h
+  unfold trim at h1 ⊢
+  have h2 : min R x < R := lt_of_le_of_lt (le_max_right _ _) h1.2
+  have h3 : x < R := by
+    rcases min_lt_iff.1 h2 with h | h
+    · exact absurd h (lt_irrefl _)
+    · exact h
+  rw [min_eq_right h3.le] at h1 ⊢
+  have h4 : -R < x := by
+    rcases lt_max_iff.1 h1.1 with h | h
+    · exact absurd h (lt_irrefl _)
+    · exact h
+  exact max_eq_right h4.le
+
+
+/-- Bound for all data of a path on [0, T]. -/
+noncomputable def pathK (c R T : ℝ) : ℝ := c * (1 + T) + (R + 1) * (1 + T) ^ 3
+
+theorem pathK_facts {c R T : ℝ} (hc : 0 ≤ c) (hR : 0 ≤ R) (hT : 0 ≤ T) :
+    1 ≤ pathK c R T ∧ T ≤ pathK c R T ∧ T ^ 2 ≤ pathK c R T ∧ R ≤ pathK c R T ∧
+      R * T ≤ pathK c R T ∧ c + R * T ^ 2 ≤ pathK c R T ∧
+      c * T + R * T ^ 3 ≤ pathK c R T := by
+  have t2 := pow_nonneg hT 2
+  have t3 := pow_nonneg hT 3
+  have r1 := mul_nonneg hR hT
+  have r2 := mul_nonneg hR t2
+  have r3 := mul_nonneg hR t3
+  have c1 := mul_nonneg hc hT
+  have e : pathK c R T = c + c * T + (R + 3 * (R * T) + 3 * (R * T ^ 2) + R * T ^ 3 + 1 + 3 * T +
+      3 * T ^ 2 + T ^ 3) := by
+    unfold pathK
+    ring
+  rw [e]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> linarith
+
+/-- Two paths with bounded third derivatives. All data differ by at most the integral of the
+difference of the third derivatives. -/
+theorem path_volterra {g f D δ : ℝ → ℝ} {c R T t : ℝ} (hc : 0 ≤ c) (hR : 0 ≤ R) (cg : Continuous g)
+    (cf : Continuous f) (bg : ∀ s, 0 ≤ s → |g s| ≤ R) (bf : ∀ s, 0 ≤ s → |f s| ≤ R)
+    (D0 : D 0 = 0) (dD : ∀ s, HasDerivAt D (δ s) s) (δ0 : ∀ s, 0 ≤ s → 0 ≤ δ s)
+    (ht : t ∈ Icc 0 T) (h : ∀ s ∈ Icc 0 t, |g s - f s| ≤ δ s) :
+    0 ≤ D t ∧ ∀ s ∈ Icc 0 t, Pr (pathK c R T) (D t) (scl c g s) (scl c f s) ∧
+      Pr (pathK c R T) (D t) (vel c g s) (vel c f s) ∧
+      Pr (pathK c R T) (D t) (acc g s) (acc f s) := by
+  have hT : 0 ≤ T := ht.1.trans ht.2
+  obtain ⟨k1, k2, k3, -, k5, k6, k7⟩ := pathK_facts hc hR hT
+  have grow : ∀ s ∈ Icc 0 t, D s ≤ D t := by
+    intro s hs
+    refine monotoneOn_of_deriv_nonneg (convex_Icc 0 t)
+      (fun r _ => (dD r).continuousAt.continuousWithinAt)
+      (fun r _ => (dD r).differentiableAt.differentiableWithinAt) (fun r hr => ?_) hs
+      ⟨ht.1, le_refl _⟩ hs.2
+    rw [(dD r).deriv]
+    exact δ0 r (interior_subset hr).1
+  have Dt : 0 ≤ D t := by
+    have p := grow 0 ⟨le_refl _, ht.1⟩
+    rw [D0] at p
+    exact p
+  -- one path
+  have size : ∀ u : ℝ → ℝ, Continuous u → (∀ s, 0 ≤ s → |u s| ≤ R) → ∀ s ∈ Icc 0 t,
+      |pri u s| ≤ R * T ∧ |pri (pri u) s| ≤ R * T ^ 2 ∧ |pri (pri (pri u)) s| ≤ R * T ^ 3 := by
+    intro u cu bu
+    have sT : ∀ s ∈ Icc 0 t, s ≤ T := fun s hs => hs.2.trans ht.2
+    have a1 : ∀ s ∈ Icc 0 t, |pri u s| ≤ R * T := fun s hs =>
+      (primitive_le (d_pri cu) (linear_deriv R) (pri_zero u) (mul_zero R) hs.1
+        fun r hr => bu r hr.1).trans (mul_le_mul_of_nonneg_left (sT s hs) hR)
+    have a2 : ∀ s ∈ Icc 0 t, |pri (pri u) s| ≤ R * T ^ 2 := by
+      intro s hs
+      have p := primitive_le (d_pri (pri_cont cu)) (linear_deriv (R * T)) (pri_zero (pri u))
+        (mul_zero (R * T)) hs.1 fun r hr => a1 r ⟨hr.1, hr.2.trans hs.2⟩
+      have m := mul_le_mul_of_nonneg_left (sT s hs) (mul_nonneg hR hT)
+      have e : R * T * T = R * T ^ 2 := by ring
+      rw [e] at m
+      exact p.trans m
+    refine fun s hs => ⟨a1 s hs, a2 s hs, ?_⟩
+    have p := primitive_le (d_pri (pri_cont (pri_cont cu))) (linear_deriv (R * T ^ 2))
+      (pri_zero (pri (pri u))) (mul_zero (R * T ^ 2)) hs.1
+      fun r hr => a2 r ⟨hr.1, hr.2.trans hs.2⟩
+    have m := mul_le_mul_of_nonneg_left (sT s hs) (mul_nonneg hR (pow_nonneg hT 2))
+    have e : R * T ^ 2 * T = R * T ^ 3 := by ring
+    rw [e] at m
+    exact p.trans m
+  -- the difference
+  have d1 : ∀ s ∈ Icc 0 t, |pri g s - pri f s| ≤ D t := fun s hs =>
+    (primitive_le (u := fun s => pri g s - pri f s) (u' := fun s => g s - f s)
+      (fun r => (d_pri cg r).fun_sub (d_pri cf r)) dD
+      (by change pri g 0 - pri f 0 = 0; rw [pri_zero, pri_zero, sub_self]) D0 hs.1
+      fun r hr => h r ⟨hr.1, hr.2.trans hs.2⟩).trans (grow s hs)
+  have d2 : ∀ s ∈ Icc 0 t, |pri (pri g) s - pri (pri f) s| ≤ D t * T := fun s hs =>
+    (primitive_le (u := fun s => pri (pri g) s - pri (pri f) s) (u' := fun s => pri g s - pri f s)
+      (fun r => (d_pri (pri_cont cg) r).fun_sub (d_pri (pri_cont cf) r)) (linear_deriv (D t))
+      (by change pri (pri g) 0 - pri (pri f) 0 = 0; rw [pri_zero, pri_zero, sub_self])
+      (mul_zero (D t)) hs.1 fun r hr => d1 r ⟨hr.1, hr.2.trans hs.2⟩).trans
+      (mul_le_mul_of_nonneg_left (hs.2.trans ht.2) Dt)
+  have d3 : ∀ s ∈ Icc 0 t, |pri (pri (pri g)) s - pri (pri (pri f)) s| ≤ D t * T * T := fun s hs =>
+    (primitive_le (u := fun s => pri (pri (pri g)) s - pri (pri (pri f)) s)
+      (u' := fun s => pri (pri g) s - pri (pri f) s)
+      (fun r => (d_pri (pri_cont (pri_cont cg)) r).fun_sub (d_pri (pri_cont (pri_cont cf)) r))
+      (linear_deriv (D t * T))
+      (by change pri (pri (pri g)) 0 - pri (pri (pri f)) 0 = 0; rw [pri_zero, pri_zero, sub_self])
+      (mul_zero (D t * T)) hs.1 fun r hr => d2 r ⟨hr.1, hr.2.trans hs.2⟩).trans
+      (mul_le_mul_of_nonneg_left (hs.2.trans ht.2) (mul_nonneg Dt hT))
+  refine ⟨Dt, fun s hs => ?_⟩
+  obtain ⟨g1, g2, g3⟩ := size g cg bg s hs
+  obtain ⟨f1, f2, f3⟩ := size f cf bf s hs
+  have m1 := mul_le_mul_of_nonneg_right k1 Dt
+  have m2 := mul_le_mul_of_nonneg_right k2 Dt
+  have m3 := mul_le_mul_of_nonneg_right k3 Dt
+  have cs : |c * s| ≤ c * T := by
+    rw [abs_of_nonneg (mul_nonneg hc hs.1)]
+    exact mul_le_mul_of_nonneg_left (hs.2.trans ht.2) hc
+  have cc : |c| = c := abs_of_nonneg hc
+  refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩
+  · change |c * s + pri (pri (pri g)) s| ≤ _
+    exact (abs_add_le _ _).trans (by linarith)
+  · change |c * s + pri (pri (pri f)) s| ≤ _
+    exact (abs_add_le _ _).trans (by linarith)
+  · have e : scl c g s - scl c f s = pri (pri (pri g)) s - pri (pri (pri f)) s := by
+      unfold scl
+      ring
+    have e2 : D t * T * T = T ^ 2 * D t := by ring
+    rw [e]
+    linarith [d3 s hs]
+  · change |c + pri (pri g) s| ≤ _
+    exact (abs_add_le _ _).trans (by linarith)
+  · change |c + pri (pri f) s| ≤ _
+    exact (abs_add_le _ _).trans (by linarith)
+  · have e : vel c g s - vel c f s = pri (pri g) s - pri (pri f) s := by
+      unfold vel
+      ring
+    rw [e]
+    linarith [d2 s hs]
+  · exact g1.trans k5
+  · exact f1.trans k5
+  · have p := d1 s hs
+    rw [one_mul] at m1
+    exact p.trans m1
+
+
+theorem same_path {g f : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T) (h : ∀ s, s ≤ T → g s = f s) (c : ℝ) {t : ℝ}
+    (ht : t ≤ T) : scl c g t = scl c f t ∧ vel c g t = vel c f t ∧ acc g t = acc f t := by
+  have one : ∀ u w : ℝ → ℝ, (∀ s, s ≤ T → u s = w s) → ∀ s, s ≤ T → pri u s = pri w s := by
+    intro u w e s hs
+    unfold pri
+    refine intervalIntegral.integral_congr fun r hr => ?_
+    exact e r (hr.2.trans (max_le hT hs))
+  have p1 := one g f h
+  have p2 := one _ _ p1
+  have p3 := one _ _ p2
+  refine ⟨?_, ?_, p1 t ht⟩
+  · unfold scl
+    rw [p3 t ht]
+  · unfold vel
+    rw [p2 t ht]
+
+theorem cont_Ici {f : ℝ → ℝ} (h : ∀ T, 0 ≤ T → ContinuousOn f (Icc 0 T)) :
+    ContinuousOn f (Ici 0) := by
+  intro t ht
+  have ht0 : 0 ≤ t := ht
+  have h1 := h (t + 1) (by linarith) t ⟨ht0, by linarith⟩
+  refine h1.mono_of_mem_nhdsWithin ?_
+  rw [← Ici_inter_Iic]
+  exact inter_mem_nhdsWithin (Ici 0) (Iic_mem_nhds (by linarith))
+
+/-! ### All modes -/
+
+theorem shifted_path_gap {g f D δ : ℝ → ℝ} {c R T t a₀ : ℝ}
+    (hc : 0 ≤ c) (hR : 0 ≤ R) (cg : Continuous g) (cf : Continuous f)
+    (bg : ∀ s, 0 ≤ s → |g s| ≤ R) (bf : ∀ s, 0 ≤ s → |f s| ≤ R)
+    (D0 : D 0 = 0) (dD : ∀ s, HasDerivAt D (δ s) s)
+    (δ0 : ∀ s, 0 ≤ s → 0 ≤ δ s) (ht : t ∈ Icc 0 T)
+    (h : ∀ s ∈ Icc 0 t, |g s - f s| ≤ δ s) :
+    ∀ s ∈ Icc 0 t, |(a₀ + scl c g s) - (a₀ + scl c f s)| ≤ pathK c R T * D t := by
+  intro s hs
+  have hp := (path_volterra hc hR cg cf bg bf D0 dD δ0 ht h).2 s hs
+  rw [show a₀ + scl c g s - (a₀ + scl c f s) = scl c g s - scl c f s by ring]
+  exact hp.1.2.2
+
+end QBIR48
+
+#print axioms QBIR48.pr_nonneg
+#print axioms QBIR48.pr_mono
+#print axioms QBIR48.pr_const
+#print axioms QBIR48.pr_add
+#print axioms QBIR48.pr_neg
+#print axioms QBIR48.pr_sub
+#print axioms QBIR48.pr_mul
+#print axioms QBIR48.pr_scale
+#print axioms QBIR48.pr_inv
+#print axioms QBIR48.log_diff
+#print axioms QBIR48.log_size
+#print axioms QBIR48.pr_log
+#print axioms QBIR48.pri_zero
+#print axioms QBIR48.d_pri
+#print axioms QBIR48.pri_cont
+#print axioms QBIR48.pri_sub
+#print axioms QBIR48.trim_abs
+#print axioms QBIR48.trim_lip
+#print axioms QBIR48.trim_eq
+#print axioms QBIR48.trim_continuous
+#print axioms QBIR48.trim_inactive
+#print axioms QBIR48.pathK_facts
+#print axioms QBIR48.path_volterra
+#print axioms QBIR48.same_path
+#print axioms QBIR48.cont_Ici
+#print axioms QBIR48.shifted_path_gap
