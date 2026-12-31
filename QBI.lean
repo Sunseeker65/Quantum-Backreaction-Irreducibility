@@ -4396,7 +4396,10 @@ theorem term_bound (hk : 1 ≤ k) (hd : k^2 ≤ D) (n : ℕ)
     rw [pow_succ]
     exact hd.trans (le_mul_of_one_le_left hp.le (one_le_pow₀ hd'))
   rw [abs_div, abs_of_pos (pow_pos hp _)]
-  exact div_le_div₀ hx ((abs_nonneg _).trans hx) (zero_lt_one.trans_le hk') he
+  calc
+    _ ≤ A / D^(n+1) := div_le_div_of_nonneg_right hx (pow_pos hp _).le
+    _ ≤ A / k^2 := div_le_div_of_nonneg_left ((abs_nonneg x).trans hx)
+      (zero_lt_one.trans_le hk') he
 
 theorem sum_bound {x y A B : ℝ} (hx : |x| ≤ A/k^2) (hy : |y| ≤ B/k^2) :
     |x+y| ≤ (A+B)/k^2 := by
@@ -4578,7 +4581,7 @@ theorem open_singleton_rank (U : Set E) (ho : IsOpen U) (hu : U.Nonempty)
     (he : ∀ x ∈ U, ∀ y ∈ U, x = y) : finrank ℝ E ≤ 0 := by
   obtain ⟨x, hx⟩ := hu
   by_contra h
-  have hn : Nontrivial E := (Module.finrank_pos_iff_of_free ℝ E).mp (Nat.pos_of_not_le h)
+  have hn : Nontrivial E := (Module.finrank_pos_iff_of_free ℝ E).mp (lt_of_not_ge h)
   have hu' : U ∈ 𝓝[≠] x := mem_nhdsWithin_of_mem_nhds (ho.mem_nhds hx)
   obtain ⟨y, hy, hyx⟩ := Filter.nonempty_of_mem (inter_mem hu' self_mem_nhdsWithin)
   exact (show y ≠ x from hyx) (he y hy x hx)
@@ -4618,7 +4621,7 @@ theorem regular_slice (f : E → ℝ) (x : E) (hf : ContDiffAt ℝ 1 f x)
       ∀ᶠ y in 𝓝 (0 : K), f (g y) = f x := by
   let A := fderiv ℝ f x
   let K := LinearMap.ker A.toLinearMap
-  let : CompleteSpace K := FiniteDimensional.complete ℝ K
+  let : CompleteSpace K := FiniteDimensional.completeSpace ℝ K
   obtain ⟨v, hv⟩ := unit_direction A ha
   let T : (K × ℝ) →L[ℝ] E :=
     K.subtypeL.comp (ContinuousLinearMap.fst ℝ K ℝ) +
@@ -4648,8 +4651,13 @@ theorem regular_slice (f : E → ℝ) (x : E) (hf : ContDiffAt ℝ 1 f x)
     change finrank ℝ E ≤ finrank ℝ (LinearMap.ker A.toLinearMap) + 1
     omega
   · simp [graphMap, hu0]
-  · exact (contDiffAt_const.add T.contDiff.contDiffAt : ContDiffAt ℝ 1 d (0, u 0)).comp
-      (0 : K) (contDiffAt_id.prodMk hu)
+  · have hg : ContDiffAt ℝ 1 (fun y : K => (y, u y)) (0 : K) :=
+      contDiffAt_id.prodMk hu
+    have hdg : ContDiffAt ℝ 1 d ((0 : K), u 0) :=
+      contDiffAt_const.add T.contDiff.contDiffAt
+    have hcomp : ContDiffAt ℝ 1 (d ∘ (fun y : K => (y, u y))) (0 : K) :=
+      hdg.comp (0 : K) hg
+    exact hcomp
   · have he : ∀ᶠ y in 𝓝 (0 : K), f (d (y, u y)) = f (d 0) :=
       hF.eventually_apply_implicitFunction one_ne_zero hi
     rw [h0] at he
@@ -5201,7 +5209,7 @@ theorem common_time (hw : w ∈ patch n m K L u) :
   obtain ⟨r, hr, ε, hε, hf'⟩ := hf.exists_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt 0
   refine ⟨patch n m K L u ∩ J ⁻¹' ball (J w) r,
     (patch_open _ _ _ _ _).inter (isOpen_ball.preimage hj),
-    ⟨hw, mem_ball_self hr⟩, inter_subset_left, ε, hε, ?_⟩
+    ⟨hw, (show J w ∈ ball (J w) r from mem_ball_self hr)⟩, inter_subset_left, ε, hε, ?_⟩
   intro z hz
   obtain ⟨x,hx,hd⟩ := hf' (J z) (ball_subset_closedBall hz.2)
   exact ⟨x, hx, by simpa only [zero_sub, zero_add] using hd⟩
@@ -5537,7 +5545,9 @@ theorem limit_local (R : ℕ → (ℝ → ℝ) → ℝ → ℝ) (F : (ℝ → �
     LocalBackground F := by
   intro a b e
   filter_upwards [hr a b e, ht a, ht b] with t he ha hb
-  exact tendsto_nhds_unique (ha.congr (Eventually.of_forall he)) hb
+  have hEq : (fun N => R N a t) = (fun N => R N b t) := funext he
+  rw [hEq] at ha
+  exact tendsto_nhds_unique ha hb
 
 /-- Two individually divergent common pieces may be subtracted before
 passing to the limit. Convergence of the difference is enough. -/
@@ -5552,9 +5562,12 @@ renormalized difference is exact. The raw vacuum needs no separate limit. -/
 theorem relative_limit (R S C : ℕ → ℝ) (r s x y : ℝ)
     (hr : Tendsto (fun N => R N-C N) atTop (𝓝 r))
     (hs : Tendsto (fun N => S N-C N) atTop (𝓝 s))
-    (he : ∀ᶠ N in atTop, R N-S N = x-y) : r-s = x-y :=
-  QBIR31.cutoff_difference R S C r s (x-y) hr hs
-    (tendsto_const_nhds.congr he.symm)
+    (he : ∀ᶠ N in atTop, R N-S N = x-y) : r-s = x-y := by
+    apply QBIR31.cutoff_difference R S C r s (x-y) hr hs
+    have hconst : Tendsto (fun _ : ℕ => x-y) atTop (𝓝 (x-y)) := tendsto_const_nhds
+    apply hconst.congr'
+    filter_upwards [he] with N hN
+    exact hN.symm
 
 variable {I : Type*} [Fintype I]
 
