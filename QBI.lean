@@ -6046,7 +6046,7 @@ theorem scalar_gap_derivative (k : ℝ) (V e p : ℝ → ℝ) (t V1 forcing : �
     HasDerivAt (fun s => p s^2+(k^2+V s)*e s^2)
       (V1*e t^2+2*p t*forcing) t := by
   have h := (hp.pow 2).add ((hv.const_add (k^2)).mul (he.pow 2))
-  convert h using 1 <;> simp [Pi.pow_apply] <;> ring
+  convert h using 1; simp [Pi.pow_apply]; ring
 
 /-- Coercivity of the difference energy for positive squared frequency. -/
 theorem scalar_gap_coercive (k V e p : ℝ) (hv : 0 ≤ V) :
@@ -6108,7 +6108,7 @@ theorem weighted_derivative (E : ℝ → ℝ) (C t F : ℝ)
     HasDerivAt (fun s => Real.exp (-C*s)*E s)
       (Real.exp (-C*t)*(F-C*E t)) t := by
   have he := ((QBIR41.linear_deriv (-C) t).exp).mul h
-  convert he using 1 <;> ring
+  convert he using 1; ring
 
 /-- The integrating factor removes the energy term pointwise. -/
 theorem weighted_upper (C t E F B : ℝ) (h : F ≤ C*E+B) :
@@ -6129,3 +6129,57 @@ end QBIR42
 #print axioms QBIR42.weighted_derivative
 #print axioms QBIR42.weighted_upper
 #print axioms QBIR42.recover_energy
+
+
+namespace QBIR43
+open Set
+
+/-- Integrate the weighted energy inequality with a uniform forcing bound. -/
+theorem integrated_gap (E F : ℝ → ℝ) (C B t : ℝ)
+    (hC : 0 ≤ C) (hB : 0 ≤ B) (ht : 0 ≤ t)
+    (hE : ∀ s, HasDerivAt E (F s) s)
+    (hF : ∀ s ∈ Icc 0 t, F s ≤ C * E s + B) :
+    E t ≤ Real.exp (C*t) * (E 0 + B*t) := by
+  let W := fun s : ℝ => B*s - Real.exp (-C*s)*E s
+  have dw : ∀ s, HasDerivAt W (B - Real.exp (-C*s)*(F s-C*E s)) s :=
+    fun s => (QBIR41.linear_deriv B s).fun_sub (QBIR42.weighted_derivative E C s (F s) (hE s))
+  have hm : MonotoneOn W (Icc 0 t) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Icc 0 t)
+    · exact fun s _ => (dw s).continuousAt.continuousWithinAt
+    · exact fun s _ => (dw s).differentiableAt.differentiableWithinAt
+    · intro s hs
+      rw [(dw s).deriv]
+      have hs' := interior_subset hs
+      have h1 := QBIR42.weighted_upper C s (E s) (F s) B (hF s hs')
+      have h2 : Real.exp (-C*s) ≤ 1 := by
+        rw [← Real.exp_zero]
+        exact Real.exp_le_exp.mpr (by nlinarith [mul_nonneg hC hs'.1])
+      linarith [mul_le_mul_of_nonneg_right h2 hB]
+  have h := hm (show (0 : ℝ) ∈ Icc 0 t from ⟨le_rfl, ht⟩)
+    (show t ∈ Icc 0 t from ⟨ht, le_rfl⟩) ht
+  change B*0 - Real.exp (-C*0)*E 0 ≤ B*t - Real.exp (-C*t)*E t at h
+  simp at h
+  exact QBIR42.recover_energy C t (E t) (E 0+B*t) (by linarith)
+
+/-- A common initial mode gives a quadratic energy response to a bounded forcing. -/
+theorem zero_initial_gap (E F : ℝ → ℝ) (C L D t : ℝ)
+    (hC : 0 ≤ C) (ht : 0 ≤ t) (h0 : E 0 = 0)
+    (hE : ∀ s, HasDerivAt E (F s) s)
+    (hF : ∀ s ∈ Icc 0 t, F s ≤ C*E s+(L*D)^2) :
+    E t ≤ Real.exp (C*t)*((L*D)^2*t) := by
+  simpa [h0] using integrated_gap E F C ((L*D)^2) t hC (sq_nonneg _) ht hE hF
+
+/-- Extract the inverse-frequency gain from the energy bound without a square root. -/
+theorem frequency_gain (k e p V B : ℝ) (hk : 0 < k^2) (hv : 0 ≤ V)
+    (h : p^2+(k^2+V)*e^2 ≤ B) : e^2 ≤ B/k^2 := by
+  apply (le_div_iff₀ hk).2
+  calc
+    e^2*k^2 = k^2*e^2 := mul_comm _ _
+    _ ≤ p^2+(k^2+V)*e^2 := (QBIR41.scalar_gap_coercive k V e p hv).2
+    _ ≤ B := h
+
+end QBIR43
+
+#print axioms QBIR43.integrated_gap
+#print axioms QBIR43.zero_initial_gap
+#print axioms QBIR43.frequency_gain
