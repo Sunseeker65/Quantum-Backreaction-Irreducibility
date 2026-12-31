@@ -7572,3 +7572,304 @@ end QBIR53
 #print axioms QBIR53.summable_of_step
 #print axioms QBIR53.step_approx
 #print axioms QBIR53.summable_of_tail
+
+
+/-! R54: FHT window estimates, derivative jets and dominated differentiation. -/
+namespace QBIR54
+open Set Filter Topology MeasureTheory QBIR48 QBIR52
+open scoped BigOperators Interval Topology
+structure Window (φ φ1 : ℝ → ℝ) (F : ℝ) : Prop where
+  der : ∀ r, HasDerivAt φ (φ1 r) r
+  cont1 : Continuous φ1
+  nonneg : ∀ r, 0 ≤ φ r
+  left : φ 0 = 0
+  right : φ 1 = 0
+  mass : ∫ r in (0 : ℝ)..1, φ r = 1
+  low : 1 ≤ F
+  top : ∀ r ∈ Icc (0 : ℝ) 1, φ r ≤ F
+  top1 : ∀ r ∈ Icc (0 : ℝ) 1, |φ1 r| ≤ F
+
+/-- A mass that starts at zero with speed μ and has a continuous third derivative. -/
+structure Track (μ : ℝ) (M M1 M2 M3 : ℝ → ℝ) : Prop where
+  d1 : ∀ t, HasDerivAt M (M1 t) t
+  d2 : ∀ t, HasDerivAt M1 (M2 t) t
+  d3 : ∀ t, HasDerivAt M2 (M3 t) t
+  z0 : M 0 = 0
+  z1 : M1 0 = μ
+  z2 : M2 0 = 0
+
+/-- Two paths with distance d. -/
+structure Two (K d : ℝ) (M M1 M2 M3 N N1 N2 N3 : ℝ → ℝ) : Prop where
+  p0 : ∀ t ∈ Icc (0 : ℝ) 1, Pr K d (M t) (N t)
+  p1 : ∀ t ∈ Icc (0 : ℝ) 1, Pr K d (M1 t) (N1 t)
+  p2 : ∀ t ∈ Icc (0 : ℝ) 1, Pr K d (M2 t) (N2 t)
+  p3 : ∀ t ∈ Ioo (0 : ℝ) 1, Pr K d (M3 t) (N3 t)
+
+theorem Window.cont {φ φ1 : ℝ → ℝ} {F : ℝ} (W : Window φ φ1 F) : Continuous φ :=
+  continuous_iff_continuousAt.2 fun t => (W.der t).continuousAt
+
+section PathCont
+
+variable {μ : ℝ} {M M1 M2 M3 : ℝ → ℝ}
+
+theorem Track.c0 (P : Track μ M M1 M2 M3) : Continuous M :=
+  continuous_iff_continuousAt.2 fun t => (P.d1 t).continuousAt
+
+theorem Track.c1 (P : Track μ M M1 M2 M3) : Continuous M1 :=
+  continuous_iff_continuousAt.2 fun t => (P.d2 t).continuousAt
+
+theorem Track.c2 (P : Track μ M M1 M2 M3) : Continuous M2 :=
+  continuous_iff_continuousAt.2 fun t => (P.d3 t).continuousAt
+
+end PathCont
+
+/-! ### Two simple estimates for pairs -/
+
+theorem grow_to {f f1 : ℝ → ℝ} {B t : ℝ} (h : ∀ t, HasDerivAt f (f1 t) t) (ht : 0 ≤ t)
+    (hb : ∀ s ∈ Ioo (0 : ℝ) t, |f1 s| ≤ B) : |f t - f 0| ≤ B * t := by
+  have d : ∀ s : ℝ, HasDerivAt (fun r : ℝ => f r - f 0) (f1 s) s := fun s => (h s).sub_const (f 0)
+  have g : ∀ s : ℝ, HasDerivAt (fun r : ℝ => B * r) B s := by
+    intro s
+    have a := (hasDerivAt_id' s).const_mul B
+    rw [mul_one] at a
+    exact a
+  have cf : Continuous fun r : ℝ => f r - f 0 :=
+    continuous_iff_continuousAt.2 fun s => (d s).continuousAt
+  have cg : Continuous fun r : ℝ => B * r := continuous_const.mul continuous_id
+  exact dominate (F := fun r : ℝ => f r - f 0) (F' := f1) (G := fun r : ℝ => B * r)
+    (G' := fun _ => B) ht cf.continuousOn cg.continuousOn (fun s _ => d s) (fun s _ => g s)
+    hb (sub_self _) (mul_zero B)
+
+theorem grow_one {f f1 : ℝ → ℝ} {B : ℝ} (h : ∀ t, HasDerivAt f (f1 t) t)
+    (hb : ∀ t ∈ Ioo (0 : ℝ) 1, |f1 t| ≤ B) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+    |f t - f 0| ≤ B * t :=
+  grow_to h ht.1 fun s hs => hb s ⟨hs.1, hs.2.trans_le ht.2⟩
+
+theorem pr_grow {f f1 g g1 : ℝ → ℝ} {B d : ℝ} (hf : ∀ t, HasDerivAt f (f1 t) t)
+    (hg : ∀ t, HasDerivAt g (g1 t) t) (h : ∀ t ∈ Ioo (0 : ℝ) 1, Pr B d (f1 t) (g1 t)) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : Pr (B * t) d (f t - f 0) (g t - g 0) := by
+  refine ⟨grow_one hf (fun s hs => (h s hs).1) ht, grow_one hg (fun s hs => (h s hs).2.1) ht, ?_⟩
+  have k := grow_one (f := fun s : ℝ => f s - g s) (f1 := fun s : ℝ => f1 s - g1 s)
+    (fun s => (hf s).fun_sub (hg s)) (fun s hs => (h s hs).2.2) ht
+  have e : f t - f 0 - (g t - g 0) = f t - g t - (f 0 - g 0) := by ring
+  rw [e]
+  exact k.trans (le_of_eq (by ring))
+
+theorem int_le {f : ℝ → ℝ} {B : ℝ} (h : ∀ r ∈ Icc (0 : ℝ) 1, |f r| ≤ B) :
+    |∫ r in (0 : ℝ)..1, f r| ≤ B := by
+  have k := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1) (C := B)
+    (f := f) (fun r hr => by
+      rw [uIoc_of_le zero_le_one] at hr
+      rw [Real.norm_eq_abs]
+      exact h r ⟨hr.1.le, hr.2⟩)
+  rw [Real.norm_eq_abs, sub_zero, abs_one, mul_one] at k
+  exact k
+
+theorem pr_int {f g : ℝ → ℝ} {B d : ℝ} (cf : Continuous f) (cg : Continuous g)
+    (h : ∀ r ∈ Icc (0 : ℝ) 1, Pr B d (f r) (g r)) :
+    Pr B d (∫ r in (0 : ℝ)..1, f r) (∫ r in (0 : ℝ)..1, g r) := by
+  refine ⟨int_le fun r hr => (h r hr).1, int_le fun r hr => (h r hr).2.1, ?_⟩
+  have i1 : IntervalIntegrable f MeasureTheory.volume 0 1 := cf.intervalIntegrable 0 1
+  have i2 : IntervalIntegrable g MeasureTheory.volume 0 1 := cg.intervalIntegrable 0 1
+  rw [← intervalIntegral.integral_sub i1 i2]
+  exact int_le fun r hr => (h r hr).2.2
+
+/-- Weighted with the window. -/
+theorem pr_weight {φ φ1 : ℝ → ℝ} {F : ℝ} (W : Window φ φ1 F) {r x y B d : ℝ}
+    (hr : r ∈ Icc (0 : ℝ) 1) (h : Pr B d x y) : Pr (F * B) d (φ r * x) (φ r * y) :=
+  pr_scale h (by rw [abs_of_nonneg (W.nonneg r)]; exact W.top r hr)
+
+theorem pr_min {A B d x y : ℝ} (h : Pr A d x y) (g : Pr B d x y) : Pr (min A B) d x y := by
+  rcases le_total A B with l | l
+  · rw [min_eq_left l]
+    exact h
+  · rw [min_eq_right l]
+    exact g
+
+def Jet (p q : ℝ) (F : ℝ → ℝ) : Prop :=
+  ∃ D : ℕ → ℝ → ℝ, D 0 = F ∧ ∀ n, ∀ x ∈ Icc p q, HasDerivAt (D n) (D (n + 1) x) x
+
+theorem Jet.next {p q : ℝ} {F : ℝ → ℝ} (J : Jet p q F) :
+    ∃ F1 : ℝ → ℝ, Jet p q F1 ∧ ∀ x ∈ Icc p q, HasDerivAt F (F1 x) x := by
+  obtain ⟨D, h0, d⟩ := J
+  refine ⟨D 1, ⟨fun n => D (n + 1), rfl, fun n => d (n + 1)⟩, fun x hx => ?_⟩
+  have k := d 0 x hx
+  rw [h0] at k
+  exact k
+
+theorem Jet.bounded {p q : ℝ} {F : ℝ → ℝ} (J : Jet p q F) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ Icc p q, |F x| ≤ C := by
+  obtain ⟨F1, -, d⟩ := J.next
+  have c : ContinuousOn F (Icc p q) := fun x hx => (d x hx).continuousAt.continuousWithinAt
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn c
+  refine ⟨max C 0, le_max_right _ _, fun x hx => ?_⟩
+  have k := hC x hx
+  rw [Real.norm_eq_abs] at k
+  exact k.trans (le_max_left _ _)
+
+theorem jet_inv {p : ℝ} (hp : 0 < p) (q : ℝ) : Jet p q (fun x => x⁻¹) := by
+  refine ⟨fun n x => (-1) ^ n * (n.factorial : ℝ) * (x ^ (n + 1))⁻¹, ?_, fun n x hx => ?_⟩
+  · funext x
+    simp
+  · try beta_reduce
+    have x0 : x ≠ 0 := (hp.trans_le hx.1).ne'
+    have e : x * x⁻¹ = 1 := mul_inv_cancel₀ x0
+    have d := ((hasDerivAt_pow (n + 1) x).fun_inv (pow_ne_zero _ x0)).const_mul
+      ((-1) ^ n * (n.factorial : ℝ))
+    refine d.congr_deriv ?_
+    try beta_reduce
+    rw [Nat.factorial_succ, Nat.add_sub_cancel, Nat.cast_mul, div_eq_mul_inv, ← inv_pow, ← inv_pow,
+      ← inv_pow]
+    have e2 : x ^ n * x⁻¹ ^ n = 1 := by rw [← mul_pow, e, one_pow]
+    rw [show (x⁻¹ ^ (n + 1)) ^ 2 = x⁻¹ ^ n * x⁻¹ ^ (n + 1 + 1) by ring, pow_succ (-1 : ℝ) n]
+    linear_combination (-((-1) ^ n * (n.factorial : ℝ) * ((n + 1 : ℕ) : ℝ) *
+      x⁻¹ ^ (n + 1 + 1))) * e2
+
+theorem jet_log {p : ℝ} (hp : 0 < p) (q : ℝ) : Jet p q Real.log := by
+  obtain ⟨D, h0, d⟩ := jet_inv hp q
+  refine ⟨fun n => match n with
+    | 0 => Real.log
+    | n + 1 => D n, rfl, fun n x hx => ?_⟩
+  cases n with
+  | zero =>
+    have k := Real.hasDerivAt_log (hp.trans_le hx.1).ne'
+    have e : D 0 x = x⁻¹ := by rw [h0]
+    change HasDerivAt Real.log (D 0 x) x
+    try beta_reduce
+    rw [e]
+    exact k
+  | succ n => exact d n x hx
+
+theorem jet_smooth {F : ℝ → ℝ} (h : ∀ n : ℕ, ContDiff ℝ n F) (p q : ℝ) : Jet p q F := by
+  refine ⟨fun n => iteratedDeriv n F, iteratedDeriv_zero, fun n x _ => ?_⟩
+  have k := (h (n + 1)).differentiable_iteratedDeriv n (by exact_mod_cast Nat.lt_succ_self n)
+  have m := (k x).hasDerivAt
+  rw [← iteratedDeriv_succ] at m
+  exact m
+
+theorem sum_deriv {ι : Type*} {A B : ℝ} {f g : ι → ℝ → ℝ} {u v : ι → ℝ}
+    (su : Summable u) (sv : Summable v)
+    (hf : ∀ i t, t ∈ Ioo A B → |f i t| ≤ u i)
+    (hg : ∀ i t, t ∈ Ioo A B → |g i t| ≤ v i)
+    (d : ∀ i t, t ∈ Ioo A B → HasDerivAt (f i) (g i t) t)
+    {t : ℝ} (ht : t ∈ Ioo A B) :
+    HasDerivAt (fun t => ∑' i, f i t) (∑' i, g i t) t := by
+  refine hasDerivAt_tsum_of_isPreconnected (u := v) (g := f) (g' := g)
+    sv isOpen_Ioo isPreconnected_Ioo (fun i s hs => d i s hs) (fun i s hs => ?_) ht ?_ ht
+  · rw [Real.norm_eq_abs]
+    exact hg i s hs
+  · refine Summable.of_norm_bounded su fun i => ?_
+    rw [Real.norm_eq_abs]
+    exact hf i t ht
+
+end QBIR54
+#print axioms QBIR54.Window.cont
+#print axioms QBIR54.Track.c0
+#print axioms QBIR54.Track.c1
+#print axioms QBIR54.Track.c2
+#print axioms QBIR54.grow_to
+#print axioms QBIR54.grow_one
+#print axioms QBIR54.pr_grow
+#print axioms QBIR54.int_le
+#print axioms QBIR54.pr_int
+#print axioms QBIR54.pr_weight
+#print axioms QBIR54.pr_min
+#print axioms QBIR54.Jet.next
+#print axioms QBIR54.Jet.bounded
+#print axioms QBIR54.jet_inv
+#print axioms QBIR54.jet_log
+#print axioms QBIR54.jet_smooth
+#print axioms QBIR54.sum_deriv
+
+
+namespace QBIR55
+open MeasureTheory Filter
+open scoped ENNReal BigOperators Topology
+theorem integral_constant_bound {X : Type*} [MeasurableSpace X] (μ : Measure X)
+    (f : X → ℝ≥0∞) (C : ℝ≥0∞) (h : ∀ x, f x ≤ C) :
+    (∫⁻ x, f x ∂μ) ≤ C * μ Set.univ := by
+  simpa only [lintegral_const] using (lintegral_mono (μ := μ) (g := fun _ => C) h)
+
+theorem integral_finite_bound {X : Type*} [MeasurableSpace X] (μ : Measure X)
+    (f : X → ℝ≥0∞) (C : ℝ≥0∞) (h : ∀ x, f x ≤ C)
+    (hc : C ≠ ⊤) (hm : μ Set.univ ≠ ⊤) : (∫⁻ x, f x ∂μ) ≠ ⊤ := by
+  exact ne_of_lt ((integral_constant_bound μ f C h).trans_lt
+    (lt_top_iff_ne_top.mpr (ENNReal.mul_ne_top hc hm)))
+
+theorem integral_two_regions {X : Type*} [MeasurableSpace X]
+    (μ ν : Measure X) (f : X → ℝ≥0∞) (a b : ℝ≥0∞)
+    (ha : (∫⁻ x, f x ∂μ) ≤ a) (hb : (∫⁻ x, f x ∂ν) ≤ b) :
+    (∫⁻ x, f x ∂(μ+ν)) ≤ a+b := by
+  rw [lintegral_add_measure]
+  exact add_le_add ha hb
+
+theorem integral_shell_sum {X : Type*} [MeasurableSpace X]
+    (μ : ℕ → Measure X) (f : X → ℝ≥0∞) (b : ℕ → ℝ≥0∞)
+    (h : ∀ n, (∫⁻ x, f x ∂(μ n)) ≤ b n) (hb : (∑' n, b n) ≠ ⊤) :
+    (∫⁻ x, f x ∂(Measure.sum μ)) ≠ ⊤ := by
+  rw [lintegral_sum_measure]
+  exact ne_of_lt ((tsum_le_tsum h).trans_lt (lt_top_iff_ne_top.mpr hb))
+
+-- Dyadic majorant: genuine infinite series, not just finite partial sums.
+theorem summable_shell_majorant (a : ℕ → ℝ) (C D r t : ℝ)
+    (hr : 0 ≤ r) (hr1 : r < 1) (ht : 0 ≤ t) (ht1 : t < 1)
+    (ha : ∀ n, 0 ≤ a n) (hb : ∀ n, a n ≤ C*r^n+D*t^n) : Summable a := by
+  have hs := ((summable_geometric_of_lt_one hr hr1).mul_left C).add
+    ((summable_geometric_of_lt_one ht ht1).mul_left D)
+  exact hs.of_nonneg_of_le ha hb
+
+theorem weighted_sequence_bound (a b w : ℕ → ℝ)
+    (hw : ∀ n, 0 ≤ w n) (ha : ∀ n, 0 ≤ a n)
+    (hab : ∀ n, a n ≤ b n) (hs : Summable (fun n => w n*b n)) :
+    Summable (fun n => w n*a n) := by
+  exact hs.of_nonneg_of_le (fun n => mul_nonneg (hw n) (ha n))
+    (fun n => mul_le_mul_of_nonneg_left (hab n) (hw n))
+
+theorem c_geometry_kinematic_identity (H dH k x y : ℝ)
+    (hx : x=H^2+k) (hy : y=H^2+dH) :
+    2*H*dH-2*H*k=2*H*(y-x) := by
+  rw [hx, hy]
+  ring
+
+theorem c_conformal_stress_trace (B x y r : ℝ) :
+    -r+3*((r-B*x*y)/3) = -B*x*y := by ring
+
+theorem c_conformal_conservation (B H x y a D dx : ℝ) (_ha : a ≠ 0)
+    (hx : dx=2*H*(y-x)) :
+    B/2*x*dx-4*H*(D/a^4)+4*H*(B*x^2/4+D/a^4)-H*B*x*y=0 := by
+  rw [hx]
+  ring
+
+theorem c_friedmann_reduction (g B x L C a D : ℝ) :
+    3*x=3*L+3*C/a^4+g*(B*x^2/4+D/a^4) ↔
+    (g*B/12)*x^2-x+L+(C+g*D/3)/a^4=0 := by
+  constructor
+  · intro h
+    rw [add_div]
+    ring_nf at h ⊢
+    linarith
+  · intro h
+    rw [add_div] at h
+    ring_nf at h ⊢
+    linarith
+
+theorem c_classical_branch_rationalized (g q : ℝ) (hg : g ≠ 0)
+    (hd : 0 ≤ 1-4*g*q) :
+    (1-Real.sqrt (1-4*g*q))/(2*g)=2*q/(1+Real.sqrt (1-4*g*q)) := by
+  have hs := Real.sq_sqrt hd
+  have hn : 1+Real.sqrt (1-4*g*q) ≠ 0 := by positivity
+  apply (div_eq_div_iff (mul_ne_zero (by norm_num) hg) hn).2
+  nlinarith
+
+end QBIR55
+#print axioms QBIR55.integral_constant_bound
+#print axioms QBIR55.integral_finite_bound
+#print axioms QBIR55.integral_two_regions
+#print axioms QBIR55.integral_shell_sum
+#print axioms QBIR55.summable_shell_majorant
+#print axioms QBIR55.weighted_sequence_bound
+#print axioms QBIR55.c_geometry_kinematic_identity
+#print axioms QBIR55.c_conformal_stress_trace
+#print axioms QBIR55.c_conformal_conservation
+#print axioms QBIR55.c_friedmann_reduction
+#print axioms QBIR55.c_classical_branch_rationalized
