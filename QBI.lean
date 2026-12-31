@@ -7170,7 +7170,7 @@ theorem highest_derivative_solve (c z H d dd S : ℝ) (hc : c ≠ 0)
   apply (mul_right_cancel₀ hn)
   calc
     z*(36*c) = -S-(4*d^2+7*H*dd+12*H^2*d)*(36*c) := by linear_combination -h
-    _ = (-S/(36*c)-4*d^2-7*H*dd-12*H^2*d)*(36*c) := by field_simp [hn] <;> ring
+    _ = (-S/(36*c)-4*d^2-7*H*dd-12*H^2*d)*(36*c) := by field_simp [hn]; ring
 end QBIR50
 #print axioms QBIR50.curvature_jet
 #print axioms QBIR50.curvature_second_jet
@@ -7180,3 +7180,193 @@ end QBIR50
 #print axioms QBIR50.euler_flat
 #print axioms QBIR50.anomaly_state_cancel
 #print axioms QBIR50.highest_derivative_solve
+
+
+/- R51: direct FHT distribution and microlocal transfer. -/
+namespace QBIR51Distribution
+open MeasureTheory Filter Topology
+open scoped ENNReal FourierTransform
+
+theorem bounded_memLp {X : Type*} [MeasurableSpace X]
+    {F : Type*} [NormedAddCommGroup F] (μ : Measure X)
+    (a : X → F) (ha : AEStronglyMeasurable a μ) (C : ℝ)
+    (hb : ∀ x, ‖a x‖ ≤ C) : MemLp a ⊤ μ :=
+  memLp_top_of_bound ha C (Eventually.of_forall hb)
+
+section Regular
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+  [MeasurableSpace X] [BorelSpace X]
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+variable (μ : Measure X) [μ.HasTemperateGrowth]
+
+-- The distribution is the Mathlib continuous functional, not a formal symbol.
+def regular (a : X → F) (ha : MemLp a ⊤ μ) : TemperedDistribution X F :=
+  by
+  letI : Fact (1 ≤ (⊤ : ℝ≥0∞)) := ⟨by simp⟩
+  exact MeasureTheory.Lp.toTemperedDistribution (ha.toLp a)
+
+theorem regular_apply (a : X → F) (ha : MemLp a ⊤ μ) (f : SchwartzMap X ℂ) :
+    regular μ a ha f = ∫ x, f x • a x ∂μ := by
+  let : Fact (1 ≤ (⊤ : ℝ≥0∞)) := ⟨by simp⟩
+  rw [regular,MeasureTheory.Lp.toTemperedDistribution_apply]
+  apply integral_congr_ae
+  filter_upwards [ha.coeFn_toLp] with x hx
+  rw [hx]
+
+theorem regular_congr (a b : X → F) (ha : MemLp a ⊤ μ) (hb : MemLp b ⊤ μ)
+    (h : a =ᵐ[μ] b) : regular μ a ha = regular μ b hb := by
+  ext f
+  rw [regular_apply,regular_apply]
+  apply integral_congr_ae
+  filter_upwards [h] with x hx
+  rw [hx]
+
+-- A bounded density can be integrated against every Schwartz test.
+-- The integral is absolutely convergent even for a merely measurable density.
+omit [CompleteSpace F] in
+theorem bounded_integrable [SecondCountableTopology X] (a : X → F)
+    (ha : AEStronglyMeasurable a μ) (C : ℝ) (hC : 0 ≤ C)
+    (hb : ∀ x, ‖a x‖ ≤ C) (f : SchwartzMap X ℂ) :
+    Integrable (fun x => f x • a x) μ := by
+  have h : Integrable (fun x => C * ‖f x‖) μ := (f.integrable (μ := μ)).norm.const_mul C
+  apply h.mono' (f.continuous.aestronglyMeasurable.smul ha)
+  apply Eventually.of_forall
+  intro x
+  change ‖f x • a x‖ ≤ C * ‖f x‖
+  rw [norm_smul]
+  calc
+    ‖f x‖ * ‖a x‖ ≤ ‖f x‖ * C := mul_le_mul_of_nonneg_left (hb x) (norm_nonneg _)
+    _ = C * ‖f x‖ := mul_comm _ _
+
+theorem regular_bound [SecondCountableTopology X] (a : X → F) (ha : MemLp a ⊤ μ)
+    (C : ℝ) (hC : 0 ≤ C) (hb : ∀ x, ‖a x‖ ≤ C) (f : SchwartzMap X ℂ) :
+    ‖regular μ a ha f‖ ≤ C * (∫ x, ‖f x‖ ∂μ) := by
+  rw [regular_apply]
+  calc
+    _ ≤ ∫ x, ‖f x • a x‖ ∂μ := norm_integral_le_integral_norm _
+    _ ≤ ∫ x, C * ‖f x‖ ∂μ := by
+      apply integral_mono (bounded_integrable μ a ha.aestronglyMeasurable C hC hb f).norm
+        ((f.integrable (μ := μ)).norm.const_mul C)
+      intro x
+      change ‖f x • a x‖ ≤ C * ‖f x‖
+      rw [norm_smul,mul_comm C]
+      exact mul_le_mul_of_nonneg_left (hb x) (norm_nonneg _)
+    _ = _ := integral_const_mul _ _
+
+theorem regular_add [SecondCountableTopology X] (a b : X → F)
+    (ha : MemLp a ⊤ μ) (hb : MemLp b ⊤ μ) (hab : MemLp (a+b) ⊤ μ)
+    (A B : ℝ) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (h₁ : ∀ x, ‖a x‖ ≤ A) (h₂ : ∀ x, ‖b x‖ ≤ B) :
+    regular μ (a+b) hab = regular μ a ha + regular μ b hb := by
+  ext f
+  change regular μ (a+b) hab f = regular μ a ha f + regular μ b hb f
+  rw [regular_apply,regular_apply,regular_apply]
+  simp only [Pi.add_apply,smul_add]
+  exact integral_add (bounded_integrable μ a ha.aestronglyMeasurable A hA h₁ f)
+    (bounded_integrable μ b hb.aestronglyMeasurable B hB h₂ f)
+
+theorem regular_sub [SecondCountableTopology X] (a b : X → F)
+    (ha : MemLp a ⊤ μ) (hb : MemLp b ⊤ μ) (hab : MemLp (a-b) ⊤ μ)
+    (A B : ℝ) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (h₁ : ∀ x, ‖a x‖ ≤ A) (h₂ : ∀ x, ‖b x‖ ≤ B) :
+    regular μ (a-b) hab = regular μ a ha - regular μ b hb := by
+  ext f
+  change regular μ (a-b) hab f = regular μ a ha f - regular μ b hb f
+  rw [regular_apply,regular_apply,regular_apply]
+  simp only [Pi.sub_apply,smul_sub]
+  exact integral_sub (bounded_integrable μ a ha.aestronglyMeasurable A hA h₁ f)
+    (bounded_integrable μ b hb.aestronglyMeasurable B hB h₂ f)
+
+end Regular
+
+section Fourier
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+  [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+-- Fixed-time spatial separation kernels, in coordinates dual to k/(2π).
+def spatialKernel (a : X → F) (ha : MemLp a ⊤ volume) : TemperedDistribution X F :=
+  FourierTransformInv.fourierInv (regular volume a ha)
+
+theorem spatial_kernel_apply (a : X → F) (ha : MemLp a ⊤ volume) (f : SchwartzMap X ℂ) :
+    spatialKernel a ha f = ∫ k, (FourierTransformInv.fourierInv f : SchwartzMap X ℂ) k • a k := by
+  rw [spatialKernel,TemperedDistribution.fourierInv_apply,regular_apply]
+
+theorem spatial_kernel_congr (a b : X → F) (ha : MemLp a ⊤ volume) (hb : MemLp b ⊤ volume)
+    (h : a =ᵐ[volume] b) : spatialKernel a ha = spatialKernel b hb := by
+  unfold spatialKernel
+  rw [regular_congr volume a b ha hb h]
+
+theorem spatial_kernel_sub (a b : X → F) (ha : MemLp a ⊤ volume) (hb : MemLp b ⊤ volume)
+    (hab : MemLp (a-b) ⊤ volume) (A B : ℝ) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (h₁ : ∀ x, ‖a x‖ ≤ A) (h₂ : ∀ x, ‖b x‖ ≤ B) :
+    spatialKernel (a-b) hab = spatialKernel a ha - spatialKernel b hb := by
+  ext f
+  change spatialKernel (a-b) hab f = spatialKernel a ha f - spatialKernel b hb f
+  simp only [spatial_kernel_apply,Pi.sub_apply,smul_sub]
+  exact integral_sub (bounded_integrable volume a ha.aestronglyMeasurable A hA h₁ _)
+    (bounded_integrable volume b hb.aestronglyMeasurable B hB h₂ _)
+
+end Fourier
+end QBIR51Distribution
+
+namespace QBIR51Microlocal
+open MeasureTheory Filter Topology FHTN3Wavefront FHTN2Microlocal
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+  [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
+
+-- A regularity witness works on an open neighbourhood in phase space.
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem regularAt_neighbourhood (u : TemperedDistribution X ℂ) (x ξ : X)
+    (h : RegularAt u x ξ) : ∃ U V : Set X, IsOpen U ∧ IsOpen V ∧ x ∈ U ∧ ξ ∈ V ∧
+      ∀ y ∈ U, ∀ η ∈ V, RegularAt u y η := by
+  obtain ⟨χ,hχ,Γ,hΓ,hξ,hR⟩ := h
+  obtain ⟨U,hU,hUopen,hx⟩ := eventually_nhds_iff.mp hχ
+  refine ⟨U,Γ,hUopen,hΓ.1,hx,hξ,?_⟩
+  intro y hy η hη
+  refine ⟨χ,?_,Γ,hΓ,hη,hR⟩
+  exact Filter.mem_of_superset (hUopen.mem_nhds hy) hU
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem regular_open (u : TemperedDistribution X ℂ) : IsOpen {p : X × X | RegularAt u p.1 p.2} := by
+  rw [isOpen_iff_mem_nhds]
+  intro p hp
+  obtain ⟨U,V,hU,hV,hx,hξ,h⟩ := regularAt_neighbourhood u p.1 p.2 hp
+  apply Filter.mem_of_superset ((hU.prod hV).mem_nhds (show p ∈ U ×ˢ V from ⟨hx,hξ⟩))
+  intro q hq
+  exact h q.1 hq.1 q.2 hq.2
+
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
+theorem singular_closed (u : TemperedDistribution X ℂ) : IsClosed {p : X × X | ¬ RegularAt u p.1 p.2} :=
+  (regular_open u).isClosed_compl
+
+theorem smooth_difference_of_regular (u v : TemperedDistribution X ℂ) (K : X → ℂ)
+    (hK : MemLp K ⊤ (volume : Measure X))
+    (h : u-v = QBIR51Distribution.regular volume K hK) : SmoothDifference u v K := by
+  intro f _
+  change (u-v) f = _
+  rw [h,QBIR51Distribution.regular_apply]
+  rfl
+
+theorem wavefront_regular_transfer (u v : TemperedDistribution X ℂ) (K : X → ℂ)
+    (hK : MemLp K ⊤ (volume : Measure X))
+    (hs : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) K)
+    (h : u-v = QBIR51Distribution.regular volume K hK) : wavefront u = wavefront v :=
+  wavefront_smooth_transfer u v K hs (smooth_difference_of_regular u v K hK h)
+
+end QBIR51Microlocal
+#print axioms QBIR51Distribution.bounded_memLp
+#print axioms QBIR51Distribution.regular_apply
+#print axioms QBIR51Distribution.regular_congr
+#print axioms QBIR51Distribution.bounded_integrable
+#print axioms QBIR51Distribution.regular_bound
+#print axioms QBIR51Distribution.regular_add
+#print axioms QBIR51Distribution.regular_sub
+#print axioms QBIR51Distribution.spatial_kernel_apply
+#print axioms QBIR51Distribution.spatial_kernel_congr
+#print axioms QBIR51Distribution.spatial_kernel_sub
+#print axioms QBIR51Microlocal.regularAt_neighbourhood
+#print axioms QBIR51Microlocal.regular_open
+#print axioms QBIR51Microlocal.singular_closed
+#print axioms QBIR51Microlocal.smooth_difference_of_regular
+#print axioms QBIR51Microlocal.wavefront_regular_transfer
