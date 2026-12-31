@@ -7112,3 +7112,71 @@ theorem gauss_bonnet_identity (x y : ℝ) :
 end QBIR49EBP
 #print axioms QBIR49EBP.conformal_weyl_identity
 #print axioms QBIR49EBP.gauss_bonnet_identity
+
+/- R50: explicit local geometric trace and finite renormalization separation. -/
+namespace QBIR50
+open QBIR49FHT QBIR49EBP
+
+theorem curvature_jet (H : ℝ → ℝ) (hH : Smooth H) (t : ℝ) :
+    deriv (qarA22Curvature H) t = 6*(deriv (deriv H) t+4*H t*deriv H t) :=
+  (qar_a22_curvature_derivative H hH t).deriv
+
+theorem curvature_second_jet (H : ℝ → ℝ) (hH : Smooth H) (t : ℝ) :
+    deriv (deriv (qarA22Curvature H)) t =
+      6*(deriv (deriv (deriv H)) t+4*(deriv H t)^2+4*H t*deriv (deriv H) t) := by
+  have e : deriv (qarA22Curvature H) = fun s => 6*(deriv (deriv H) s+4*H s*deriv H s) :=
+    funext (curvature_jet H hH)
+  rw [e]
+  have h := (hH.differentiable (by simp) t).hasDerivAt
+  have h1 := ((smooth_deriv hH).differentiable (by simp) t).hasDerivAt
+  have h2 := ((smooth_deriv (smooth_deriv hH)).differentiable (by simp) t).hasDerivAt
+  rw [show deriv (fun s => 6*(deriv (deriv H) s+4*H s*deriv H s)) t = _ from
+    ((h2.add ((h.const_mul 4).mul h1)).const_mul 6).deriv]
+  ring
+
+theorem R2_trace_jet (H : ℝ → ℝ) (hH : Smooth H) (t : ℝ) :
+    -qarA22R2Rho H t+3*qarA22R2P H t =
+      -36*(deriv (deriv (deriv H)) t+4*(deriv H t)^2+
+        7*H t*deriv (deriv H) t+12*(H t)^2*deriv H t) := by
+  rw [qar_a22_R2_trace, curvature_second_jet H hH, curvature_jet H hH]
+  ring
+
+theorem finite_trace (H : ℝ → ℝ) (c0 c1 c2 t : ℝ) :
+    -qarA22FiniteRho H c0 c1 c2 t+3*qarA22FiniteP H c0 c1 c2 t =
+      -4*c0-c1*qarA22Curvature H t-
+      6*c2*(deriv (deriv (qarA22Curvature H)) t+3*H t*deriv (qarA22Curvature H) t) := by
+  unfold qarA22FiniteRho qarA22FiniteP
+  linear_combination c1*qar_a22_einstein_trace H t + c2*qar_a22_R2_trace H t
+
+theorem finite_trace_state_cancel (H : ℝ → ℝ) (c0 c1 c2 t r p s q : ℝ) :
+    (-(r+qarA22FiniteRho H c0 c1 c2 t)+3*(p+qarA22FiniteP H c0 c1 c2 t))-
+    (-(s+qarA22FiniteRho H c0 c1 c2 t)+3*(q+qarA22FiniteP H c0 c1 c2 t)) =
+    (-r+3*p)-(-s+3*q) := by ring
+
+theorem euler_flat (H d : ℝ) : euler (d+H^2) (H^2) = 24*(H^2*d+H^4) := by
+  unfold euler
+  ring
+
+theorem anomaly_state_cancel (A B R m a u v : ℝ) (hm : m ≠ 0) (ha : a ≠ 0)
+    (h : A+B*R-m^2/a^2*u = A+B*R-m^2/a^2*v) : u=v := by
+  have hn : m^2/a^2 ≠ 0 := div_ne_zero (pow_ne_zero _ hm) (pow_ne_zero _ ha)
+  apply (mul_left_cancel₀ hn)
+  linarith
+
+theorem highest_derivative_solve (c z H d dd S : ℝ) (hc : c ≠ 0)
+    (h : -36*c*(z+4*d^2+7*H*dd+12*H^2*d)=S) :
+    z = -S/(36*c)-4*d^2-7*H*dd-12*H^2*d := by
+  have hn : 36*c ≠ 0 := mul_ne_zero (by norm_num) hc
+  apply (mul_right_cancel₀ hn)
+  calc
+    z*(36*c) = -S-(4*d^2+7*H*dd+12*H^2*d)*(36*c) := by linear_combination -h
+    _ = (-S/(36*c)-4*d^2-7*H*dd-12*H^2*d)*(36*c) := by field_simp [hn] <;> ring
+end QBIR50
+#print axioms QBIR50.curvature_jet
+#print axioms QBIR50.curvature_second_jet
+#print axioms QBIR50.R2_trace_jet
+#print axioms QBIR50.finite_trace
+#print axioms QBIR50.finite_trace_state_cancel
+#print axioms QBIR50.euler_flat
+#print axioms QBIR50.anomaly_state_cancel
+#print axioms QBIR50.highest_derivative_solve
