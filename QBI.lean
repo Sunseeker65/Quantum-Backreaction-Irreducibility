@@ -15711,7 +15711,7 @@ theorem density_difference_derivative (a r s : ℝ → ℝ) (t v dr ds A : ℝ)
   have e : 4*(a t)^3*v*(r t-s t)+(a t)^4*(dr-ds)=0 := by
     linear_combination (a t)^3*(h₁-h₂)
   convert h using 1
-  all_goals first | rfl | (simp; nlinarith [e])
+  first | rfl | (simp; nlinarith [e])
 
 theorem trace_pressure_difference (r s p q : ℝ) (h : -r+3*p = -s+3*q) :
     p-q=(r-s)/3 := by linarith
@@ -15751,3 +15751,98 @@ end QBIR84Geometry
 #print axioms QBIR84Geometry.trace_density_pressure_unique
 #print axioms QBIR84Geometry.trace_source_separation
 #print axioms QBIR84Geometry.constraint_source_separation
+
+namespace QBIR86Source
+open Set QBIR48
+
+-- A common summable majorant also controls the integrated source response.
+theorem integrated_source {u du D δ : ℝ → ℝ} {t L : ℝ}
+    (hu : ∀ s, HasDerivAt u (du s) s) (hD : ∀ s, HasDerivAt D (δ s) s)
+    (u0 : u 0 = 0) (D0 : D 0 = 0) (ht : 0 ≤ t)
+    (h : ∀ s ∈ Icc 0 t, |du s| ≤ L*δ s) : |u t| ≤ L*D t := by
+  apply QBIR41.primitive_le hu (fun s => (hD s).const_mul L) u0 _ ht h
+  simp [D0]
+
+theorem assembled_uniform {ι : Type*} (b : ι → ℝ) (f g : ι → ℝ)
+    (d K L x y u v C : ℝ) (hb : Summable b) (hd : 0 ≤ d)
+    (h : ∀ i, Pr (b i) d (f i) (g i)) (hi : Pr K d x y) (hl : Pr L d u v)
+    (hC : (∑' i, b i)+K+L ≤ C) :
+    Pr C d ((∑' i, f i)+x+u) ((∑' i, g i)+y+v) :=
+  pr_mono hd hC (QBIR84Source.assembled_pair b f g d K L x y u v hb h hi hl)
+
+end QBIR86Source
+
+namespace QBIR86State
+open MeasureTheory FHTN3Wavefront FHTN2Microlocal
+
+-- A bounded smooth perturbation preserves the exact wavefront set.
+theorem smooth_add_wavefront {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+    [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
+    (W : TemperedDistribution X ℂ) (K : X → ℂ)
+    (hK : MemLp K ⊤ (volume : Measure X))
+    (hs : ContDiff ℝ ((⊤ : ENat) : WithTop ENat) K) :
+    wavefront (W + QBIR51Distribution.regular volume K hK) = wavefront W := by
+  apply QBIR51Microlocal.wavefront_regular_transfer _ _ K hK hs
+  abel
+
+-- Smoothness of the finite Gram kernel on a common coordinate domain.
+theorem kernel_smooth {I X : Type*} [Fintype I] [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (w : I → ℝ) (f g : I → X → ℝ) (y : X)
+    (hf : ∀ i, ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (f i))
+    (hg : ∀ i, ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (g i)) :
+    ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (fun x => QBIR84State.kernel w f g x y) := by
+  unfold QBIR84State.kernel
+  exact ContDiff.sum fun i _ => contDiff_const.mul (((hf i).mul contDiff_const).add ((hg i).mul contDiff_const))
+
+end QBIR86State
+
+namespace QBIR86Geometry
+open Set
+
+-- Equal trace and one common initial density determine density on a convex interval,
+-- even at turning points of the scale factor.
+theorem density_unique_time (a r s v dr ds A : ℝ → ℝ) (U : Set ℝ)
+    (hU : Convex ℝ U) (h0 : 0 ∈ U) (ha0 : ∀ t ∈ U, a t ≠ 0)
+    (ha : ∀ t ∈ U, HasDerivAt a (v t) t)
+    (hr : ∀ t ∈ U, HasDerivAt r (dr t) t) (hs : ∀ t ∈ U, HasDerivAt s (ds t) t)
+    (h₁ : ∀ t ∈ U, a t*dr t+v t*(4*r t+A t)=0)
+    (h₂ : ∀ t ∈ U, a t*ds t+v t*(4*s t+A t)=0)
+    (hi : r 0 = s 0) : ∀ t ∈ U, r t = s t := by
+  have e := QBIR29.interval_constant U hU h0 (fun t => (a t)^4*(r t-s t))
+    (fun t ht => QBIR84Geometry.density_difference_derivative a r s t (v t) (dr t) (ds t) (A t)
+      (ha t ht) (hr t ht) (hs t ht) (h₁ t ht) (h₂ t ht)) (by simp [hi])
+  intro t ht
+  exact sub_eq_zero.mp ((mul_eq_zero.mp (e t ht)).resolve_left (pow_ne_zero _ (ha0 t ht)))
+
+end QBIR86Geometry
+
+namespace QBIR86Separation
+open Set
+
+-- Actual trace observations separate the finite spectral weights on a common background.
+theorem trace_weights {I : Type*} [Fintype I] [DecidableEq I]
+    (k c d : I → ℝ) (hk : Function.Injective k) (U : I → ℕ → ℝ → ℝ)
+    (V D a B : ℝ → ℝ) (m : ℝ) (s : Set ℝ) (hs : IsOpen s) (hc : Convex ℝ s) (hz : 0 ∈ s)
+    (hm : m ≠ 0) (ha : ∀ t ∈ s, a t ≠ 0)
+    (hd : ∀ i j t, j < 3 → t ∈ s → HasDerivAt (U i j) (U i (j+1) t) t)
+    (he : ∀ i t, t ∈ s → U i 3 t = -4*(k i+V t)*U i 1 t-2*D t*U i 0 t)
+    (h0 : ∀ i, U i 0 0 = 1) (h2 : ∀ i, U i 2 0 = -2*k i-2*V 0)
+    (obs : ∀ t ∈ s, B t-m^2/(a t)^2*QBIR27.moment k c U 0 0 t =
+      B t-m^2/(a t)^2*QBIR27.moment k d U 0 0 t) : c = d := by
+  have hzero : c-d = 0 := QBIR27.finite_regular_separation k (c-d) hk U V D s hs hz hd he h0 h2
+    (fun f hf hzero => QBIR29.interval_constant s hc hz f hf hzero) (by
+      intro t ht
+      have e := QBIR84Geometry.trace_source_separation (B t) m (a t) _ _ hm (ha t ht) (obs t ht)
+      unfold QBIR27.moment at e ⊢
+      simp only [Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
+      exact sub_eq_zero.mpr e)
+  exact sub_eq_zero.mp hzero
+
+end QBIR86Separation
+
+#print axioms QBIR86Source.integrated_source
+#print axioms QBIR86Source.assembled_uniform
+#print axioms QBIR86State.smooth_add_wavefront
+#print axioms QBIR86State.kernel_smooth
+#print axioms QBIR86Geometry.density_unique_time
+#print axioms QBIR86Separation.trace_weights
