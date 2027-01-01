@@ -11287,6 +11287,7 @@ theorem mode_dep {M M' : R} (hM : ‖M‖ ≤ μ) {x x' : R × R} (hx : ‖x‖ 
   exact h.trans h2
 
 include hγ hG hcj h1 hμ hs in
+omit [CompleteSpace R] in
 theorem w_dep {M M' : R} (hM : ‖M‖ ≤ μ) {x x' : R × R}
     (hx : ‖x‖ ≤ 4 * γ * μ) (hx' : ‖x'‖ ≤ 4 * γ * μ) (hfix : tmap G cj M x = x)
     (hfix' : tmap G cj M' x' = x') : ‖x.2 - x'.2‖ ≤ 32 * γ ^ 2 * μ * ‖M - M'‖ := by
@@ -14413,7 +14414,7 @@ theorem deviation_bound (S : ModeSol k e M M1 M2 M3 x y z) {P : ℝ} (hP : 0 ≤
   refine growth (N := fun s : ℝ => size (XX k⁻¹ (M s) (M2 s) (x s)) (YY k⁻¹ (M1 s) (y s))
     (TT k⁻¹ (M s) (z s))) (mul_nonneg hP hq3) (size_continuous S) (fun s hs => d_size S hs)
     (fun s _ => size_nonneg _ _ _) (fun s hs => ?_) ht
-  beta_reduce
+
   have h1 := (size_abs (XX k⁻¹ (M s) (M2 s) (x s)) (YY k⁻¹ (M1 s) (y s)) (TT k⁻¹ (M s) (z s))).1
   have h2 : |drive (M s) (M1 s) (M3 s) * (k⁻¹ * k⁻¹ * k⁻¹)| ≤ P * (k⁻¹ * k⁻¹ * k⁻¹) := by
     rw [abs_mul, abs_of_nonneg hq3]
@@ -14476,7 +14477,7 @@ theorem rest_square {k M M1 M2 x y z : ℝ} (hk : k ≠ 0) (hs : x * x + y * y +
   linear_combination (-k / 2) * hs +
     ((M ^ 4 * k⁻¹ ^ 3 - 4 * M ^ 2 * k⁻¹ - 8 * M * x + M1 ^ 2 * k⁻¹ ^ 3) / 8) * hq
 
-theorem rest_estimate {k X Y T a3 M M1 K A c : ℝ} (hk : 0 < k) (hc : 0 ≤ c) (hA : 0 ≤ A)
+theorem rest_estimate {k X Y T a3 M M1 K A c : ℝ} (hk : 0 < k) (hc : 0 ≤ c) (_hA : 0 ≤ A)
     (hK : 0 ≤ K) (hX : |X| ≤ c * k⁻¹ ^ 3) (hY : |Y| ≤ c * k⁻¹ ^ 3) (hT : |T| ≤ 2 * (c * k⁻¹ ^ 3))
     (ha : |a3| ≤ A * k⁻¹ ^ 3) (hM : |M| ≤ K) (hM1 : |M1| ≤ K) :
     |k / 2 * ((X + a3) ^ 2 + Y ^ 2 + T ^ 2 / 4 + k⁻¹ ^ 2 * (M1 * Y + M ^ 2 * T / 2))| ≤
@@ -14672,7 +14673,7 @@ theorem d_rest {k e : ℝ} {M M1 M2 M3 x y z : ℝ → ℝ} (S : ModeSol k e M M
 /-- **The bang state.** With x = 0 and y = m c / (2 k²) at the bang, where c is the speed of the
 scale factor, the deviation at the bang is of order 1/k⁴. This state is symmetric under the
 reflection at the bang, unlike the conformal vacuum it has finite energy. -/
-theorem bang_state {k c1 : ℝ} (hk : 0 < k) (hy : (c1 * (k⁻¹ * k⁻¹) / 2) ^ 2 ≤ 1) :
+theorem bang_state {k c1 : ℝ} (_hk : 0 < k) (hy : (c1 * (k⁻¹ * k⁻¹) / 2) ^ 2 ≤ 1) :
     Real.sqrt (size (XX k⁻¹ 0 0 0) (YY k⁻¹ c1 (c1 * (k⁻¹ * k⁻¹) / 2))
       (TT k⁻¹ 0 (-Real.sqrt (1 - (c1 * (k⁻¹ * k⁻¹) / 2) ^ 2)))) ≤ c1 ^ 2 / 4 * k⁻¹ ^ 4 := by
   obtain ⟨p, hp⟩ : ∃ p : ℝ, p = (c1 * (k⁻¹ * k⁻¹) / 2) ^ 2 := ⟨_, rfl⟩
@@ -14825,14 +14826,14 @@ theorem cen_deriv {s : ℝ} {z : ℂ} (hs : 0 < s) (hz : z ∈ ball (s : ℂ) (s
     have k := (cw_deriv z p).cpow_const (c := (1 / 2 : ℂ))
       (Complex.mem_slitPlane_iff.2 (Or.inl pos))
     refine k.congr_deriv ?_
-    try beta_reduce
+
     rw [Complex.cpow_sub _ _ ne, Complex.cpow_one]
     change 1 / 2 * (cen z p / cw z p) * ((p.2 : ℂ) * p.2 * (2 * z)) = cfo z p
     unfold cfo
     rw [← cen_sq z p]
     generalize cen z p = g at g0 ⊢
     field_simp
-    try ring
+
 
 /-- The derivative is at most 2 m. -/
 theorem cfo_le {s : ℝ} {z : ℂ} (hs : 0 < s) (hz : z ∈ ball (s : ℂ) (s / 4)) (p : ℝ × ℝ) :
@@ -15081,7 +15082,7 @@ theorem wf_sq (k M : ℝ) : wf k M ^ 2 = k ^ 2 + M ^ 2 := by
   rw [Real.sq_sqrt (add_nonneg (mul_self_nonneg k) (mul_self_nonneg M))]
   ring
 
-theorem wf_ge {k M : ℝ} (hk : 0 < k) (hM : 0 ≤ M) : k ≤ wf k M ∧ M ≤ wf k M := by
+theorem wf_ge {k M : ℝ} (hk : 0 < k) (_hM : 0 ≤ M) : k ≤ wf k M ∧ M ≤ wf k M := by
   have h := wf_sq k M
   have p := (wf_pos hk M).le
   exact ⟨(le_abs_self _).trans (abs_le_of_sq_le_sq (by linarith [sq_nonneg M]) p),
@@ -15109,7 +15110,7 @@ theorem d_wf (S : Mover k m a h v va vaa x y z t) :
   have d := ((dM.fun_mul dM).const_add (k * k)).sqrt p.ne'
   change HasDerivAt (fun s => Real.sqrt (k * k + m * a s * (m * a s))) _ t
   refine d.congr_deriv ?_
-  try beta_reduce
+
   unfold wf
   ring
 
@@ -15126,7 +15127,7 @@ theorem d_alo (S : Mover k m a h v va vaa x y z t) :
   change HasDerivAt (fun s => (m * a s * x s + k * z s) / wf k (m * a s)) _ t
   refine d.congr_deriv ?_
   unfold turn per
-  try beta_reduce
+
   obtain ⟨w, hw⟩ : ∃ w, w = wf k (m * a t) := ⟨_, rfl⟩
   rw [← hw] at p q ⊢
   have p' := p.ne'
@@ -15135,7 +15136,7 @@ theorem d_alo (S : Mover k m a h v va vaa x y z t) :
   refine Eq.trans (b := -(m * h t * x t) / w ^ 3 * (w ^ 2 - (k ^ 2 + (m * a t) ^ 2))) ?_
     (by rw [e2, mul_zero])
   field_simp
-  try ring
+
 
 theorem d_per (S : Mover k m a h v va vaa x y z t) :
     HasDerivAt (fun s => per k (m * a s) (x s) (z s))
@@ -15148,7 +15149,7 @@ theorem d_per (S : Mover k m a h v va vaa x y z t) :
   change HasDerivAt (fun s => (k * x s - m * a s * z s) / wf k (m * a s)) _ t
   refine d.congr_deriv ?_
   unfold turn alo
-  try beta_reduce
+
   obtain ⟨w, hw⟩ : ∃ w, w = wf k (m * a t) := ⟨_, rfl⟩
   rw [← hw] at p q ⊢
   have p' := p.ne'
@@ -15157,7 +15158,7 @@ theorem d_per (S : Mover k m a h v va vaa x y z t) :
   refine Eq.trans (b := (m * h t * z t + 2 * y t * w ^ 2) / w ^ 3 *
     (w ^ 2 - (k ^ 2 + (m * a t) ^ 2))) ?_ (by rw [e2, mul_zero])
   field_simp
-  try ring
+
 
 theorem y_rate (S : Mover k m a h v va vaa x y z t) :
     HasDerivAt y (2 * wf k (m * a t) * per k (m * a t) (x t) (z t)) t := by
@@ -15165,7 +15166,7 @@ theorem y_rate (S : Mover k m a h v va vaa x y z t) :
   refine S.dy.congr_deriv ?_
   unfold per
   field_simp
-  try ring
+
 
 theorem d_fir (S : Mover k m a h v va vaa x y z t) :
     HasDerivAt (fun s => fir k m (v s) (m * a s))
@@ -15183,12 +15184,12 @@ theorem d_fir (S : Mover k m a h v va vaa x y z t) :
   rw [e1]
   refine d.congr_deriv ?_
   unfold qu
-  try beta_reduce
+
   obtain ⟨w, hw⟩ : ∃ w, w = wf k (m * a t) := ⟨_, rfl⟩
   rw [← hw] at p ⊢
   have p' := p.ne'
   field_simp
-  try ring
+
 
 theorem d_sec (S : Mover k m a h v va vaa x y z t) :
     HasDerivAt (fun s => sec k m (v s) (va s) (m * a s))
@@ -15215,12 +15216,12 @@ theorem d_sec (S : Mover k m a h v va vaa x y z t) :
   rw [e1]
   refine d.congr_deriv ?_
   unfold secD qu
-  try beta_reduce
+
   obtain ⟨w, hw⟩ : ∃ w, w = wf k (m * a t) := ⟨_, rfl⟩
   rw [← hw] at p ⊢
   have p' := p.ne'
   field_simp
-  try ring
+
 
 /-- **The energy above the slow vacuum.** The derivative of h does not occur. -/
 theorem d_exen (S : Mover k m a h v va vaa x y z t) :
@@ -15251,7 +15252,7 @@ theorem d_exen (S : Mover k m a h v va vaa x y z t) :
   rw [e1]
   refine d.congr_deriv ?_
   unfold dist2
-  try beta_reduce
+
   have f1 : fir k m (v t) (m * a t) = -(k * m * v t / (2 * wf k (m * a t) ^ 3)) := rfl
   have f2 : sec k m (v t) (va t) (m * a t) = v t * qu k m (v t) (va t) (m * a t) := rfl
   have f3 : turn k m (h t) (m * a t) = -(k * m * h t / wf k (m * a t) ^ 2) := rfl
@@ -15265,7 +15266,7 @@ theorem d_exen (S : Mover k m a h v va vaa x y z t) :
   rw [← hw] at p
   have p' := p.ne'
   field_simp
-  try ring
+
 
 /-- The energy above the instantaneous vacuum changes only by the mass. -/
 theorem d_vacuum (S : Mover k m a h v va vaa x y z t) :
@@ -15274,10 +15275,10 @@ theorem d_vacuum (S : Mover k m a h v va vaa x y z t) :
   have p := wf_pos S.kpos (m * a t)
   refine ((d_wf S).fun_mul ((d_alo S).const_add 1)).congr_deriv ?_
   unfold sca turn
-  try beta_reduce
+
   have p' := p.ne'
   field_simp
-  try ring
+
 
 end Rates
 
@@ -15545,3 +15546,52 @@ theorem d_time_differential_identity (a v z : ℝ) (ha : a ≠ 0)
 
 end QBIR81EBP
 #print axioms QBIR81EBP.d_time_differential_identity
+
+namespace QBIR82
+open Set Filter Topology
+open scoped BigOperators Topology
+
+/-- Uniform memory existence for an entire parameter family, with the same past. -/
+theorem memory_family {P : Type*} (A : (ℝ → ℝ) → Prop)
+    (F : P → (ℝ → ℝ) → ℝ → ℝ) (g0 : ℝ → ℝ) (R : ℝ)
+    (hR : 0 ≤ R) (h0 : A g0) (hF : ∀ p g, A g → A (F p g))
+    (hA : ∀ g, A g → Continuous g ∧ ∀ t, 0 ≤ t → |g t| ≤ R)
+    (past : ∀ g, A g → ∀ t, t ≤ 0 → g t = g0 t)
+    (lim : ∀ (s : ℕ → ℝ → ℝ) (g : ℝ → ℝ), (∀ n, A (s n)) → Continuous g →
+      (∀ t, Tendsto (fun n => s n t) atTop (𝓝 (g t))) → A g)
+    (lip : ∀ p (T : ℝ), 0 ≤ T → ∃ L : ℝ, 0 ≤ L ∧ ∀ g f, A g → A f → ∀ D δ : ℝ → ℝ, D 0 = 0 →
+      (∀ t, HasDerivAt D (δ t) t) → (∀ t, 0 ≤ t → 0 ≤ δ t) → ∀ t ∈ Icc 0 T,
+      (∀ r ∈ Icc 0 t, |g r - f r| ≤ δ r) → |F p g t - F p f t| ≤ L * D t) :
+    ∃ G : P → ℝ → ℝ, ∀ p, A (G p) ∧ F p (G p) = G p := by
+  classical
+  have ex : ∀ p, ∃ g, A g ∧ F p g = g := fun p =>
+    QBIR75FHT.memory_fixed_point hR h0 (hF p) hA past lim (lip p)
+  exact ⟨fun p => Classical.choose (ex p), fun p => Classical.choose_spec (ex p)⟩
+
+/-- Common background terms cancel, including any state-independent subtraction. -/
+theorem source_cancel {P G : Type*} (B : G → ℝ → ℝ) (S : G → P → ℝ → ℝ)
+    (g : G) (p q : P) (h : B g + S g p = B g + S g q) : S g p = S g q := by
+  exact add_left_cancel h
+
+/-- Separation on the realized backgrounds is sufficient for the dimension obstruction. -/
+theorem realized_dimension {n : ℕ} {G P O : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    (U : Set (QBIR37Chart.Vec n)) (ho : IsOpen U) (hn : U.Nonempty)
+    (a : QBIR37Chart.Vec n → G) (S : G → QBIR37Chart.Vec n → O) (E : G → O)
+    (eqn : ∀ w ∈ U, S (a w) w = E (a w))
+    (sep : ∀ w ∈ U, Set.InjOn (S (a w)) U)
+    (enc : QBIR37Chart.Vec n → P) (he : ContDiffOn ℝ 1 enc U) (dec : P → G)
+    (rec : ∀ w ∈ U, dec (enc w) = a w) : n ≤ Module.finrank ℝ P := by
+  apply QBIR40.exact_family_dimension U ho hn a _ enc he dec rec
+  intro w hw z hz e
+  apply sep w hw hw hz
+  calc
+    S (a w) w = E (a w) := eqn w hw
+    _ = E (a z) := congrArg E e
+    _ = S (a z) z := (eqn z hz).symm
+    _ = S (a w) z := by rw [e]
+
+end QBIR82
+#print axioms QBIR82.memory_family
+#print axioms QBIR82.source_cancel
+#print axioms QBIR82.realized_dimension
