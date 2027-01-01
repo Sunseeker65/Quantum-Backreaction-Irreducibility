@@ -11317,6 +11317,7 @@ theorem w_dep {M M' : R} (hM : ‖M‖ ≤ μ) {x x' : R × R}
   linarith [mul_le_mul_of_nonneg_right hp2 hΔ0]
 
 include hγ hG hcj h1 hμ hs in
+omit [CompleteSpace R] in
 theorem rem_lip {M M' : R} (hM : ‖M‖ ≤ μ) (hM' : ‖M'‖ ≤ μ) {x x' : R × R}
     (hx : ‖x‖ ≤ 4 * γ * μ) (hx' : ‖x'‖ ≤ 4 * γ * μ) (hfix : tmap G cj M x = x)
     (hfix' : tmap G cj M' x' = x') :
@@ -15136,6 +15137,7 @@ theorem d_alo (S : Mover k m a h v va vaa x y z t) :
   refine Eq.trans (b := -(m * h t * x t) / w ^ 3 * (w ^ 2 - (k ^ 2 + (m * a t) ^ 2))) ?_
     (by rw [e2, mul_zero])
   field_simp
+  ring
 
 
 theorem d_per (S : Mover k m a h v va vaa x y z t) :
@@ -15158,6 +15160,7 @@ theorem d_per (S : Mover k m a h v va vaa x y z t) :
   refine Eq.trans (b := (m * h t * z t + 2 * y t * w ^ 2) / w ^ 3 *
     (w ^ 2 - (k ^ 2 + (m * a t) ^ 2))) ?_ (by rw [e2, mul_zero])
   field_simp
+  ring
 
 
 theorem y_rate (S : Mover k m a h v va vaa x y z t) :
@@ -15189,6 +15192,7 @@ theorem d_fir (S : Mover k m a h v va vaa x y z t) :
   rw [← hw] at p ⊢
   have p' := p.ne'
   field_simp
+  ring
 
 
 theorem d_sec (S : Mover k m a h v va vaa x y z t) :
@@ -15221,6 +15225,7 @@ theorem d_sec (S : Mover k m a h v va vaa x y z t) :
   rw [← hw] at p ⊢
   have p' := p.ne'
   field_simp
+  ring
 
 
 /-- **The energy above the slow vacuum.** The derivative of h does not occur. -/
@@ -15266,6 +15271,7 @@ theorem d_exen (S : Mover k m a h v va vaa x y z t) :
   rw [← hw] at p
   have p' := p.ne'
   field_simp
+  ring
 
 
 /-- The energy above the instantaneous vacuum changes only by the mass. -/
@@ -15278,6 +15284,7 @@ theorem d_vacuum (S : Mover k m a h v va vaa x y z t) :
 
   have p' := p.ne'
   field_simp
+  ring
 
 
 end Rates
