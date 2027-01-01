@@ -9213,7 +9213,7 @@ theorem frequency_second (a v w : ℝ → ℝ) (m t : ℝ)
     (h : HasDerivAt a (v t) t) (j : HasDerivAt v (w t) t) :
     HasDerivAt (fun s => 2*m^2*a s*v s) (2*m^2*(v t^2+a t*w t)) t := by
   convert (h.mul j).const_mul (2*m^2) using 1
-  all_goals first | ring | (ext s; simp only [Pi.mul_apply, Pi.add_apply]; ring)
+  all_goals first | (funext s; simp only [Pi.mul_apply, Pi.add_apply]; ring) | ring
 
 theorem frequency_third (a v w u : ℝ → ℝ) (m t : ℝ)
     (h : HasDerivAt a (v t) t) (j : HasDerivAt v (w t) t) (l : HasDerivAt w (u t) t) :
@@ -9227,7 +9227,7 @@ theorem frequency_fourth (a v w u z : ℝ → ℝ) (m t : ℝ)
     HasDerivAt (fun s => 2*m^2*(3*v s*w s+a s*u s))
       (2*m^2*(3*w t^2+4*v t*u t+a t*z t)) t := by
   convert (((j.mul l).const_mul 3).add (h.mul q)).const_mul (2*m^2) using 1
-  all_goals first | ring | (ext s; simp only [Pi.mul_apply, Pi.add_apply]; ring)
+  all_goals first | (funext s; simp only [Pi.mul_apply, Pi.add_apply]; ring) | ring
 
 -- Uniform jet control is inherited from geometric jets.
 theorem geometric_jets {ι : Type*} {δ : ℝ} (m : ℝ)
@@ -9240,7 +9240,8 @@ theorem geometric_jets {ι : Type*} {δ : ℝ} (m : ℝ)
     UniformPair δ (fun i => 2*m^2*(3*w i^2+4*v i*u i+a i*z i))
       (fun i => 2*m^2*(3*w' i^2+4*v' i*u' i+b i*z' i)) := by
   refine ⟨?_,uniform_scale _ (uniform_add (uniform_square hd hv) (uniform_mul hd ha hw)),?_,?_⟩
-  · simpa only [mul_assoc] using uniform_scale (2*m^2) (uniform_mul hd ha hv)
+  · have p := uniform_scale (2*m^2) (uniform_mul hd ha hv)
+    convert p using 1 <;> funext i <;> ring
   · have h := uniform_scale (2*m^2) (uniform_add (uniform_scale 3 (uniform_mul hd hv hw)) (uniform_mul hd ha hu))
     convert h using 1 <;> ext i <;> ring
   · have h := uniform_scale (2*m^2) (uniform_add (uniform_add (uniform_scale 3 (uniform_square hd hw)) (uniform_scale 4 (uniform_mul hd hv hu))) (uniform_mul hd ha hz))
@@ -9481,6 +9482,7 @@ theorem reciprocal_pair {ι : Type*} {δ : ℝ} (k : ι → ℝ)
   have hp : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
   have h : 1/k i ≤ 1 := (div_le_iff₀ hp).2 (by simpa using hk i)
   change Pr 1 δ (1/k i) (1/k i)
+  unfold Pr
   rw [show |1/k i| = 1/k i by exact abs_of_nonneg (by positivity)]
   exact ⟨h,h,by simpa using hd⟩
 
@@ -9490,7 +9492,7 @@ theorem root_derivative (W B : ℝ → ℝ) (t b : ℝ)
     (he : ∀ s, W s^2 = B s) (hp : W t ≠ 0) :
     deriv W t = b/(2*W t) := by
   have h := hw.pow 2
-  have hf : (fun s => W s^2) = B := funext he
+  have hf : W ^ 2 = B := funext he
   rw [hf] at h
   have j := h.unique hb
   apply (eq_div_iff (mul_ne_zero (by norm_num) hp)).2
@@ -9591,3 +9593,407 @@ end QBIR74
 #print axioms QBIR74.frequency_derivative_bound
 #print axioms QBIR74.frequency_comparison
 #print axioms QBIR74.residual_identity
+
+namespace QBIR75FHT
+open Set Filter Topology QBIR48
+open scoped BigOperators Topology
+
+theorem memory_fixed_point {A : (ℝ → ℝ) → Prop} {F : (ℝ → ℝ) → ℝ → ℝ} {g0 : ℝ → ℝ} {R : ℝ}
+    (hR : 0 ≤ R) (h0 : A g0) (hF : ∀ g, A g → A (F g))
+    (hA : ∀ g, A g → Continuous g ∧ ∀ t, 0 ≤ t → |g t| ≤ R)
+    (past : ∀ g, A g → ∀ t, t ≤ 0 → g t = g0 t)
+    (lim : ∀ (s : ℕ → ℝ → ℝ) (g : ℝ → ℝ), (∀ n, A (s n)) → Continuous g →
+      (∀ t, Tendsto (fun n => s n t) atTop (𝓝 (g t))) → A g)
+    (lip : ∀ T : ℝ, 0 ≤ T → ∃ L : ℝ, 0 ≤ L ∧ ∀ g f, A g → A f → ∀ D δ : ℝ → ℝ, D 0 = 0 →
+      (∀ t, HasDerivAt D (δ t) t) → (∀ t, 0 ≤ t → 0 ≤ δ t) → ∀ t ∈ Icc 0 T,
+      (∀ r ∈ Icc 0 t, |g r - f r| ≤ δ r) → |F g t - F f t| ≤ L * D t) :
+    ∃ g, A g ∧ F g = g := by
+  obtain ⟨s, s0, sS⟩ : ∃ s : ℕ → ℝ → ℝ, s 0 = g0 ∧ ∀ n, s (n + 1) = F (s n) :=
+    ⟨fun n => F^[n] g0, rfl, fun n => Function.iterate_succ_apply' F n g0⟩
+  have sA : ∀ n, A (s n) := by
+    intro n
+    induction n with
+    | zero =>
+      rw [s0]
+      exact h0
+    | succ n ih =>
+      rw [sS]
+      exact hF _ ih
+  -- the differences are bounded by the exponential series
+  have dp : ∀ (c : ℝ) (n : ℕ) (t : ℝ), HasDerivAt
+      (fun r : ℝ => c * (r ^ (n + 1) / ((n + 1).factorial : ℝ))) (c * (t ^ n / (n.factorial : ℝ)))
+      t := by
+    intro c n t
+    have h1 : HasDerivAt (fun r : ℝ => r ^ (n + 1)) (((n + 1 : ℕ) : ℝ) * t ^ n) t := by
+      have h := hasDerivAt_pow (n + 1) t
+      exact h
+    refine ((h1.div_const ((n + 1).factorial : ℝ)).const_mul c).congr_deriv ?_
+    try beta_reduce
+    have n0 : ((n + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.succ_ne_zero n)
+    have e : ((n + 1).factorial : ℝ) = ((n + 1 : ℕ) : ℝ) * (n.factorial : ℝ) := by
+      rw [Nat.factorial_succ, Nat.cast_mul]
+    rw [e, mul_div_mul_left _ _ n0]
+  have diff : ∀ T : ℝ, 0 ≤ T → ∃ L : ℝ, 0 ≤ L ∧ (∀ (n : ℕ), ∀ t ∈ Icc 0 T,
+      |s (n + 1) t - s n t| ≤ 2 * R * L ^ n * (t ^ n / (n.factorial : ℝ))) := by
+    intro T hT
+    obtain ⟨L, L0, hL⟩ := lip T hT
+    refine ⟨L, L0, fun n => ?_⟩
+    induction n with
+    | zero =>
+      intro t ht
+      have a1 := (hA _ (sA (0 + 1))).2 t ht.1
+      have a2 := (hA _ (sA 0)).2 t ht.1
+      have a3 := abs_sub_add (s (0 + 1) t) (s 0 t)
+      rw [pow_zero, pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, mul_one, mul_one]
+      linarith
+    | succ n ih =>
+      intro t ht
+      have h := hL (s (n + 1)) (s n) (sA _) (sA _)
+        (fun r : ℝ => 2 * R * L ^ n * (r ^ (n + 1) / ((n + 1).factorial : ℝ)))
+        (fun r : ℝ => 2 * R * L ^ n * (r ^ n / (n.factorial : ℝ)))
+        (by
+          try beta_reduce
+          rw [zero_pow (Nat.succ_ne_zero n), zero_div, mul_zero])
+        (dp (2 * R * L ^ n) n)
+        (fun r hr => mul_nonneg (mul_nonneg (by linarith) (pow_nonneg L0 n))
+          (div_nonneg (pow_nonneg hr n) (Nat.cast_nonneg _))) t ht
+        (fun r hr => ih r ⟨hr.1, hr.2.trans ht.2⟩)
+      rw [← sS, ← sS] at h
+      refine h.trans (le_of_eq ?_)
+      try beta_reduce
+      ring
+  -- uniform convergence on bounded intervals
+  have tail : ∀ T : ℝ, 0 ≤ T → ∃ u : ℕ → ℝ, Summable u ∧ ∀ n, ∀ t ∈ Icc 0 T,
+      |s (n + 1) t - s n t| ≤ u n := by
+    intro T hT
+    obtain ⟨L, L0, hL⟩ := diff T hT
+    refine ⟨fun n => 2 * R * ((L * T) ^ n / (n.factorial : ℝ)),
+      (Real.summable_pow_div_factorial (L * T)).mul_left (2 * R), fun n t ht => ?_⟩
+    refine (hL n t ht).trans ?_
+    try beta_reduce
+    have p1 := pow_le_pow_left₀ ht.1 ht.2 n
+    have p2 := mul_le_mul_of_nonneg_left p1 (pow_nonneg L0 n)
+    have f0 : (0 : ℝ) < (n.factorial : ℝ) := Nat.cast_pos.2 (Nat.factorial_pos n)
+    have e1 : 2 * R * L ^ n * (t ^ n / (n.factorial : ℝ)) =
+        2 * R * (L ^ n * t ^ n / (n.factorial : ℝ)) := by ring
+    rw [e1, mul_pow]
+    exact mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right p2 f0.le) (by linarith)
+  have conv : ∀ t : ℝ, ∃ y : ℝ, Tendsto (fun n => s n t) atTop (𝓝 y) := by
+    intro t
+    rcases le_total t 0 with ht | ht
+    · refine ⟨g0 t, tendsto_const_nhds.congr fun n => ?_⟩
+      exact (past _ (sA n) t ht).symm
+    · obtain ⟨u, hu, hb⟩ := tail t ht
+      refine cauchySeq_tendsto_of_complete (cauchySeq_of_dist_le_of_summable u (fun n => ?_) hu)
+      rw [dist_comm, Real.dist_eq]
+      exact hb n t ⟨ht, le_refl _⟩
+  choose g hg using conv
+  have close : ∀ T : ℝ, 0 ≤ T → ∃ u : ℕ → ℝ, Summable u ∧ (∀ n, ∀ t ∈ Icc 0 T,
+      |s n t - g t| ≤ ∑' m, u (n + m)) := by
+    intro T hT
+    obtain ⟨u, hu, hb⟩ := tail T hT
+    refine ⟨u, hu, fun n t ht => ?_⟩
+    have h := dist_le_tsum_of_dist_le_of_tendsto u (fun n => by
+      rw [dist_comm, Real.dist_eq]
+      exact hb n t ht) hu (hg t) n
+    rw [Real.dist_eq] at h
+    exact h
+  have small : ∀ u : ℕ → ℝ, Summable u → Tendsto (fun n => ∑' m, u (n + m)) atTop (𝓝 0) := by
+    intro u _
+    have h := tendsto_sum_nat_add u
+    refine h.congr fun n => ?_
+    exact tsum_congr fun m => by rw [add_comm]
+  have cont : Continuous g := by
+    refine continuous_iff_continuousAt.2 fun t => ?_
+    obtain ⟨T, hT⟩ : ∃ T : ℝ, T = |t| + 1 := ⟨_, rfl⟩
+    have T0 : 0 ≤ T := by linarith [abs_nonneg t]
+    obtain ⟨u, hu, hb⟩ := close T T0
+    have ct : ContinuousOn g (Iic T) := by
+      refine TendstoUniformlyOn.continuousOn (F := fun n t => s n t) (p := atTop) ?_
+        (Filter.Eventually.of_forall fun n => (hA _ (sA n)).1.continuousOn).frequently
+      refine Metric.tendstoUniformlyOn_iff.2 fun ε hε => ?_
+      have ev := (tendsto_order.1 (small u hu)).2 ε hε
+      filter_upwards [ev] with n hn r hr
+      rcases le_total r 0 with hr0 | hr0
+      · have e1 : s n r = g0 r := past _ (sA n) r hr0
+        have e2 : g r = g0 r := tendsto_nhds_unique (hg r)
+          (tendsto_const_nhds.congr fun n => (past _ (sA n) r hr0).symm)
+        rw [e1, e2, dist_self]
+        exact hε
+      · rw [dist_comm, Real.dist_eq]
+        exact lt_of_le_of_lt (hb n r ⟨hr0, hr⟩) hn
+    exact ct.continuousAt (Iic_mem_nhds (by linarith [le_abs_self t]))
+  have gA : A g := lim s g sA cont hg
+  refine ⟨g, gA, funext fun t => ?_⟩
+  rcases le_total t 0 with ht | ht
+  · rw [past _ (hF g gA) t ht, past _ gA t ht]
+  · obtain ⟨L, L0, hL⟩ := lip t ht
+    obtain ⟨u, hu, hb⟩ := close t ht
+    have tt : t ∈ Icc 0 t := ⟨ht, le_refl _⟩
+    have step : ∀ n, |s (n + 1) t - F g t| ≤ L * ((∑' m, u (n + m)) * t) := by
+      intro n
+      rw [sS]
+      have c0 : 0 ≤ ∑' m, u (n + m) := (abs_nonneg _).trans (hb n t tt)
+      refine hL (s n) g (sA n) gA (fun r : ℝ => (∑' m, u (n + m)) * r)
+        (fun _ : ℝ => ∑' m, u (n + m)) (mul_zero _) (fun r => ?_) (fun _ _ => c0) t tt (hb n)
+      have h := (hasDerivAt_id' r).const_mul (∑' m, u (n + m))
+      rw [mul_one] at h
+      exact h
+    have z : Tendsto (fun n => L * ((∑' m, u (n + m)) * t)) atTop (𝓝 0) := by
+      have h := ((small u hu).mul_const t).const_mul L
+      rw [zero_mul, mul_zero] at h
+      exact h
+    have l1 : Tendsto (fun n => s (n + 1) t - F g t) atTop (𝓝 0) :=
+      squeeze_zero_norm (fun n => by rw [Real.norm_eq_abs]; exact step n) z
+    have l2 : Tendsto (fun n => s (n + 1) t - F g t) atTop (𝓝 (g t - F g t)) :=
+      ((tendsto_add_atTop_iff_nat 1).2 (hg t)).sub_const (F g t)
+    have e := tendsto_nhds_unique l1 l2
+    linarith
+
+/-- **Uniqueness on every interval.** Two solutions of the equation with memory that start with the
+same past agree. -/
+theorem memory_unique {A : (ℝ → ℝ) → Prop} {F : (ℝ → ℝ) → ℝ → ℝ} {R T L : ℝ} (hR : 0 ≤ R)
+    (L0 : 0 ≤ L) (hA : ∀ g, A g → ∀ t, 0 ≤ t → |g t| ≤ R)
+    (hL : ∀ g f, A g → A f → ∀ D δ : ℝ → ℝ, D 0 = 0 → (∀ t, HasDerivAt D (δ t) t) →
+      (∀ t, 0 ≤ t → 0 ≤ δ t) → ∀ t ∈ Icc 0 T, (∀ r ∈ Icc 0 t, |g r - f r| ≤ δ r) →
+        |F g t - F f t| ≤ L * D t) {g f : ℝ → ℝ} (hg : A g) (hf : A f)
+    (eg : ∀ t ∈ Icc 0 T, F g t = g t) (ef : ∀ t ∈ Icc 0 T, F f t = f t) :
+    ∀ t ∈ Icc 0 T, g t = f t := by
+  have dp : ∀ (c : ℝ) (n : ℕ) (t : ℝ), HasDerivAt
+      (fun r : ℝ => c * (r ^ (n + 1) / ((n + 1).factorial : ℝ))) (c * (t ^ n / (n.factorial : ℝ)))
+      t := by
+    intro c n t
+    have h1 : HasDerivAt (fun r : ℝ => r ^ (n + 1)) (((n + 1 : ℕ) : ℝ) * t ^ n) t := by
+      have h := hasDerivAt_pow (n + 1) t
+      exact h
+    refine ((h1.div_const ((n + 1).factorial : ℝ)).const_mul c).congr_deriv ?_
+    try beta_reduce
+    have n0 : ((n + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.succ_ne_zero n)
+    have e : ((n + 1).factorial : ℝ) = ((n + 1 : ℕ) : ℝ) * (n.factorial : ℝ) := by
+      rw [Nat.factorial_succ, Nat.cast_mul]
+    rw [e, mul_div_mul_left _ _ n0]
+  have it : ∀ n : ℕ, ∀ t ∈ Icc 0 T, |g t - f t| ≤ 2 * R * L ^ n * (t ^ n / (n.factorial : ℝ)) := by
+    intro n
+    induction n with
+    | zero =>
+      intro t ht
+      have a1 := hA g hg t ht.1
+      have a2 := hA f hf t ht.1
+      have a3 := abs_sub_add (g t) (f t)
+      rw [pow_zero, pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, mul_one, mul_one]
+      linarith
+    | succ n ih =>
+      intro t ht
+      have h := hL g f hg hf
+        (fun r : ℝ => 2 * R * L ^ n * (r ^ (n + 1) / ((n + 1).factorial : ℝ)))
+        (fun r : ℝ => 2 * R * L ^ n * (r ^ n / (n.factorial : ℝ)))
+        (by
+          try beta_reduce
+          rw [zero_pow (Nat.succ_ne_zero n), zero_div, mul_zero])
+        (dp (2 * R * L ^ n) n)
+        (fun r hr => mul_nonneg (mul_nonneg (by linarith) (pow_nonneg L0 n))
+          (div_nonneg (pow_nonneg hr n) (Nat.cast_nonneg _))) t ht
+        (fun r hr => ih r ⟨hr.1, hr.2.trans ht.2⟩)
+      rw [eg t ht, ef t ht] at h
+      refine h.trans (le_of_eq ?_)
+      try beta_reduce
+      ring
+  intro t ht
+  have z : Tendsto (fun n : ℕ => 2 * R * ((L * t) ^ n / (n.factorial : ℝ))) atTop (𝓝 0) := by
+    have h := (Real.summable_pow_div_factorial (L * t)).tendsto_atTop_zero.const_mul (2 * R)
+    rw [mul_zero] at h
+    exact h
+  have b : ∀ n : ℕ, |g t - f t| ≤ 2 * R * ((L * t) ^ n / (n.factorial : ℝ)) := by
+    intro n
+    refine (it n t ht).trans (le_of_eq ?_)
+    rw [mul_pow]
+    ring
+  have h := ge_of_tendsto z (Filter.Eventually.of_forall b)
+  have h2 := abs_eq_zero.1 (le_antisymm h (abs_nonneg _))
+  linarith
+
+
+/-- A point: scale factor, its first and second derivative, and the energy of all modes. -/
+abbrev Quad := ℝ × ℝ × ℝ × ℝ
+
+/-- Two points that are bounded by K and differ by at most K d in every coordinate. -/
+def Near (K d : ℝ) (u v : Quad) : Prop :=
+  Pr K d u.1 v.1 ∧ Pr K d u.2.1 v.2.1 ∧ Pr K d u.2.2.1 v.2.2.1 ∧ Pr K d u.2.2.2 v.2.2.2
+
+/-- Bounded and Lipschitz on the points of size K. -/
+def LL (K : ℝ) (f : Quad → ℝ) : Prop :=
+  ∃ L : ℝ, ∀ d, 0 ≤ d → ∀ u v, Near K d u v → Pr L d (f u) (f v)
+
+theorem ll_const (K r : ℝ) : LL K fun _ => r := ⟨|r|, fun _ hd _ _ _ => pr_const hd r⟩
+
+theorem ll_add {K : ℝ} {f g : Quad → ℝ} (hf : LL K f) (hg : LL K g) :
+    LL K fun u => f u + g u := by
+  obtain ⟨L, h⟩ := hf
+  obtain ⟨L2, h2⟩ := hg
+  exact ⟨L + L2, fun d hd u v n => pr_add (h d hd u v n) (h2 d hd u v n)⟩
+
+theorem ll_neg {K : ℝ} {f : Quad → ℝ} (hf : LL K f) : LL K fun u => -f u := by
+  obtain ⟨L, h⟩ := hf
+  exact ⟨L, fun d hd u v n => pr_neg (h d hd u v n)⟩
+
+theorem ll_mul {K : ℝ} {f g : Quad → ℝ} (hf : LL K f) (hg : LL K g) :
+    LL K fun u => f u * g u := by
+  obtain ⟨L, h⟩ := hf
+  obtain ⟨L2, h2⟩ := hg
+  exact ⟨2 * (L * L2), fun d hd u v n => pr_mul hd (h d hd u v n) (h2 d hd u v n)⟩
+
+theorem ll_inv {K b : ℝ} {f : Quad → ℝ} (hb : 0 < b) (hl : ∀ u, b ≤ f u) (hf : LL K f) :
+    LL K fun u => (f u)⁻¹ := by
+  obtain ⟨L, h⟩ := hf
+  exact ⟨b⁻¹ + b⁻¹ * b⁻¹ * L, fun d hd u v n => pr_inv hd hb (hl u) (hl v) (h d hd u v n)⟩
+
+theorem ll_log {K b : ℝ} {f : Quad → ℝ} (hb : 0 < b) (hl : ∀ u, b ≤ f u) (hf : LL K f) :
+    LL K fun u => Real.log (f u) := by
+  obtain ⟨L, h⟩ := hf
+  exact ⟨L + b⁻¹ + b⁻¹ * L, fun d hd u v n => pr_log hd hb (hl u) (hl v) (h d hd u v n)⟩
+
+theorem ll_max {K b : ℝ} {f : Quad → ℝ} (hb : 0 < b) (hf : LL K f) :
+    LL K fun u => max b (f u) := by
+  obtain ⟨L, h⟩ := hf
+  have one : ∀ {x : ℝ}, |x| ≤ L → |max b x| ≤ b + L := by
+    intro x hx
+    have h0 := (abs_nonneg x).trans hx
+    rw [abs_of_nonneg (hb.le.trans (le_max_left b x))]
+    exact max_le (by linarith) (by linarith [le_abs_self x])
+  refine ⟨b + L, fun d hd u v n => ?_⟩
+  obtain ⟨h1, h2, h3⟩ := h d hd u v n
+  refine ⟨one h1, one h2, ?_⟩
+  change |max b (f u) - max b (f v)| ≤ (b + L) * d
+  have m := abs_max_sub_max_le_abs (f u) (f v) b
+  rw [max_comm (f u), max_comm (f v)] at m
+  have p := mul_nonneg hb.le hd
+  have e : (b + L) * d = b * d + L * d := by ring
+  rw [e]
+  linarith
+
+
+def num (a a1 a2 a3 : ℝ) : ℝ := 36 * a * a1 * a3 - 72 * a1 ^ 2 * a2 - 18 * a * a2 ^ 2
+
+noncomputable def tp (α C0 C1 C2 C4 E1 E2 η : ℝ) (u : Quad) : ℝ :=
+  (36 * α)⁻¹ * (max η u.1 * max η u.1 * (max η u.2.1)⁻¹) *
+      (C0 + C1 * max η u.1 + C2 * (max η u.1 * max η u.1) +
+        C4 * (max η u.1 * max η u.1 * (max η u.1 * max η u.1)) +
+        (E1 * (max η u.2.1 * max η u.2.1) +
+          E2 * (max η u.1 * max η u.1 * (max η u.1 * max η u.1))) * Real.log (max η u.1) +
+        u.2.2.2 + -(max η u.2.1 * max η u.2.1)) +
+    2 * (max η u.2.1 * u.2.2.1 * (max η u.1)⁻¹) + 2⁻¹ * (u.2.2.1 * u.2.2.1 * (max η u.2.1)⁻¹)
+
+theorem tp_lip {α C0 C1 C2 C4 E1 E2 η : ℝ} (hη : 0 < η) (K : ℝ) :
+    LL K (tp α C0 C1 C2 C4 E1 E2 η) := by
+  have a0 : LL K fun u : Quad => u.1 := ⟨K, fun _ _ _ _ n => n.1⟩
+  have p0 : LL K fun u : Quad => u.2.1 := ⟨K, fun _ _ _ _ n => n.2.1⟩
+  have q : LL K fun u : Quad => u.2.2.1 := ⟨K, fun _ _ _ _ n => n.2.2.1⟩
+  have w : LL K fun u : Quad => u.2.2.2 := ⟨K, fun _ _ _ _ n => n.2.2.2⟩
+  have a := ll_max hη a0
+  have p := ll_max hη p0
+  have ia := ll_inv hη (fun u : Quad => le_max_left η u.1) a
+  have ip := ll_inv hη (fun u : Quad => le_max_left η u.2.1) p
+  have la := ll_log hη (fun u : Quad => le_max_left η u.1) a
+  have a2 := ll_mul a a
+  have a4 := ll_mul a2 a2
+  have p2 := ll_mul p p
+  have s1 := ll_add (ll_add (ll_add (ll_const K C0) (ll_mul (ll_const K C1) a))
+    (ll_mul (ll_const K C2) a2)) (ll_mul (ll_const K C4) a4)
+  have s2 := ll_mul (ll_add (ll_mul (ll_const K E1) p2) (ll_mul (ll_const K E2) a4)) la
+  have s := ll_add (ll_add (ll_add s1 s2) w) (ll_neg p2)
+  have t1 := ll_mul (ll_mul (ll_const K (36 * α)⁻¹) (ll_mul a2 ip)) s
+  have t2 := ll_mul (ll_const K 2) (ll_mul (ll_mul p q) ia)
+  have t3 := ll_mul (ll_const K 2⁻¹) (ll_mul (ll_mul q q) ip)
+  exact ll_add (ll_add t1 t2) t3
+
+theorem tp_continuousOn {α C0 C1 C2 C4 E1 E2 η : ℝ} (hη : 0 < η) {a p q w : ℝ → ℝ} {s : Set ℝ}
+    (ha : ContinuousOn a s) (hp : ContinuousOn p s) (hq : ContinuousOn q s)
+    (hw : ContinuousOn w s) :
+    ContinuousOn (fun t => tp α C0 C1 C2 C4 E1 E2 η (a t, p t, q t, w t)) s := by
+  have k : ∀ r : ℝ, ContinuousOn (fun _ : ℝ => r) s := fun r => continuousOn_const
+  have mx : Continuous fun r : ℝ => max η r := continuous_const.max continuous_id
+  have a1 : ContinuousOn (fun t => max η (a t)) s := mx.comp_continuousOn ha
+  have p1 : ContinuousOn (fun t => max η (p t)) s := mx.comp_continuousOn hp
+  have a0 : ∀ t ∈ s, max η (a t) ≠ 0 := fun t _ => (lt_of_lt_of_le hη (le_max_left _ _)).ne'
+  have p0 : ∀ t ∈ s, max η (p t) ≠ 0 := fun t _ => (lt_of_lt_of_le hη (le_max_left _ _)).ne'
+  have ia := a1.inv₀ a0
+  have ip := p1.inv₀ p0
+  have la := a1.log a0
+  have a2 := a1.mul a1
+  have a4 := a2.mul a2
+  have p2 := p1.mul p1
+  have s1 := (((k C0).add ((k C1).mul a1)).add ((k C2).mul a2)).add ((k C4).mul a4)
+  have s2 := (((k E1).mul p2).add ((k E2).mul a4)).mul la
+  have t1 := ((k (36 * α)⁻¹).mul (a2.mul ip)).mul (((s1.add s2).add hw).add p2.neg)
+  have t2 := (k 2).mul ((p1.mul hq).mul ia)
+  have t3 := (k 2⁻¹).mul ((hq.mul hq).mul ip)
+  exact (t1.add t2).add t3
+
+/-- **The equation for the third derivative is the Friedmann equation**, as long as the scale factor
+and its derivative are at least η. -/
+theorem tp_iff {α C0 C1 C2 C4 E1 E2 η a p q r W : ℝ} (hα : α ≠ 0) (hη : 0 < η) (ha : η ≤ a)
+    (hp : η ≤ p) :
+    r = tp α C0 C1 C2 C4 E1 E2 η (a, p, q, W) ↔
+      p ^ 2 + α * (num a p q r / a ^ 3) = C0 + C1 * a + C2 * a ^ 2 + C4 * a ^ 4 +
+        (E1 * p ^ 2 + E2 * a ^ 4) * Real.log a + W := by
+  have a0 : a ≠ 0 := (lt_of_lt_of_le hη ha).ne'
+  have p0 : p ≠ 0 := (lt_of_lt_of_le hη hp).ne'
+  have a3 : a ^ 3 ≠ 0 := pow_ne_zero 3 a0
+  have ea := mul_inv_cancel₀ a0
+  have ep := mul_inv_cancel₀ p0
+  have eα : 36 * α * (36 * α)⁻¹ = 1 := mul_inv_cancel₀ (mul_ne_zero (by norm_num) hα)
+  obtain ⟨S, hS⟩ : ∃ S : ℝ, S = C0 + C1 * a + C2 * a ^ 2 + C4 * a ^ 4 +
+      (E1 * p ^ 2 + E2 * a ^ 4) * Real.log a + W := ⟨_, rfl⟩
+  have et : tp α C0 C1 C2 C4 E1 E2 η (a, p, q, W) =
+      (36 * α)⁻¹ * (a * a * p⁻¹) * (S - p ^ 2) + 2 * (p * q * a⁻¹) + 2⁻¹ * (q * q * p⁻¹) := by
+    have e1 : max η a = a := max_eq_right ha
+    have e2 : max η p = p := max_eq_right hp
+    unfold tp
+    try dsimp only
+    rw [hS, e1, e2]
+    ring
+  rw [et, ← hS]
+  obtain ⟨A, hA⟩ : ∃ A : ℝ, A = a⁻¹ := ⟨_, rfl⟩
+  obtain ⟨P, hP⟩ : ∃ P : ℝ, P = p⁻¹ := ⟨_, rfl⟩
+  obtain ⟨B, hB⟩ : ∃ B : ℝ, B = (36 * α)⁻¹ := ⟨_, rfl⟩
+  rw [← hA] at ea ⊢
+  rw [← hP] at ep ⊢
+  rw [← hB] at eα ⊢
+  have key : α * num a p q r - (S - p ^ 2) * a ^ 3 = 36 * α * (a * p) *
+      (r - (B * (a * a * P) * (S - p ^ 2) + 2 * (p * q * A) + 2⁻¹ * (q * q * P))) := by
+    unfold num
+    linear_combination (a ^ 3 * (S - p ^ 2) * (p * P)) * eα + (a ^ 3 * (S - p ^ 2) +
+      18 * α * a * q ^ 2) * ep + 72 * α * p ^ 2 * q * ea
+  have n0 : 36 * α * (a * p) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (by norm_num) hα) (mul_ne_zero a0 p0)
+  constructor
+  · intro h
+    rw [h, sub_self, mul_zero] at key
+    rw [← h] at key
+    have h2 : α * (num a p q r / a ^ 3) = S - p ^ 2 := by
+      rw [← mul_div_assoc, div_eq_iff a3]
+      linarith
+    linarith
+  · intro h
+    have h2 : α * num a p q r = (S - p ^ 2) * a ^ 3 := by
+      have h3 : α * (num a p q r / a ^ 3) = S - p ^ 2 := by linarith
+      rw [← mul_div_assoc, div_eq_iff a3] at h3
+      exact h3
+    rw [h2, sub_self] at key
+    have h4 := (mul_eq_zero.1 key.symm).resolve_left n0
+    linarith
+
+
+end QBIR75FHT
+#print axioms QBIR75FHT.memory_fixed_point
+#print axioms QBIR75FHT.memory_unique
+#print axioms QBIR75FHT.ll_const
+#print axioms QBIR75FHT.ll_add
+#print axioms QBIR75FHT.ll_neg
+#print axioms QBIR75FHT.ll_mul
+#print axioms QBIR75FHT.ll_inv
+#print axioms QBIR75FHT.ll_log
+#print axioms QBIR75FHT.ll_max
+#print axioms QBIR75FHT.tp_lip
+#print axioms QBIR75FHT.tp_continuousOn
+#print axioms QBIR75FHT.tp_iff
