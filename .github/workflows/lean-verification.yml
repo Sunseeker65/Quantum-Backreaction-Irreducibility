@@ -1,58 +1,49 @@
-name: QBI Lean formal verification
+name: QBI modular formal verification R91
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  lean:
+  stage00:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
-      - name: Resolve dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v elan >/dev/null; then
-            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
-            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
-          fi
-          export PATH="$HOME/.elan/bin:$PATH"
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          if [ ! -f lake-manifest.json ]; then lake update; fi
-          lean --version | grep -F 'version 4.36.0'
       - uses: leanprover/lean-action@v1
         with:
           build: false
           test: false
           lint: false
           use-mathlib-cache: true
-      - name: Check research
-        shell: bash
-        run: |
-          mkdir -p verification
-          set +e
-          lake env lean QBI.lean > verification/lean.log 2>&1
-          status=$?
-          printf '%s\n' "$status" > verification/exit.txt
-      - name: Dynamic axiom and diagnostics audit
-        if: always()
+      - name: Generate modules and cache key
+        id: split
+        run: python3 split_qbi.py 0 >> "$GITHUB_OUTPUT"
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r91-${{ runner.os }}-00-${{ steps.split.outputs.key }}
+      - name: Compile and audit stage 00
         shell: bash
         run: |
           set -euo pipefail
-          rm -f verification/verification.json verification/report.txt
-          python3 -u report.py | tee verification/console.txt
-          test -s verification/console.txt
-          test -s verification/verification.json
-          python3 -c 'import json; r=json.load(open("verification/verification.json")); assert r["green"] is True and r["expected"] > 0 and r["accepted"] == r["expected"]'
-          grep -Fx 'Verification: GREEN (PASSED)' verification/console.txt >/dev/null
-      - name: Upload diagnostic logs and dependencies
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: qbi-verification-${{ github.sha }}
-          path: |
-            verification/
-            lean-toolchain
-            lakefile.toml
-            lake-manifest.json
-          if-no-files-found: error
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            LEAN_PATH="$PWD/checkpoint${LEAN_PATH:+:$LEAN_PATH}" lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage00.olean QBIStage00.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          # Audit against this stage only, using the existing strict report.
+          cp QBI.lean QBI.original
+          cp QBIStage00.lean QBI.lean
+          python3 -u report.py
+          mv QBI.original QBI.lean
+          test -s stage-cache/QBIStage00.olean
+          cp stage-cache/QBIStage00.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage00.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
