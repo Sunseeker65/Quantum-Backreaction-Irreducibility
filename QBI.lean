@@ -8787,8 +8787,8 @@ theorem residual_from_jets {ι : Type*} {δ : ℝ}
     (fun i => D i+QBIR35.correction (D i) (a i) (b i))
     (fun i => H i+QBIR35.correction (H i) (a' i) (b' i))
     a a' b b' _ _ _ _ _ _ hd hk hD hH hB hC
-    (fun i => by dsimp only; rw [cancel])
-    (fun i => by dsimp only; rw [cancel]) ha hb hz hf hs hg hj
+    (fun i => by rw [cancel])
+    (fun i => by rw [cancel]) ha hb hz hf hs hg hj
   simpa only [cancel] using h
 
 /-- Coercivity on a uniform ultraviolet tail from a normalized correction bound. -/
@@ -8806,3 +8806,106 @@ theorem tail_coercive (k D z K : ℝ) (hk : 1 ≤ k)
 end QBIR67
 #print axioms QBIR67.residual_from_jets
 #print axioms QBIR67.tail_coercive
+
+namespace QBIR68
+open QBIR48 QBIR63 QBIR65 QBIR67
+
+/-- Uniform coercivity follows on the tail from the normalized correction. -/
+theorem uniform_tail {ι : Type*} {δ : ℝ} (k D H a a' b b' : ι → ℝ)
+    (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i)
+    (hD : ∀ i, (k i)^2 ≤ D i) (hH : ∀ i, (k i)^2 ≤ H i)
+    (ha : UniformPair δ a a') (hb : UniformPair δ b b')
+    (hg : ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |D i-H i| ≤ L*δ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ i, 2*K ≤ (k i)^4 →
+      (k i)^2/2 ≤ D i+QBIR35.correction (D i) (a i) (b i) ∧
+      (k i)^2/2 ≤ H i+QBIR35.correction (H i) (a' i) (b' i) := by
+  have hD' : ∀ i, (k i)^2/2 ≤ D i := fun i => by linarith [hD i, sq_nonneg (k i)]
+  have hH' : ∀ i, (k i)^2/2 ≤ H i := fun i => by linarith [hH i, sq_nonneg (k i)]
+  obtain ⟨K,hK,h⟩ := correction_from_jets k D H a a' b b' hd hk hD' hH' ha hb hg
+  refine ⟨K,hK,fun i hi => ?_⟩
+  have hp : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
+  have cancel (x : ℝ) : (k i)^2*x/(k i)^2=x := by field_simp [hp.ne']
+  exact ⟨by simpa only [cancel] using tail_coercive (k i) (D i) _ K (hk i) (hD i) (h i).1 hi,
+    by simpa only [cancel] using tail_coercive (k i) (H i) _ K (hk i) (hH i) (h i).2.1 hi⟩
+
+/-- Convert a uniform energy majorant into a radial covariance majorant. -/
+theorem radial_energy_pair (k D H X Y Z U V W A δ : ℝ)
+    (hk : 0 < k) (hA : 0 ≤ A) (hd : 0 ≤ δ)
+    (hD : k^2 ≤ D) (hH : k^2 ≤ H)
+    (hX : D^2*X^2+2*D*Y^2+Z^2 ≤ A^2/k^8)
+    (hU : H^2*U^2+2*H*V^2+W^2 ≤ A^2/k^8)
+    (hgap : D^2*(X-U)^2+2*D*(Y-V)^2+(Z-W)^2 ≤ (A*δ)^2/k^8) :
+    Pr (A/k^4) δ (k^2*X) (k^2*U) := by
+  refine ⟨QBIR58.radial_position k X A hk (QBIR58.position_sixth k D X Y Z A hk hA hD hX),
+    QBIR58.radial_position k U A hk (QBIR58.position_sixth k H U V W A hk hA hH hU), ?_⟩
+  have h := QBIR59.radial_difference k D (X-U) (Y-V) (Z-W) A δ hk hA hd hD hgap
+  have e : k^2*X-k^2*U = k^2*(X-U) := by ring
+  rw [e]
+  convert h using 1
+  ring
+
+/-- Sum the radial covariance differences with a summable UV majorant. -/
+theorem radial_total {ι : Type*} (k D H X Y Z U V W : ι → ℝ) (A δ : ℝ)
+    (hk : ∀ i, 0 < k i) (hA : 0 ≤ A) (hd : 0 ≤ δ)
+    (hD : ∀ i, (k i)^2 ≤ D i) (hH : ∀ i, (k i)^2 ≤ H i)
+    (hX : ∀ i, (D i)^2*(X i)^2+2*D i*(Y i)^2+(Z i)^2 ≤ A^2/(k i)^8)
+    (hU : ∀ i, (H i)^2*(U i)^2+2*H i*(V i)^2+(W i)^2 ≤ A^2/(k i)^8)
+    (hg : ∀ i, (D i)^2*(X i-U i)^2+2*D i*(Y i-V i)^2+(Z i-W i)^2 ≤ (A*δ)^2/(k i)^8)
+    (hs : Summable (fun i => A/(k i)^4)) :
+    Pr (∑' i, A/(k i)^4) δ (∑' i, (k i)^2*X i) (∑' i, (k i)^2*U i) := by
+  apply QBIR52.pr_tsum hs
+  intro i
+  exact radial_energy_pair (k i) (D i) (H i) (X i) (Y i) (Z i) (U i) (V i) (W i)
+    A δ (hk i) hA hd (hD i) (hH i) (hX i) (hU i) (hg i)
+
+/-- Propagate an eighth-order energy bound through the integrated estimate. -/
+theorem energy_envelope (k C T t I B E : ℝ) (hk : 0 < k)
+    (hC : 0 ≤ C) (ht : 0 ≤ t) (hT : t ≤ T) (hI : 0 ≤ I) (hB : 0 ≤ B)
+    (he : E ≤ Real.exp (C*t)*(I/k^8+B/k^8*t)) :
+    E ≤ Real.exp (C*T)*(I+B*T)/k^8 := by
+  have h1 : Real.exp (C*t) ≤ Real.exp (C*T) := Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hT hC)
+  have h2 : I+B*t ≤ I+B*T := add_le_add_left (mul_le_mul_of_nonneg_left hT hB) I
+  have h3 : 0 ≤ I+B*t := by positivity
+  calc
+    E ≤ Real.exp (C*t)*(I/k^8+B/k^8*t) := he
+    _ = Real.exp (C*t)*(I+B*t)/k^8 := by ring
+    _ ≤ Real.exp (C*T)*(I+B*T)/k^8 := by
+      exact div_le_div_of_nonneg_right (mul_le_mul h1 h2 h3 (Real.exp_pos _).le) (pow_nonneg hk.le 8)
+
+/-- Difference forcing from the reference energy and residual forcing. -/
+theorem forcing_envelope (k D H L U V W F G E B : ℝ)
+    (hk : 0 < k) (hD : 0 ≤ D) (hH : k^2 ≤ H) (hc : D ≤ 2*H)
+    (he : H^2*U^2+2*H*V^2+W^2 ≤ E) (hE : 0 ≤ E)
+    (hf : 4*D*F^2+2*G^2 ≤ B) :
+    2*D*(F-L*U)^2+(G-2*L*V)^2 ≤ B+8*L^2*E/k^2 := by
+  have hp : 0 < H := lt_of_lt_of_le (pow_pos hk 2) hH
+  have h1 := QBIR59.difference_forcing D L U V F G hD
+  have h2 := QBIR59.geometric_forcing D H L U V W E hD hp hc he
+  have h3 : 8*L^2*E/H ≤ 8*L^2*E/k^2 := by
+    exact div_le_div_of_nonneg_left (by positivity) (pow_pos hk 2) hH
+  linarith
+
+/-- Summable radial majorants imply absolute convergence of the source. -/
+theorem radial_summable {ι : Type*} (k X : ι → ℝ) (A : ℝ)
+    (hk : ∀ i, 0 < k i) (h : ∀ i, |X i| ≤ A/(k i)^6)
+    (hs : Summable (fun i => A/(k i)^4)) : Summable (fun i => (k i)^2*X i) := by
+  apply Summable.of_norm_bounded hs
+  intro i
+  rw [Real.norm_eq_abs]
+  exact QBIR58.radial_position (k i) (X i) A (hk i) (h i)
+
+/-- A uniform paired radial bound gives a source difference estimate. -/
+theorem radial_total_gap {ι : Type*} (k X U : ι → ℝ) (A δ : ℝ)
+    (hs : Summable (fun i => A/(k i)^4))
+    (h : ∀ i, Pr (A/(k i)^4) δ ((k i)^2*X i) ((k i)^2*U i)) :
+    |(∑' i, (k i)^2*X i)-(∑' i, (k i)^2*U i)| ≤ (∑' i, A/(k i)^4)*δ :=
+  (QBIR52.pr_tsum hs h).2.2
+
+end QBIR68
+#print axioms QBIR68.uniform_tail
+#print axioms QBIR68.radial_energy_pair
+#print axioms QBIR68.radial_total
+#print axioms QBIR68.energy_envelope
+#print axioms QBIR68.forcing_envelope
+#print axioms QBIR68.radial_summable
+#print axioms QBIR68.radial_total_gap
