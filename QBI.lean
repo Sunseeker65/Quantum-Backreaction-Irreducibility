@@ -15711,7 +15711,7 @@ theorem density_difference_derivative (a r s : ℝ → ℝ) (t v dr ds A : ℝ)
   have e : 4*(a t)^3*v*(r t-s t)+(a t)^4*(dr-ds)=0 := by
     linear_combination (a t)^3*(h₁-h₂)
   convert h using 1
-  first | rfl | (simp; nlinarith [e])
+  simp <;> nlinarith [e]
 
 theorem trace_pressure_difference (r s p q : ℝ) (h : -r+3*p = -s+3*q) :
     p-q=(r-s)/3 := by linarith
@@ -15846,3 +15846,67 @@ end QBIR86Separation
 #print axioms QBIR86State.kernel_smooth
 #print axioms QBIR86Geometry.density_unique_time
 #print axioms QBIR86Separation.trace_weights
+
+
+namespace QBIR87
+open Set QBIR48
+open scoped BigOperators
+
+-- Uniform finite state perturbations can be added to a controlled vacuum source.
+theorem perturbed_source {I : Type*} [Fintype I] (b : I → ℝ)
+    (f g w : I → ℝ) (d W K x y : ℝ)
+    (h : ∀ i, Pr (b i) d (f i) (g i)) (hw : ∀ i, |w i| ≤ W)
+    (hv : Pr K d x y) :
+    Pr (K + ∑ i, W*b i) d (x + ∑ i, w i*f i) (y + ∑ i, w i*g i) :=
+  pr_add hv (QBIR84Source.weighted_pair b f g w d W h hw)
+
+-- The full source is controlled uniformly over a bounded weight chart.
+theorem full_source {I J : Type*} [Fintype J] (b : I → ℝ) (c : J → ℝ)
+    (f g : I → ℝ) (u v w : J → ℝ) (d K L x y z r W : ℝ)
+    (hb : Summable b) (h : ∀ i, Pr (b i) d (f i) (g i))
+    (hi : Pr K d x y) (hl : Pr L d z r)
+    (hc : ∀ j, Pr (c j) d (u j) (v j)) (hw : ∀ j, |w j| ≤ W) :
+    Pr (((∑' i, b i)+K+L)+∑ j, W*c j) d
+      (((∑' i, f i)+x+z)+∑ j, w j*u j)
+      (((∑' i, g i)+y+r)+∑ j, w j*v j) :=
+  perturbed_source c u v w d W _ _ _ hc hw
+    (QBIR84Source.assembled_pair b f g d K L x y z r hb h hi hl)
+
+-- Joint smoothness on the product, not merely smoothness in one argument.
+theorem kernel_joint_smooth {I X : Type*} [Fintype I] [NormedAddCommGroup X]
+    [NormedSpace ℝ X] (w : I → ℝ) (f g : I → X → ℝ)
+    (hf : ∀ i, ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (f i))
+    (hg : ∀ i, ContDiff ℝ ((⊤ : ENat) : WithTop ENat) (g i)) :
+    ContDiff ℝ ((⊤ : ENat) : WithTop ENat)
+      (fun p : X × X => QBIR84State.kernel w f g p.1 p.2) := by
+  unfold QBIR84State.kernel
+  exact ContDiff.sum fun i _ => contDiff_const.mul
+    ((((hf i).comp contDiff_fst).mul ((hf i).comp contDiff_snd)).add
+      (((hg i).comp contDiff_fst).mul ((hg i).comp contDiff_snd)))
+
+-- A common geometric constraint and trace fix both density and pressure.
+theorem stress_unique (a g C r s p q : ℝ) (ha : a ≠ 0) (hg : g ≠ 0)
+    (hc : C-g*a^4*r=C-g*a^4*s) (ht : -r+3*p = -s+3*q) :
+    r=s ∧ p=q := by
+  have e := QBIR84Geometry.constraint_source_separation a g C r s ha hg hc
+  exact ⟨e, QBIR84Geometry.trace_density_pressure_unique r s p q ht e⟩
+
+-- A finite-dimensional reconstruction cannot encode an arbitrarily large open chart.
+theorem dimension_failure {n : ℕ} {G P O : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    (U : Set (QBIR37Chart.Vec n)) (ho : IsOpen U) (hn : U.Nonempty)
+    (a : QBIR37Chart.Vec n → G) (S : G → QBIR37Chart.Vec n → O) (E : G → O)
+    (eqn : ∀ w ∈ U, S (a w) w = E (a w))
+    (sep : ∀ w ∈ U, Set.InjOn (S (a w)) U)
+    (hd : Module.finrank ℝ P < n) :
+    ¬ ∃ (enc : QBIR37Chart.Vec n → P) (dec : P → G),
+      ContDiffOn ℝ 1 enc U ∧ ∀ w ∈ U, dec (enc w) = a w := by
+  rintro ⟨enc, dec, he, rec⟩
+  exact (not_le_of_gt hd) (QBIR82.realized_dimension U ho hn a S E eqn sep enc he dec rec)
+
+end QBIR87
+#print axioms QBIR87.perturbed_source
+#print axioms QBIR87.full_source
+#print axioms QBIR87.kernel_joint_smooth
+#print axioms QBIR87.stress_unique
+#print axioms QBIR87.dimension_failure
