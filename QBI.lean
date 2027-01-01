@@ -8751,3 +8751,58 @@ theorem corrected_gap {ι : Type*} {δ : ℝ} (k D H z z' : ι → ℝ)
 end QBIR66
 #print axioms QBIR66.pair_gap
 #print axioms QBIR66.corrected_gap
+
+namespace QBIR67
+open QBIR48 QBIR63 QBIR64 QBIR65 QBIR66
+
+/-- Close the residual estimate using only the original frequency jets and
+    coercivity of the original and corrected frequencies. -/
+theorem residual_from_jets {ι : Type*} {δ : ℝ}
+    (k D H a a' b b' c c' d d' : ι → ℝ)
+    (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i)
+    (hD : ∀ i, (k i)^2/2 ≤ D i) (hH : ∀ i, (k i)^2/2 ≤ H i)
+    (ha : UniformPair δ a a') (hb : UniformPair δ b b')
+    (hc : UniformPair δ c c') (he : UniformPair δ d d')
+    (hg : ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |D i-H i| ≤ L*δ)
+    (hB : ∀ i, (k i)^2/2 ≤ D i+QBIR35.correction (D i) (a i) (b i))
+    (hC : ∀ i, (k i)^2/2 ≤ H i+QBIR35.correction (H i) (a' i) (b' i)) :
+    ∃ L : ℝ, 0 ≤ L ∧ ∀ i,
+      |(QBIR35.correction (D i+QBIR35.correction (D i) (a i) (b i))
+          (a i+QBIR37Jets.jetFirst (D i) (a i) (b i) (c i))
+          (b i+QBIR37Jets.second (D i) (a i) (b i) (c i) (d i))-
+          QBIR35.correction (D i) (a i) (b i))-
+       (QBIR35.correction (H i+QBIR35.correction (H i) (a' i) (b' i))
+          (a' i+QBIR37Jets.jetFirst (H i) (a' i) (b' i) (c' i))
+          (b' i+QBIR37Jets.second (H i) (a' i) (b' i) (c' i) (d' i))-
+          QBIR35.correction (H i) (a' i) (b' i))| ≤ L*δ/(k i)^4 := by
+  have hz := correction_from_jets k D H a a' b b' hd hk hD hH ha hb hg
+  have hf := first_from_jets k D H a a' b b' c c' hd hk hD hH ha hb hc hg
+  have hs := second_from_jets k D H a a' b b' c c' d d' hd hk hD hH ha hb hc he hg
+  have cancel (i : ι) (x : ℝ) : (k i)^2*x/(k i)^2=x := by
+    have hp : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
+    field_simp [hp.ne']
+  have hj := corrected_gap k D H _ _ hd hk hg hz
+  simp only [cancel] at hj
+  have h := concrete_residual k D H
+    (fun i => D i+QBIR35.correction (D i) (a i) (b i))
+    (fun i => H i+QBIR35.correction (H i) (a' i) (b' i))
+    a a' b b' _ _ _ _ _ _ hd hk hD hH hB hC
+    (fun i => by dsimp only; rw [cancel])
+    (fun i => by dsimp only; rw [cancel]) ha hb hz hf hs hg hj
+  simpa only [cancel] using h
+
+/-- Coercivity on a uniform ultraviolet tail from a normalized correction bound. -/
+theorem tail_coercive (k D z K : ℝ) (hk : 1 ≤ k)
+    (hD : k^2 ≤ D) (hz : |z| ≤ K) (hK : 2*K ≤ k^4) :
+    k^2/2 ≤ D+z/k^2 := by
+  have hp : 0 < k := lt_of_lt_of_le (by norm_num) hk
+  have hq : 0 < k^2 := by positivity
+  have h : -k^2/2 ≤ z/k^2 := by
+    apply (le_div_iff₀ hq).2
+    have hn := neg_abs_le z
+    nlinarith only [hn,hz,hK]
+  linarith
+
+end QBIR67
+#print axioms QBIR67.residual_from_jets
+#print axioms QBIR67.tail_coercive
