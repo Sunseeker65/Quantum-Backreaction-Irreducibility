@@ -8663,6 +8663,7 @@ theorem correction_from_jets {ι : Type*} {δ : ℝ}
   refine ⟨K,hK,fun i => ?_⟩
   have hp : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
   have hs : 0 < (k i)^2/2 := by positivity
+  dsimp only
   rw [normalized_correction _ _ _ _ hp.ne' (lt_of_lt_of_le hs (hD i)).ne',
     normalized_correction _ _ _ _ hp.ne' (lt_of_lt_of_le hs (hH i)).ne']
   exact h i
@@ -8684,6 +8685,7 @@ theorem first_from_jets {ι : Type*} {δ : ℝ}
   refine ⟨K,hK,fun i => ?_⟩
   have hp : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
   have hs : 0 < (k i)^2/2 := by positivity
+  dsimp only
   rw [normalized_first _ _ _ _ _ hp.ne' (lt_of_lt_of_le hs (hD i)).ne',
     normalized_first _ _ _ _ _ hp.ne' (lt_of_lt_of_le hs (hH i)).ne']
   exact h i
@@ -8705,6 +8707,7 @@ theorem second_from_jets {ι : Type*} {δ : ℝ}
   refine ⟨K,hK,fun i => ?_⟩
   have hp : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
   have hs : 0 < (k i)^2/2 := by positivity
+  dsimp only
   rw [normalized_second _ _ _ _ _ _ hp.ne' (lt_of_lt_of_le hs (hD i)).ne',
     normalized_second _ _ _ _ _ _ hp.ne' (lt_of_lt_of_le hs (hH i)).ne']
   exact h i
@@ -8716,3 +8719,35 @@ end QBIR65
 #print axioms QBIR65.correction_from_jets
 #print axioms QBIR65.first_from_jets
 #print axioms QBIR65.second_from_jets
+
+namespace QBIR66
+open QBIR48 QBIR63 QBIR64 QBIR65
+
+/-- A uniform pair controls the unnormalized difference. -/
+theorem pair_gap {ι : Type*} {δ : ℝ} {f g : ι → ℝ}
+    (h : UniformPair δ f g) : ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |f i-g i| ≤ L*δ := by
+  obtain ⟨L,hL,h⟩ := h
+  exact ⟨L,hL,fun i => (h i).2.2⟩
+
+/-- The corrected frequency inherits a uniform difference bound. -/
+theorem corrected_gap {ι : Type*} {δ : ℝ} (k D H z z' : ι → ℝ)
+    (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i)
+    (hg : ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |D i-H i| ≤ L*δ)
+    (hz : UniformPair δ z z') :
+    ∃ L : ℝ, 0 ≤ L ∧ ∀ i,
+      |(D i+z i/(k i)^2)-(H i+z' i/(k i)^2)| ≤ L*δ := by
+  obtain ⟨L,hL,hg⟩ := hg
+  obtain ⟨J,hJ,hj⟩ := pair_gap (uniform_mul hd hz (uniform_reciprocal_square k hd hk))
+  refine ⟨L+J,add_nonneg hL hJ,fun i => ?_⟩
+  have he : (D i+z i/(k i)^2)-(H i+z' i/(k i)^2) =
+      (D i-H i)+(z i/(k i)^2-z' i/(k i)^2) := by ring
+  rw [he]
+  have hj' : |z i/(k i)^2-z' i/(k i)^2| ≤ J*δ := by
+    simpa only [div_eq_mul_inv, one_mul] using hj i
+  calc
+    _ ≤ |D i-H i|+|z i/(k i)^2-z' i/(k i)^2| := abs_add_le _ _
+    _ ≤ (L+J)*δ := by rw [add_mul]; exact add_le_add (hg i) hj'
+
+end QBIR66
+#print axioms QBIR66.pair_gap
+#print axioms QBIR66.corrected_gap
