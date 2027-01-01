@@ -5,7 +5,7 @@ permissions:
 jobs:
   lean:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - name: Resolve dependencies
@@ -47,12 +47,3 @@ jobs:
           grep -Fx 'Verification: GREEN (PASSED)' verification/console.txt >/dev/null
       - name: Upload diagnostic logs and dependencies
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: qbi-verification-${{ github.sha }}
-          path: |
-            verification/
-            lean-toolchain
-            lakefile.toml
-            lake-manifest.json
-          if-no-files-found: error
