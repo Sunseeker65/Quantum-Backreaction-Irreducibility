@@ -47,3 +47,12 @@ jobs:
           grep -Fx 'Verification: GREEN (PASSED)' verification/console.txt >/dev/null
       - name: Upload diagnostic logs and dependencies
         if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qbi-verification-${{ github.sha }}
+          path: |
+            verification/
+            lean-toolchain
+            lakefile.toml
+            lake-manifest.json
+          if-no-files-found: error
