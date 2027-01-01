@@ -8932,7 +8932,7 @@ theorem tail_gap {ι : Type*} {δ : ℝ} {f g : ι → ℝ} (p : ι → Prop)
   exact ⟨L,hL,fun i => h i.val⟩
 
 theorem geometric_envelope (k L E A J δ : ℝ) (hk : 1 ≤ k)
-    (hA : 0 ≤ A) (hJ : 0 ≤ J) (hd : 0 ≤ δ)
+    (_hA : 0 ≤ A) (hJ : 0 ≤ J) (hd : 0 ≤ δ)
     (hL : |L| ≤ J*δ) (hE : E ≤ A^2/k^8) :
     8*L^2*E/k^2 ≤ 8*J^2*δ^2*A^2/k^8 := by
   have hp : 0 < k := lt_of_lt_of_le (by norm_num) hk
@@ -8965,7 +8965,7 @@ theorem forcing_closed (k D H L U V W F G A J B δ : ℝ)
   have j := geometric_envelope k L (A^2/k^8) A J δ hk hA hJ hd hL (le_refl _)
   calc
     _ ≤ B*δ^2/k^8+8*L^2*(A^2/k^8)/k^2 := h
-    _ ≤ B*δ^2/k^8+8*J^2*δ^2*A^2/k^8 := add_le_add_left j _
+    _ ≤ B*δ^2/k^8+8*J^2*δ^2*A^2/k^8 := add_le_add_right j _
     _ = _ := by ring
 
 theorem energy_amplitude (C T I B : ℝ) (hT : 0 ≤ T) (hI : 0 ≤ I) (hB : 0 ≤ B) :
@@ -9100,3 +9100,102 @@ end QBIR70
 #print axioms QBIR70.frequency_comparable
 #print axioms QBIR70.derivative_ratio
 #print axioms QBIR70.zero_energy
+
+namespace QBIR71
+open Set QBIR48 QBIR69 QBIR70
+
+/-- FHT one-mode architecture: propagate both absolute and difference energies
+    and extract the radial scalar remainder with a single constant. -/
+theorem one_volterra (k M T t I B A J δ : ℝ)
+    (D H X Y Z U V W d e F G P Q : ℝ → ℝ)
+    (hk : 1 ≤ k) (hM : 0 ≤ M) (ht : 0 ≤ t) (hT : t ≤ T)
+    (hI : 0 ≤ I) (hB : 0 ≤ B) (hA : 0 ≤ A) (hJ : 0 ≤ J) (hδ : 0 ≤ δ)
+    (hd : ∀ s, HasDerivAt D (d s) s) (he' : ∀ s, HasDerivAt H (e s) s)
+    (hx : ∀ s, HasDerivAt X (2*Y s) s)
+    (hy : ∀ s, HasDerivAt Y (Z s-D s*X s+F s) s)
+    (hz : ∀ s, HasDerivAt Z (-2*D s*Y s+G s) s)
+    (hu : ∀ s, HasDerivAt U (2*V s) s)
+    (hv : ∀ s, HasDerivAt V (W s-H s*U s+P s) s)
+    (hw : ∀ s, HasDerivAt W (-2*H s*V s+Q s) s)
+    (hp : ∀ s ∈ Icc 0 t, k^2 ≤ D s)
+    (hh : ∀ s ∈ Icc 0 t, k^2 ≤ H s)
+    (hm : ∀ s ∈ Icc 0 t, d s ≤ M*D s)
+    (hn : ∀ s ∈ Icc 0 t, e s ≤ M*H s)
+    (hc : ∀ s ∈ Icc 0 t, D s ≤ 2*H s)
+    (hg : ∀ s ∈ Icc 0 t, |D s-H s| ≤ J*δ)
+    (hi : energy (D 0) (X 0) (Y 0) (Z 0) ≤ I/k^8)
+    (hj : energy (H 0) (U 0) (V 0) (W 0) ≤ I/k^8)
+    (hf : ∀ s ∈ Icc 0 t, 2*D s*(F s)^2+(G s)^2 ≤ B/k^8)
+    (hq : ∀ s ∈ Icc 0 t, 2*H s*(P s)^2+(Q s)^2 ≤ B/k^8)
+    (hig : energy (D 0) (X 0-U 0) (Y 0-V 0) (Z 0-W 0) ≤ I*δ^2/k^8)
+    (hfg : ∀ s ∈ Icc 0 t, 4*D s*(F s-P s)^2+2*(G s-Q s)^2 ≤ B*δ^2/k^8)
+    (ha : A = Real.sqrt (Real.exp ((2*M+1)*T)*(I+B*T))) :
+    Pr ((A+Real.sqrt (Real.exp ((2*M+1)*T)*(I+(B+8*J^2*A^2)*T)))/k^4)
+      δ (k^2*X t) (k^2*U t) := by
+  have kp : 0 < k := lt_of_lt_of_le (by norm_num) hk
+  have pd : ∀ s ∈ Icc 0 t, 0 ≤ D s := fun s hs => (sq_nonneg k).trans (hp s hs)
+  have ph : ∀ s ∈ Icc 0 t, 0 ≤ H s := fun s hs => (sq_nonneg k).trans (hh s hs)
+  have ex := mode_energy k M T t I B D X Y Z d F G kp hM ht hT hI hB hd hx hy hz pd hm hi hf
+  rw [← ha] at ex
+  have eu : ∀ s ∈ Icc 0 t, energy (H s) (U s) (V s) (W s) ≤ A^2/k^8 := by
+    intro s hs
+    have r := mode_energy k M T s I B H U V W e P Q kp hM hs.1 (hs.2.trans hT) hI hB
+      he' hu hv hw (fun r hr => ph r ⟨hr.1,hr.2.trans hs.2⟩)
+      (fun r hr => hn r ⟨hr.1,hr.2.trans hs.2⟩) hj
+      (fun r hr => hq r ⟨hr.1,hr.2.trans hs.2⟩)
+    rw [← ha] at r
+    exact r
+  have eg := mode_gap_energy k M T t I B A J δ D H X Y Z U V W d F G P Q hk hM ht hT
+    hI hB hA hJ hδ hd hx hy hz hu hv hw pd hm hh hc hg eu hig hfg
+  let C := Real.sqrt (Real.exp ((2*M+1)*T)*(I+(B+8*J^2*A^2)*T))
+  have c0 : 0 ≤ C := Real.sqrt_nonneg _
+  have eg' : energy (D t) (X t-U t) (Y t-V t) (Z t-W t) ≤ (C*δ)^2/k^8 :=
+    gap_amplitude (2*M+1) T I (B+8*J^2*A^2) δ k _ (ht.trans hT) hI (by positivity) eg
+  have hs : t ∈ Icc 0 t := ⟨ht,le_refl _⟩
+  have x := QBIR58.radial_position k (X t) A kp (QBIR58.position_sixth k (D t) (X t) (Y t) (Z t) A kp hA (hp t hs) ex)
+  have u := QBIR58.radial_position k (U t) A kp (QBIR58.position_sixth k (H t) (U t) (V t) (W t) A kp hA (hh t hs) (eu t hs))
+  have g := QBIR59.radial_difference k (D t) (X t-U t) (Y t-V t) (Z t-W t) C δ kp c0 hδ (hp t hs) eg'
+  have ac : A/k^4 ≤ (A+C)/k^4 := div_le_div_of_nonneg_right (by linarith) (by positivity)
+  have cc : C/k^4 ≤ (A+C)/k^4 := div_le_div_of_nonneg_right (by linarith) (by positivity)
+  refine ⟨x.trans ac,u.trans ac,?_⟩
+  rw [← mul_sub]
+  calc
+    _ ≤ C*δ/k^4 := g
+    _ = C/k^4*δ := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right cc hδ
+
+/-- FHT total_volterra summation step, for arbitrary scalar radial modes. -/
+theorem total_volterra {ι α : Type*} (T : ℝ) (b : ι → ℝ)
+    (r : α → ι → ℝ → ℝ) (memory : α → α → ℝ → ℝ)
+    (hb : Summable b)
+    (cont : ∀ g i, ContinuousOn (r g i) (Icc 0 T))
+    (one : ∀ g f t, t ∈ Icc 0 T → ∀ i, Pr (b i) (memory g f t) (r g i t) (r f i t)) :
+    (∀ g, ContinuousOn (fun t => ∑' i, r g i t) (Icc 0 T)) ∧
+    (∀ g t, t ∈ Icc 0 T → Summable (fun i => r g i t)) ∧
+    (∀ g f t, t ∈ Icc 0 T → Pr (∑' i, b i) (memory g f t) (∑' i, r g i t) (∑' i, r f i t)) := by
+  refine ⟨?_,?_,?_⟩
+  · intro g
+    refine continuousOn_tsum (cont g) hb fun i t ht => ?_
+    rw [Real.norm_eq_abs]
+    exact (one g g t ht i).1
+  · intro g t ht
+    apply Summable.of_norm_bounded hb
+    intro i
+    rw [Real.norm_eq_abs]
+    exact (one g g t ht i).1
+  · intro g f t ht
+    exact QBIR52.pr_tsum hb (one g f t ht)
+
+/-- The common radial majorant is summable for integer radial shells. -/
+theorem shell_majorant (A : ℝ) : Summable (fun n : ℕ => A/((n : ℝ)+1)^4) := by
+  have h : Summable (fun n : ℕ => 1/(n : ℝ)^4) := Real.summable_one_div_nat_pow.mpr (by norm_num)
+  have h' := (summable_nat_add_iff 1).2 h
+  convert h'.mul_left A using 1
+  ext n
+  push_cast
+  ring
+
+end QBIR71
+#print axioms QBIR71.one_volterra
+#print axioms QBIR71.total_volterra
+#print axioms QBIR71.shell_majorant
