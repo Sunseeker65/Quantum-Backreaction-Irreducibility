@@ -9681,7 +9681,7 @@ theorem memory_fixed_point {A : (ℝ → ℝ) → Prop} {F : (ℝ → ℝ) → �
     have f0 : (0 : ℝ) < (n.factorial : ℝ) := Nat.cast_pos.2 (Nat.factorial_pos n)
     have e1 : 2 * R * L ^ n * (t ^ n / (n.factorial : ℝ)) =
         2 * R * (L ^ n * t ^ n / (n.factorial : ℝ)) := by ring
-    rw [e1, mul_pow]
+    rw [e1]; dsimp only; rw [mul_pow]
     exact mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right p2 f0.le) (by linarith)
   have conv : ∀ t : ℝ, ∃ y : ℝ, Tendsto (fun n => s n t) atTop (𝓝 y) := by
     intro t
@@ -10611,6 +10611,7 @@ theorem clMap_zero (Binv : Y →L[ℝ] Z) (Winv : Z →L[ℝ] X) (E : X →L[ℝ
   unfold clMap
   rw [map_zero Winv, hN0, map_zero E, smul_zero, add_zero, sub_zero]
 
+omit [CompleteSpace Z] in
 theorem clMap_lip (Binv : Y →L[ℝ] Z) (Winv : Z →L[ℝ] X) (E : X →L[ℝ] Y) (q : Y) (Nl : X → Y)
     {Γ ω CE ε ℓ r : ℝ} (hΓ : ∀ y, ‖Binv y‖ ≤ Γ * ‖y‖) (hω : ∀ z, ‖Winv z‖ ≤ ω * ‖z‖)
     (hE : ∀ x, ‖E x‖ ≤ CE * ‖x‖) (hε : 0 ≤ ε) (hΓ0 : 0 ≤ Γ) (hCE : 0 ≤ CE) (hℓ : 0 ≤ ℓ)
@@ -11049,11 +11050,13 @@ variable {G cj : R →L[ℝ] R} {γ : ℝ} (hγ : 0 ≤ γ) (hG : ∀ v, ‖G v�
   (hcj : ∀ v, ‖cj v‖ ≤ ‖v‖) (h1 : ‖(1 : R)‖ ≤ 1)
 
 include hG in
+omit [CompleteSpace R] in
 theorem two_G (v : R) : ‖(2 : ℝ) • G v‖ ≤ 2 * γ * ‖v‖ := by
   rw [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2), mul_assoc]
   exact mul_le_mul_of_nonneg_left (hG v) (by norm_num)
 
 include h1 in
+omit [NormedAlgebra ℝ R] [CompleteSpace R] in
 theorem one_add_le (w : R) : ‖(1 : R) + w‖ ≤ 1 + ‖w‖ :=
   (norm_add_le _ _).trans (by linarith)
 
@@ -11064,6 +11067,7 @@ theorem first_norm (M w : R) :
   exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left (one_add_le h1 w) (norm_nonneg _))
 
 include hcj in
+omit [CompleteSpace R] in
 theorem quad_norm (u w : R) :
     ‖-((1 / 2 : ℝ) • (u * cj u + w * w))‖ ≤ (‖u‖ ^ 2 + ‖w‖ ^ 2) / 2 := by
   rw [norm_neg, norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2)]
@@ -11085,6 +11089,7 @@ theorem first_diff (M w w' : R) :
   exact (two_G hG _).trans (mul_le_mul_of_nonneg_left (norm_mul_le _ _) (mul_nonneg (by norm_num) hγ))
 
 include hcj in
+omit [CompleteSpace R] in
 theorem quad_diff (u w u' w' : R) :
     ‖-((1 / 2 : ℝ) • (u * cj u + w * w)) - -((1 / 2 : ℝ) • (u' * cj u' + w' * w'))‖ ≤
       ((‖u‖ + ‖u'‖) * ‖u - u'‖ + (‖w‖ + ‖w'‖) * ‖w - w'‖) / 2 := by
@@ -11198,6 +11203,7 @@ theorem w_small {M : R} {x : R × R} (hx : ‖x‖ ≤ 4 * γ * μ) (hfix : tmap
     exact mul_le_mul_of_nonneg_right hx2 (norm_nonneg _)
   linarith [mul_le_mul_of_nonneg_right hs (norm_nonneg x.2), mul_nonneg ht ht, norm_nonneg x.2]
 
+omit [CompleteSpace R] in
 theorem cubic_part (M : R) {x : R × R} (hfix : tmap G cj M x = x) :
     x.1 - (2 : ℝ) • G M = (2 : ℝ) • G (M * x.2) := by
   have e : x.1 = (2 : ℝ) • G (M * (1 + x.2)) := (congrArg Prod.fst hfix).symm
@@ -11214,6 +11220,7 @@ theorem rem_small {M : R} (hM : ‖M‖ ≤ μ) {x : R × R} (hx : ‖x‖ ≤ 4
   have h3 := mul_le_mul_of_nonneg_left h2 (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hγ)
   linarith
 
+omit [CompleteSpace R] in
 theorem mode_odd {M : R} {x : R × R} (hfix : tmap G cj M x = x) :
     tmap G cj (-M) (-x.1, x.2) = (-x.1, x.2) := by
   have e1 : x.1 = (2 : ℝ) • G (M * (1 + x.2)) := (congrArg Prod.fst hfix).symm
@@ -11226,6 +11233,7 @@ theorem mode_odd {M : R} {x : R × R} (hfix : tmap G cj M x = x) :
     rw [map_neg, neg_mul_neg]
     exact e2.symm
 
+omit [NormedAlgebra ℝ R] [CompleteSpace R] in
 theorem norm_odd (x : R × R) : ‖((-x.1, x.2) : R × R)‖ = ‖x‖ := by
   rw [Prod.norm_def, Prod.norm_def]
   show max ‖-x.1‖ ‖x.2‖ = max ‖x.1‖ ‖x.2‖
@@ -11666,8 +11674,8 @@ set_option maxHeartbeats 2000000
 open QBIR77ModeEnergy QBIR77dEnvelope
 
 /-- `q` scales like `m²`. -/
-theorem q_scale {k m p μ u : ℝ} (hk : 0 < k) (hm0 : 0 ≤ m) (hm1 : m ≤ 1) (hp : 0 ≤ p) (hμ : 0 ≤ μ)
-    (hu : 0 ≤ u) :
+theorem q_scale {k m p μ u : ℝ} (_hk : 0 < k) (hm0 : 0 ≤ m) (hm1 : m ≤ 1) (_hp : 0 ≤ p) (_hμ : 0 ≤ μ)
+    (_hu : 0 ≤ u) :
     1 / 2 * (m * p) * (m * p + 2 * (1 / k) * (m * μ)) + 1 / 2 * (m * u) ^ 4 ≤
       m ^ 2 * (1 / 2 * p * (p + 2 * (1 / k) * μ) + 1 / 2 * u ^ 4) := by
   have hm2 : m ^ 2 ≤ 1 := by
@@ -11750,7 +11758,7 @@ theorem env_scaled {k m M U W p μ u : ℝ} (hk : 0 < k) (hm0 : 0 ≤ m) (hm1 : 
 
 
 /-- `dq` scales like `m²`. -/
-theorem dq_scale {k m p μ u dp dμ du : ℝ} (hk : 0 < k) (hm0 : 0 ≤ m) (hm1 : m ≤ 1) (hu : 0 ≤ u)
+theorem dq_scale {k m p μ u dp dμ du : ℝ} (_hk : 0 < k) (hm0 : 0 ≤ m) (hm1 : m ≤ 1) (hu : 0 ≤ u)
     (hdu : 0 ≤ du) :
     (m * p) * (m * dp) + 1 / k * ((m * dp) * (m * μ) + (m * p) * (m * dμ)) + 2 * (m * u) ^ 3 * (m * du) ≤
       m ^ 2 * (p * dp + 1 / k * (dp * μ + p * dμ) + 2 * u ^ 3 * du) := by
@@ -11997,3 +12005,1352 @@ end QBIR77fModeEnvelope
 #print axioms QBIR77eScaledEnvelope.dq_scale
 #print axioms QBIR77eScaledEnvelope.env_diff_scaled
 #print axioms QBIR77fModeEnvelope.mode_env_real
+
+namespace QBIR78N1090ModeFlow
+open Set Filter MeasureTheory
+open scoped Topology BigOperators Interval
+set_option maxHeartbeats 4000000
+
+/-! ### Integrals from 0 to t, for both signs of t -/
+
+/-- A bound for the integral from 0 to t by the integral of a majorant over the distance |t|. -/
+theorem int_abs {g h : ℝ → ℝ} (ch : Continuous h) {t : ℝ} (b : ∀ s, |s| ≤ |t| → |g s| ≤ h |s|) :
+    |∫ s in (0 : ℝ)..t, g s| ≤ ∫ s in (0 : ℝ)..|t|, h s := by
+  have key : ∀ f : ℝ → ℝ, (∀ s, |s| ≤ |t| → |f s| ≤ h |s|) →
+      |∫ s in (0 : ℝ)..|t|, f s| ≤ ∫ s in (0 : ℝ)..|t|, h s := fun f hf => by
+    have q : ∀ᵐ s : ℝ, s ∈ Ioc 0 |t| → ‖f s‖ ≤ h s := Eventually.of_forall fun s hs => by
+      have e : |s| = s := abs_of_pos hs.1
+      have r := hf s (by rw [e]; exact hs.2)
+      rw [e] at r
+      rw [Real.norm_eq_abs]
+      exact r
+    have r := intervalIntegral.norm_integral_le_of_norm_le (abs_nonneg t) q
+      (ch.intervalIntegrable 0 |t|)
+    rw [Real.norm_eq_abs] at r
+    exact r
+  rcases le_total 0 t with h0 | h0
+  · have r := key g b
+    have e : |t| = t := abs_of_nonneg h0
+    rw [e] at r ⊢
+    exact r
+  · have r := key (fun s => g (-s)) fun s hs => by
+      have r := b (-s) (by rw [abs_neg]; exact hs)
+      rw [abs_neg] at r
+      exact r
+    have e : |t| = -t := abs_of_nonpos h0
+    have e2 : ∫ s in (0 : ℝ)..(-t), g (-s) = -∫ s in (0 : ℝ)..t, g s := by
+      have k := intervalIntegral.integral_comp_neg (a := 0) (b := -t) g
+      rw [neg_neg, neg_zero] at k
+      rw [k, intervalIntegral.integral_symm]
+    rw [e] at r ⊢
+    rw [e2, abs_neg] at r
+    exact r
+
+/-- The integral of an exponential function. -/
+theorem exp_int {l : ℝ} (hl : 0 < l) (x : ℝ) :
+    ∫ s in (0 : ℝ)..x, Real.exp (l * s) = (Real.exp (l * x) - 1) / l := by
+  have d : ∀ s ∈ uIcc 0 x, HasDerivAt (fun s : ℝ => Real.exp (l * s) / l) (Real.exp (l * s)) s :=
+    fun s _ => by
+      have h0 : HasDerivAt (fun s : ℝ => l * s) l s := by
+        have h := (hasDerivAt_id' s).const_mul l
+        rw [mul_one] at h
+        exact h
+      exact (h0.exp.div_const l).congr_deriv (mul_div_cancel_right₀ _ hl.ne')
+  have c : Continuous fun s : ℝ => Real.exp (l * s) :=
+    Real.continuous_exp.comp (continuous_const.mul continuous_id)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt d (c.intervalIntegrable 0 x)]
+  try beta_reduce
+  rw [mul_zero, Real.exp_zero, sub_div]
+
+theorem exp_int_le {l : ℝ} (hl : 0 < l) (x : ℝ) :
+    ∫ s in (0 : ℝ)..x, Real.exp (l * s) ≤ Real.exp (l * x) / l := by
+  rw [exp_int hl]
+  exact div_le_div_of_nonneg_right (by linarith) hl.le
+
+/-! ### A series that solves integral equations -/
+
+section Volterra
+
+variable {u0 : ℝ → ℝ → ℝ} {G : ℝ → ℝ → ℝ → ℝ}
+
+/-- The terms of the series. -/
+noncomputable def iter (G : ℝ → ℝ → ℝ → ℝ) (u0 : ℝ → ℝ → ℝ) : ℕ → ℝ → ℝ → ℝ
+  | 0 => u0
+  | n + 1 => fun k t => ∫ s in (0 : ℝ)..t, G k t s * iter G u0 n k s
+
+theorem iter_step (n : ℕ) (k t : ℝ) :
+    iter G u0 (n + 1) k t = ∫ s in (0 : ℝ)..t, G k t s * iter G u0 n k s := rfl
+
+theorem iter_cont (hu : Continuous fun z : ℝ × ℝ => u0 z.1 z.2)
+    (hG : Continuous fun z : (ℝ × ℝ) × ℝ => G z.1.1 z.1.2 z.2) (n : ℕ) :
+    Continuous fun z : ℝ × ℝ => iter G u0 n z.1 z.2 := by
+  induction n with
+  | zero => exact hu
+  | succ n ih =>
+    have p : Continuous fun z : (ℝ × ℝ) × ℝ => (z.1.1, z.2) :=
+      (continuous_fst.comp continuous_fst).prodMk continuous_snd
+    have q : Continuous fun z : (ℝ × ℝ) × ℝ => iter G u0 n z.1.1 z.2 := ih.comp p
+    have c : Continuous (Function.uncurry fun (z : ℝ × ℝ) (s : ℝ) =>
+        G z.1 z.2 s * iter G u0 n z.1 s) := hG.mul q
+    show Continuous fun z : ℝ × ℝ => ∫ s in (0 : ℝ)..z.2, G z.1 z.2 s * iter G u0 n z.1 s
+    exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
+      (a₀ := (0 : ℝ)) (μ := volume) c continuous_snd
+
+/-- On every bounded region the terms fall like (1/2)^n. -/
+theorem iter_bound (hu : Continuous fun z : ℝ × ℝ => u0 z.1 z.2)
+    (hG : Continuous fun z : (ℝ × ℝ) × ℝ => G z.1.1 z.1.2 z.2) {R : ℝ} (hR : 0 ≤ R) :
+    ∃ C W : ℝ, 0 ≤ C ∧ 0 ≤ W ∧ (∀ k t s, |k| ≤ R → |t| ≤ R → |s| ≤ R → |G k t s| ≤ C) ∧
+      ∀ n k t, |k| ≤ R → |t| ≤ R → |iter G u0 n k t| ≤ W * (1 / 2) ^ n := by
+  have mem : ∀ {x : ℝ}, |x| ≤ R → x ∈ Icc (-R) R := fun h =>
+    ⟨(abs_le.1 h).1, (abs_le.1 h).2⟩
+  have k2 : IsCompact (Icc (-R) R ×ˢ Icc (-R) R : Set (ℝ × ℝ)) := isCompact_Icc.prod isCompact_Icc
+  have k3 : IsCompact ((Icc (-R) R ×ˢ Icc (-R) R) ×ˢ Icc (-R) R : Set ((ℝ × ℝ) × ℝ)) :=
+    k2.prod isCompact_Icc
+  obtain ⟨A, hA⟩ := k2.exists_bound_of_continuousOn hu.continuousOn
+  obtain ⟨C, hC⟩ := k3.exists_bound_of_continuousOn hG.continuousOn
+  have a0 : ∀ k t, |k| ≤ R → |t| ≤ R → |u0 k t| ≤ A := fun k t h1 h2 => by
+    have h := hA (k, t) ⟨mem h1, mem h2⟩
+    rw [Real.norm_eq_abs] at h
+    exact h
+  have g0 : ∀ k t s, |k| ≤ R → |t| ≤ R → |s| ≤ R → |G k t s| ≤ C := fun k t s h1 h2 h3 => by
+    have h := hC ((k, t), s) ⟨⟨mem h1, mem h2⟩, mem h3⟩
+    rw [Real.norm_eq_abs] at h
+    exact h
+  have z : |(0 : ℝ)| ≤ R := by
+    rw [abs_zero]
+    exact hR
+  have A0 : 0 ≤ A := (abs_nonneg _).trans (a0 0 0 z z)
+  have C0 : 0 ≤ C := (abs_nonneg _).trans (g0 0 0 0 z z z)
+  obtain ⟨l, hl⟩ : ∃ l : ℝ, l = 2 * C + 1 := ⟨_, rfl⟩
+  have l0 : 0 < l := by linarith
+  have Cl : C / l ≤ 1 / 2 := by
+    rw [div_le_iff₀ l0]
+    linarith
+  have step : ∀ n k t, |k| ≤ R → |t| ≤ R →
+      |iter G u0 n k t| ≤ A * (1 / 2) ^ n * Real.exp (l * |t|) := by
+    intro n
+    induction n with
+    | zero =>
+      intro k t h1 h2
+      have e1 : 1 ≤ Real.exp (l * |t|) := Real.one_le_exp (mul_nonneg l0.le (abs_nonneg t))
+      have h := mul_le_mul_of_nonneg_left e1 A0
+      rw [pow_zero, mul_one]
+      rw [mul_one] at h
+      exact (a0 k t h1 h2).trans h
+    | succ n ih =>
+      intro k t h1 h2
+      obtain ⟨B, hB⟩ : ∃ B : ℝ, B = C * (A * (1 / 2) ^ n) := ⟨_, rfl⟩
+      have P0 : 0 ≤ A * (1 / 2 : ℝ) ^ n := mul_nonneg A0 (pow_nonneg (by norm_num) n)
+      have B0 : 0 ≤ B := by
+        rw [hB]
+        exact mul_nonneg C0 P0
+      have ch : Continuous fun s : ℝ => B * Real.exp (l * s) :=
+        continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))
+      have r := int_abs (g := fun s => G k t s * iter G u0 n k s) ch (t := t) fun s hs => by
+        have h3 : |s| ≤ R := hs.trans h2
+        have r := mul_le_mul (g0 k t s h1 h2 h3) (ih k s h1 h3) (abs_nonneg _) C0
+        try beta_reduce
+        rw [abs_mul, hB]
+        refine r.trans (le_of_eq ?_)
+        ring
+      try beta_reduce at r
+      rw [intervalIntegral.integral_const_mul] at r
+      have r2 := mul_le_mul_of_nonneg_left (exp_int_le l0 |t|) B0
+      rw [iter_step]
+      refine (r.trans r2).trans ?_
+      have e : B * (Real.exp (l * |t|) / l) =
+          C / l * (A * (1 / 2) ^ n * Real.exp (l * |t|)) := by
+        rw [hB]
+        ring
+      have r3 := mul_le_mul_of_nonneg_right Cl (mul_nonneg P0 (Real.exp_pos (l * |t|)).le)
+      rw [e]
+      refine r3.trans (le_of_eq ?_)
+      rw [pow_succ]
+      ring
+  refine ⟨C, A * Real.exp (l * R), C0, mul_nonneg A0 (Real.exp_pos _).le, g0,
+    fun n k t h1 h2 => (step n k t h1 h2).trans ?_⟩
+  have e1 : Real.exp (l * |t|) ≤ Real.exp (l * R) :=
+    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left h2 l0.le)
+  have r := mul_le_mul_of_nonneg_left e1
+    (mul_nonneg A0 (pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) n))
+  refine r.trans (le_of_eq ?_)
+  ring
+
+/-- **The series solves the integral equation**, for all k at once. -/
+theorem volterra (hu : Continuous fun z : ℝ × ℝ => u0 z.1 z.2)
+    (hG : Continuous fun z : (ℝ × ℝ) × ℝ => G z.1.1 z.1.2 z.2) :
+    ∃ u : ℝ → ℝ → ℝ, (Continuous fun z : ℝ × ℝ => u z.1 z.2) ∧
+      ∀ k t, u k t = u0 k t + ∫ s in (0 : ℝ)..t, G k t s * u k s := by
+  have sg : ∀ W : ℝ, Summable fun n : ℕ => W * (1 / 2 : ℝ) ^ n := fun W =>
+    summable_geometric_two.mul_left W
+  refine ⟨fun k t => ∑' n, iter G u0 n k t, ?_, fun k t => ?_⟩
+  · refine continuous_iff_continuousAt.2 fun z => ?_
+    obtain ⟨k, t⟩ := z
+    obtain ⟨R, hR⟩ : ∃ R : ℝ, R = max |k| |t| + 1 := ⟨_, rfl⟩
+    have r1 : |k| < R := by
+      rw [hR]
+      linarith [le_max_left |k| |t|]
+    have r2 : |t| < R := by
+      rw [hR]
+      linarith [le_max_right |k| |t|]
+    obtain ⟨C, W, -, -, -, hW⟩ := iter_bound hu hG ((abs_nonneg k).trans r1.le)
+    have c : ContinuousOn (fun z : ℝ × ℝ => ∑' n, iter G u0 n z.1 z.2)
+        (Icc (-R) R ×ˢ Icc (-R) R) :=
+      continuousOn_tsum (fun n => (iter_cont hu hG n).continuousOn) (sg W) fun n z hz => by
+        rw [Real.norm_eq_abs]
+        exact hW n z.1 z.2 (abs_le.2 ⟨hz.1.1, hz.1.2⟩) (abs_le.2 ⟨hz.2.1, hz.2.2⟩)
+    have a1 := abs_lt.1 r1
+    have a2 := abs_lt.1 r2
+    exact c.continuousAt (prod_mem_nhds (Icc_mem_nhds a1.1 a1.2) (Icc_mem_nhds a2.1 a2.2))
+  · obtain ⟨R, hR⟩ : ∃ R : ℝ, R = max |k| |t| := ⟨_, rfl⟩
+    have r1 : |k| ≤ R := by
+      rw [hR]
+      exact le_max_left _ _
+    have r2 : |t| ≤ R := by
+      rw [hR]
+      exact le_max_right _ _
+    obtain ⟨C, W, C0, W0, hC, hW⟩ := iter_bound hu hG ((abs_nonneg k).trans r1)
+    have inside : ∀ {s : ℝ}, s ∈ uIoc 0 t → |s| ≤ R := fun hs => by
+      refine le_trans ?_ r2
+      rcases le_total 0 t with h | h
+      · rw [uIoc_of_le h] at hs
+        rw [abs_of_pos hs.1, abs_of_nonneg h]
+        exact hs.2
+      · rw [uIoc_of_ge h] at hs
+        rw [abs_of_nonpos hs.2, abs_of_nonpos h]
+        linarith [hs.1]
+    have s0 : ∀ s, |s| ≤ R → Summable fun n => iter G u0 n k s := fun s hs =>
+      Summable.of_norm_bounded (sg W) fun n => by
+        rw [Real.norm_eq_abs]
+        exact hW n k s r1 hs
+    have H : HasSum (fun n => ∫ s in (0 : ℝ)..t, G k t s * iter G u0 n k s)
+        (∫ s in (0 : ℝ)..t, G k t s * ∑' n, iter G u0 n k s) := by
+      refine intervalIntegral.hasSum_integral_of_dominated_convergence
+        (fun n _ => C * (W * (1 / 2 : ℝ) ^ n)) ?_ ?_ ?_ ?_ ?_
+      · intro n
+        have p : Continuous fun s : ℝ => ((k, t), s) := continuous_const.prodMk continuous_id
+        have p2 : Continuous fun s : ℝ => (k, s) := continuous_const.prodMk continuous_id
+        have c1 : Continuous fun s : ℝ => G k t s := hG.comp p
+        have c2 : Continuous fun s : ℝ => iter G u0 n k s := (iter_cont hu hG n).comp p2
+        exact (c1.mul c2).aestronglyMeasurable
+      · intro n
+        refine Eventually.of_forall fun s hs => ?_
+        rw [Real.norm_eq_abs, abs_mul]
+        exact mul_le_mul (hC k t s r1 r2 (inside hs)) (hW n k s r1 (inside hs)) (abs_nonneg _) C0
+      · exact Eventually.of_forall fun s _ => (sg W).mul_left C
+      · exact continuous_const.intervalIntegrable _ _
+      · exact Eventually.of_forall fun s hs => (s0 s (inside hs)).hasSum.mul_left _
+    have e : ∑' n, iter G u0 (n + 1) k t = ∫ s in (0 : ℝ)..t, G k t s * ∑' n, iter G u0 n k s :=
+      H.tsum_eq
+    show ∑' n, iter G u0 n k t = u0 k t + ∫ s in (0 : ℝ)..t, G k t s * ∑' n, iter G u0 n k s
+    have z0 : iter G u0 0 k t = u0 k t := rfl
+    rw [(s0 t r2).tsum_eq_zero_add, e, z0]
+
+end Volterra
+
+/-! ### The waves -/
+
+/-- sin(k x)/k, with the value x at k = 0. -/
+noncomputable def sig (k x : ℝ) : ℝ := x * Real.sinc (k * x)
+
+theorem sig_eq {k : ℝ} (hk : k ≠ 0) (x : ℝ) : sig k x = Real.sin (k * x) / k := by
+  unfold sig
+  rcases eq_or_ne x 0 with h | h
+  · rw [h, mul_zero, zero_mul, Real.sin_zero, zero_div]
+  · rw [Real.sinc_of_ne_zero (mul_ne_zero hk h), mul_div_assoc', mul_comm k x,
+      mul_div_mul_left _ _ h]
+
+theorem sig_zero (k : ℝ) : sig k 0 = 0 := by
+  unfold sig
+  rw [zero_mul]
+
+theorem sig_cont : Continuous fun z : ℝ × ℝ => sig z.1 z.2 :=
+  continuous_snd.mul (Real.continuous_sinc.comp (continuous_fst.mul continuous_snd))
+
+theorem sig_abs (k x : ℝ) : |sig k x| ≤ |x| := by
+  unfold sig
+  rw [abs_mul]
+  exact mul_le_of_le_one_right (abs_nonneg x) (Real.abs_sinc_le_one _)
+
+/-- The solutions u, with the derivative u₁, of all waves k with the start values A and B. -/
+structure Mode (V : ℝ → ℝ) (A B : ℝ) (u u₁ : ℝ → ℝ → ℝ) : Prop where
+  cont : Continuous fun z : ℝ × ℝ => u z.1 z.2
+  cont₁ : Continuous fun z : ℝ × ℝ => u₁ z.1 z.2
+  start : ∀ k, u k 0 = A
+  start₁ : ∀ k, u₁ k 0 = B
+  du : ∀ k t, 0 < k → HasDerivAt (u k) (u₁ k t) t
+  du₁ : ∀ k t, 0 < k → HasDerivAt (u₁ k) (-((k ^ 2 + V t) * u k t)) t
+  eq : ∀ k t, u k t = A * Real.cos (k * t) + B * sig k t -
+    ∫ s in (0 : ℝ)..t, sig k (t - s) * (V s * u k s)
+
+theorem trig_deriv (k t : ℝ) : HasDerivAt (fun t : ℝ => Real.sin (k * t)) (k * Real.cos (k * t)) t ∧
+    HasDerivAt (fun t : ℝ => Real.cos (k * t)) (-(k * Real.sin (k * t))) t := by
+  have h0 : HasDerivAt (fun t : ℝ => k * t) k t := by
+    have h := (hasDerivAt_id' t).const_mul k
+    rw [mul_one] at h
+    exact h
+  exact ⟨h0.sin.congr_deriv (mul_comm _ _), h0.cos.congr_deriv (by ring)⟩
+
+/-- **The waves exist for every continuous V**, continuous in k and t together. -/
+theorem mode_exists {V : ℝ → ℝ} (cV : Continuous V) (A B : ℝ) : ∃ u u₁, Mode V A B u u₁ := by
+  have c0 : Continuous fun z : ℝ × ℝ => A * Real.cos (z.1 * z.2) + B * sig z.1 z.2 :=
+    (continuous_const.mul (Real.continuous_cos.comp (continuous_fst.mul continuous_snd))).add
+      (continuous_const.mul sig_cont)
+  have cG : Continuous fun z : (ℝ × ℝ) × ℝ => -(sig z.1.1 (z.1.2 - z.2) * V z.2) := by
+    have p : Continuous fun z : (ℝ × ℝ) × ℝ => (z.1.1, z.1.2 - z.2) :=
+      (continuous_fst.comp continuous_fst).prodMk
+        ((continuous_snd.comp continuous_fst).sub continuous_snd)
+    exact ((sig_cont.comp p).mul (cV.comp continuous_snd)).neg
+  obtain ⟨u, cu, hu⟩ := volterra (u0 := fun k t => A * Real.cos (k * t) + B * sig k t)
+    (G := fun k t s => -(sig k (t - s) * V s)) c0 cG
+  have eq : ∀ k t, u k t = A * Real.cos (k * t) + B * sig k t -
+      ∫ s in (0 : ℝ)..t, sig k (t - s) * (V s * u k s) := fun k t => by
+    have e : ∫ s in (0 : ℝ)..t, -(sig k (t - s) * V s) * u k s =
+        -∫ s in (0 : ℝ)..t, sig k (t - s) * (V s * u k s) := by
+      rw [← intervalIntegral.integral_neg]
+      exact intervalIntegral.integral_congr fun s _ => by
+        try beta_reduce
+        ring
+    have h := hu k t
+    try beta_reduce at h
+    rw [e] at h
+    rw [h]
+    ring
+  have cg : ∀ k, Continuous fun s : ℝ => V s * u k s := fun k => by
+    have p : Continuous fun s : ℝ => (k, s) := continuous_const.prodMk continuous_id
+    exact cV.mul (cu.comp p)
+  obtain ⟨u₁, hu₁⟩ : ∃ u₁ : ℝ → ℝ → ℝ, ∀ k t, u₁ k t = -(A * k * Real.sin (k * t)) +
+      B * Real.cos (k * t) - ∫ s in (0 : ℝ)..t, Real.cos (k * (t - s)) * (V s * u k s) :=
+    ⟨fun k t => -(A * k * Real.sin (k * t)) +
+      B * Real.cos (k * t) - ∫ s in (0 : ℝ)..t, Real.cos (k * (t - s)) * (V s * u k s),
+      fun _ _ => rfl⟩
+  have cs : ∀ k : ℝ, Continuous fun s : ℝ => Real.sin (k * s) := fun k =>
+    Real.continuous_sin.comp (continuous_const.mul continuous_id)
+  have cc : ∀ k : ℝ, Continuous fun s : ℝ => Real.cos (k * s) := fun k =>
+    Real.continuous_cos.comp (continuous_const.mul continuous_id)
+  -- the two parts of the integrals
+  obtain ⟨P, hP⟩ : ∃ P : ℝ → ℝ → ℝ, ∀ k t,
+      P k t = ∫ s in (0 : ℝ)..t, Real.cos (k * s) * (V s * u k s) :=
+    ⟨fun k t => ∫ s in (0 : ℝ)..t, Real.cos (k * s) * (V s * u k s), fun _ _ => rfl⟩
+  obtain ⟨Q, hQ⟩ : ∃ Q : ℝ → ℝ → ℝ, ∀ k t,
+      Q k t = ∫ s in (0 : ℝ)..t, Real.sin (k * s) * (V s * u k s) :=
+    ⟨fun k t => ∫ s in (0 : ℝ)..t, Real.sin (k * s) * (V s * u k s), fun _ _ => rfl⟩
+  have dP : ∀ k t, HasDerivAt (P k) (Real.cos (k * t) * (V t * u k t)) t := fun k t => by
+    have c : Continuous fun s : ℝ => Real.cos (k * s) * (V s * u k s) := (cc k).mul (cg k)
+    have h := intervalIntegral.integral_hasDerivAt_right (c.intervalIntegrable 0 t)
+      c.aestronglyMeasurable.stronglyMeasurableAtFilter c.continuousAt
+    exact h.congr_of_eventuallyEq (Eventually.of_forall fun s => hP k s)
+  have dQ : ∀ k t, HasDerivAt (Q k) (Real.sin (k * t) * (V t * u k t)) t := fun k t => by
+    have c : Continuous fun s : ℝ => Real.sin (k * s) * (V s * u k s) := (cs k).mul (cg k)
+    have h := intervalIntegral.integral_hasDerivAt_right (c.intervalIntegrable 0 t)
+      c.aestronglyMeasurable.stronglyMeasurableAtFilter c.continuousAt
+    exact h.congr_of_eventuallyEq (Eventually.of_forall fun s => hQ k s)
+  have iP : ∀ (k t c : ℝ), IntervalIntegrable
+      (fun s : ℝ => c * (Real.cos (k * s) * (V s * u k s))) volume 0 t := fun k t c =>
+    (continuous_const.mul ((cc k).mul (cg k))).intervalIntegrable 0 t
+  have iQ : ∀ (k t c : ℝ), IntervalIntegrable
+      (fun s : ℝ => c * (Real.sin (k * s) * (V s * u k s))) volume 0 t := fun k t c =>
+    (continuous_const.mul ((cs k).mul (cg k))).intervalIntegrable 0 t
+  have split_u : ∀ k t, 0 < k → u k t = A * Real.cos (k * t) + B * (Real.sin (k * t) / k) -
+      (Real.sin (k * t) * P k t - Real.cos (k * t) * Q k t) / k := fun k t hk => by
+    have e : ∫ s in (0 : ℝ)..t, sig k (t - s) * (V s * u k s) =
+        ∫ s in (0 : ℝ)..t, (Real.sin (k * t) / k * (Real.cos (k * s) * (V s * u k s)) -
+          Real.cos (k * t) / k * (Real.sin (k * s) * (V s * u k s))) :=
+      intervalIntegral.integral_congr fun s _ => by
+        have e1 : k * (t - s) = k * t - k * s := by ring
+        show sig k (t - s) * (V s * u k s) =
+          Real.sin (k * t) / k * (Real.cos (k * s) * (V s * u k s)) -
+            Real.cos (k * t) / k * (Real.sin (k * s) * (V s * u k s))
+        rw [sig_eq hk.ne', e1, Real.sin_sub]
+        ring
+    rw [eq k t, e, intervalIntegral.integral_sub (iP k t (Real.sin (k * t) / k))
+      (iQ k t (Real.cos (k * t) / k)),
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, ← hP k t, ← hQ k t,
+      sig_eq hk.ne']
+    ring
+  have split_u₁ : ∀ k t, u₁ k t = -(A * k * Real.sin (k * t)) + B * Real.cos (k * t) -
+      (Real.cos (k * t) * P k t + Real.sin (k * t) * Q k t) := fun k t => by
+    have e : ∫ s in (0 : ℝ)..t, Real.cos (k * (t - s)) * (V s * u k s) =
+        ∫ s in (0 : ℝ)..t, (Real.cos (k * t) * (Real.cos (k * s) * (V s * u k s)) +
+          Real.sin (k * t) * (Real.sin (k * s) * (V s * u k s))) :=
+      intervalIntegral.integral_congr fun s _ => by
+        have e1 : k * (t - s) = k * t - k * s := by ring
+        show Real.cos (k * (t - s)) * (V s * u k s) = Real.cos (k * t) * (Real.cos (k * s) *
+          (V s * u k s)) + Real.sin (k * t) * (Real.sin (k * s) * (V s * u k s))
+        rw [e1, Real.cos_sub]
+        ring
+    rw [hu₁ k t, e, intervalIntegral.integral_add (iP k t (Real.cos (k * t)))
+      (iQ k t (Real.sin (k * t))),
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, ← hP k t, ← hQ k t]
+  refine ⟨u, u₁, ⟨cu, ?_, fun k => ?_, fun k => ?_, fun k t hk => ?_, fun k t hk => ?_, eq⟩⟩
+  · have p1 : Continuous fun z : (ℝ × ℝ) × ℝ => (z.1.1, z.2) :=
+      (continuous_fst.comp continuous_fst).prodMk continuous_snd
+    have q1 : Continuous fun z : (ℝ × ℝ) × ℝ => Real.cos (z.1.1 * (z.1.2 - z.2)) :=
+      Real.continuous_cos.comp ((continuous_fst.comp continuous_fst).mul
+        ((continuous_snd.comp continuous_fst).sub continuous_snd))
+    have q2 : Continuous fun z : (ℝ × ℝ) × ℝ => V z.2 * u z.1.1 z.2 :=
+      (cV.comp continuous_snd).mul (cu.comp p1)
+    have c : Continuous (Function.uncurry fun (z : ℝ × ℝ) (s : ℝ) =>
+        Real.cos (z.1 * (z.2 - s)) * (V s * u z.1 s)) := q1.mul q2
+    have c2 := intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
+      (a₀ := (0 : ℝ)) (μ := volume) c continuous_snd
+    have c3 : Continuous fun z : ℝ × ℝ => -(A * z.1 * Real.sin (z.1 * z.2)) +
+        B * Real.cos (z.1 * z.2) :=
+      ((continuous_const.mul continuous_fst).mul (Real.continuous_sin.comp
+        (continuous_fst.mul continuous_snd))).neg.add
+        (continuous_const.mul (Real.continuous_cos.comp (continuous_fst.mul continuous_snd)))
+    have e : (fun z : ℝ × ℝ => u₁ z.1 z.2) = fun z : ℝ × ℝ => -(A * z.1 * Real.sin (z.1 * z.2)) +
+        B * Real.cos (z.1 * z.2) -
+          ∫ s in (0 : ℝ)..z.2, Real.cos (z.1 * (z.2 - s)) * (V s * u z.1 s) :=
+      funext fun z => hu₁ z.1 z.2
+    rw [e]
+    exact c3.sub c2
+  · rw [eq k 0, mul_zero, Real.cos_zero, sig_zero, intervalIntegral.integral_same]
+    ring
+  · rw [hu₁ k 0, mul_zero, Real.cos_zero, Real.sin_zero, intervalIntegral.integral_same]
+    ring
+  · obtain ⟨d1, d2⟩ := trig_deriv k t
+    have h := ((d2.const_mul A).fun_add ((d1.div_const k).const_mul B)).fun_sub
+      (((d1.fun_mul (dP k t)).fun_sub (d2.fun_mul (dQ k t))).div_const k)
+    refine (h.congr_of_eventuallyEq (Eventually.of_forall fun s => split_u k s hk)).congr_deriv ?_
+    rw [split_u₁]
+    have e : k * k⁻¹ = 1 := mul_inv_cancel₀ hk.ne'
+    linear_combination (B * Real.cos (k * t) - Real.cos (k * t) * P k t -
+      Real.sin (k * t) * Q k t) * e
+  · obtain ⟨d1, d2⟩ := trig_deriv k t
+    have h := (((d1.const_mul (A * k)).fun_neg).fun_add (d2.const_mul B)).fun_sub
+      ((d2.fun_mul (dP k t)).fun_add (d1.fun_mul (dQ k t)))
+    refine (h.congr_of_eventuallyEq (Eventually.of_forall fun s => split_u₁ k s)).congr_deriv ?_
+    have e : k * k⁻¹ = 1 := mul_inv_cancel₀ hk.ne'
+    have t1 : Real.sin (k * t) ^ 2 + Real.cos (k * t) ^ 2 = 1 := Real.sin_sq_add_cos_sq _
+    have r := split_u k t hk
+    have r2 : k ^ 2 * u k t = A * k ^ 2 * Real.cos (k * t) + B * k * Real.sin (k * t) -
+        k * (Real.sin (k * t) * P k t - Real.cos (k * t) * Q k t) := by
+      linear_combination k ^ 2 * r + (B * k * Real.sin (k * t) -
+        k * (Real.sin (k * t) * P k t - Real.cos (k * t) * Q k t)) * e
+    linear_combination (-(V t * u k t)) * t1 + r2
+
+/-! ### The size of the waves -/
+
+/-- Growth: |F'| ≤ C F + D gives F ≤ (F(0) + D |t|) exp(C |t|), for both signs of t. -/
+theorem growth {F F₁ : ℝ → ℝ} {C D L : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D)
+    (d : ∀ t, HasDerivAt F (F₁ t) t) (b : ∀ t, |t| ≤ L → |F₁ t| ≤ C * F t + D) {t : ℝ}
+    (ht : |t| ≤ L) : F t ≤ (F 0 + D * |t|) * Real.exp (C * |t|) := by
+  have key : ∀ H H₁ : ℝ → ℝ, (∀ t, HasDerivAt H (H₁ t) t) →
+      (∀ t, |t| ≤ L → H₁ t ≤ C * H t + D) → ∀ t, 0 ≤ t → t ≤ L →
+      H t ≤ (H 0 + D * t) * Real.exp (C * t) := by
+    intro H H₁ dH bH t t0 tL
+    have dE : ∀ s : ℝ, HasDerivAt (fun s : ℝ => Real.exp (-(C * s))) (Real.exp (-(C * s)) * -C) s :=
+      fun s => by
+        have h0 : HasDerivAt (fun s : ℝ => -(C * s)) (-C) s := by
+          have h := ((hasDerivAt_id' s).const_mul C).fun_neg
+          rw [mul_one] at h
+          exact h
+        exact h0.exp
+    have dJ : ∀ s : ℝ, HasDerivAt (fun s : ℝ => D * s - H s * Real.exp (-(C * s)))
+        (D * 1 - (H₁ s * Real.exp (-(C * s)) + H s * (Real.exp (-(C * s)) * -C))) s := fun s =>
+      ((hasDerivAt_id' s).const_mul D).fun_sub ((dH s).fun_mul (dE s))
+    have mono := monotoneOn_of_deriv_nonneg (convex_Icc 0 L)
+      (f := fun s : ℝ => D * s - H s * Real.exp (-(C * s)))
+      (fun s _ => (dJ s).continuousAt.continuousWithinAt)
+      (fun s _ => (dJ s).differentiableAt.differentiableWithinAt) fun s hs => by
+        have hs' := interior_subset hs
+        have s1 : |s| ≤ L := by
+          rw [abs_of_nonneg hs'.1]
+          exact hs'.2
+        have e0 := Real.exp_pos (-(C * s))
+        have e1 : Real.exp (-(C * s)) ≤ 1 :=
+          Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hC hs'.1))
+        have r1 := mul_le_mul_of_nonneg_right (bH s s1) e0.le
+        have r2 := mul_le_mul_of_nonneg_left e1 hD
+        rw [(dJ s).deriv]
+        have e : (C * H s + D) * Real.exp (-(C * s)) =
+            D * Real.exp (-(C * s)) - H s * (Real.exp (-(C * s)) * -C) := by ring
+        rw [e] at r1
+        linarith
+    have h := mono ⟨le_refl 0, t0.trans tL⟩ ⟨t0, tL⟩ t0
+    try beta_reduce at h
+    rw [mul_zero, mul_zero, neg_zero, Real.exp_zero, mul_one, zero_sub] at h
+    have p : Real.exp (-(C * t)) * Real.exp (C * t) = 1 := by
+      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+    have h2 : H t * Real.exp (-(C * t)) ≤ H 0 + D * t := by linarith
+    have h3 := mul_le_mul_of_nonneg_right h2 (Real.exp_pos (C * t)).le
+    rw [mul_assoc, p, mul_one] at h3
+    exact h3
+  rcases le_total 0 t with h0 | h0
+  · rw [abs_of_nonneg h0] at ht ⊢
+    exact key F F₁ d (fun t ht => (le_abs_self _).trans (b t ht)) t h0 ht
+  · rw [abs_of_nonpos h0] at ht ⊢
+    have k := key (fun s => F (-s)) (fun s => -F₁ (-s)) (fun s => by
+        have h : HasDerivAt (fun s => F (-s)) (F₁ (-s) * -1) s := (d (-s)).comp s (hasDerivAt_neg s)
+        exact h.congr_deriv (by ring))
+      (fun s hs => by
+        have r := b (-s) (by rw [abs_neg]; exact hs)
+        exact (neg_le_abs _).trans r) (-t) (neg_nonneg.2 h0) ht
+    try beta_reduce at k
+    rw [neg_neg, neg_zero] at k
+    exact k
+
+/-- For k ≥ κ the wave and its derivative over k stay below one constant. -/
+theorem mode_high {V : ℝ → ℝ} {A B : ℝ} {u u₁ : ℝ → ℝ → ℝ} (M : Mode V A B u u₁) {W L κ : ℝ}
+    (hW : 0 ≤ W) (hκ : 0 < κ) (hV : ∀ t, |t| ≤ L → |V t| ≤ W) {k t : ℝ} (hk : κ ≤ k)
+    (ht : |t| ≤ L) :
+    k ^ 2 * u k t ^ 2 + u₁ k t ^ 2 ≤ (k ^ 2 * A ^ 2 + B ^ 2) * Real.exp (W / κ * L) := by
+  have k0 : 0 < k := hκ.trans_le hk
+  have d : ∀ t, HasDerivAt (fun t => k ^ 2 * u k t ^ 2 + u₁ k t ^ 2)
+      (-(2 * (V t * (u k t * u₁ k t)))) t := fun t => by
+    have h := (((M.du k t k0).fun_mul (M.du k t k0)).const_mul (k ^ 2)).fun_add
+      ((M.du₁ k t k0).fun_mul (M.du₁ k t k0))
+    refine (h.congr_of_eventuallyEq (Eventually.of_forall fun s => ?_)).congr_deriv (by ring)
+    show k ^ 2 * u k s ^ 2 + u₁ k s ^ 2 = k ^ 2 * (u k s * u k s) + u₁ k s * u₁ k s
+    ring
+  have b : ∀ t, |t| ≤ L → |-(2 * (V t * (u k t * u₁ k t)))| ≤
+      W / κ * (k ^ 2 * u k t ^ 2 + u₁ k t ^ 2) + 0 := fun t ht => by
+    have r1 : 2 * |u k t * u₁ k t| ≤ κ⁻¹ * (k ^ 2 * u k t ^ 2 + u₁ k t ^ 2) := by
+      have q0 : 0 < κ⁻¹ := inv_pos.2 hκ
+      have s1 : 2 * (k * |u k t| * |u₁ k t|) ≤ k ^ 2 * u k t ^ 2 + u₁ k t ^ 2 := by
+        have h := sq_nonneg (k * |u k t| - |u₁ k t|)
+        have e1 := sq_abs (u k t)
+        have e2 := sq_abs (u₁ k t)
+        have e : (k * |u k t| - |u₁ k t|) ^ 2 =
+            k ^ 2 * |u k t| ^ 2 + |u₁ k t| ^ 2 - 2 * (k * |u k t| * |u₁ k t|) := by ring
+        rw [e, e1, e2] at h
+        linarith
+      have s2 := mul_le_mul_of_nonneg_left s1 q0.le
+      have s3 : 1 ≤ κ⁻¹ * k := by
+        rw [inv_mul_eq_div, one_le_div hκ]
+        exact hk
+      have s4 := mul_le_mul_of_nonneg_right s3
+        (mul_nonneg zero_le_two (mul_nonneg (abs_nonneg (u k t)) (abs_nonneg (u₁ k t))))
+      rw [abs_mul]
+      refine le_trans (le_of_eq ?_) (s4.trans ((le_of_eq ?_).trans s2)) <;> ring
+    have r2 := mul_le_mul (hV t ht) r1 (mul_nonneg zero_le_two (abs_nonneg _)) hW
+    rw [abs_neg, abs_mul, abs_mul, abs_two, add_zero]
+    refine le_trans (le_of_eq ?_) (r2.trans (le_of_eq ?_))
+    · ring
+    · rw [div_eq_mul_inv]
+      ring
+  have g := growth (div_nonneg hW hκ.le) (le_refl 0) d b ht
+  try beta_reduce at g
+  rw [M.start k, M.start₁ k, zero_mul, add_zero] at g
+  refine g.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
+    (mul_le_mul_of_nonneg_left ht (div_nonneg hW hκ.le))) ?_)
+  exact add_nonneg (mul_nonneg (sq_nonneg _) (sq_nonneg _)) (sq_nonneg _)
+
+theorem abs_of_sq {x y : ℝ} (hy : 0 ≤ y) (h : x ^ 2 ≤ y ^ 2) : |x| ≤ y :=
+  abs_le_of_sq_le_sq h hy
+
+/-- The same for the wave that starts with 1 and 0: one constant for all k ≥ κ. -/
+theorem even_high {V : ℝ → ℝ} {u u₁ : ℝ → ℝ → ℝ} (M : Mode V 1 0 u u₁) {W L κ : ℝ}
+    (hW : 0 ≤ W) (hκ : 0 < κ) (hV : ∀ t, |t| ≤ L → |V t| ≤ W) {k t : ℝ} (hk : κ ≤ k)
+    (ht : |t| ≤ L) :
+    |u k t| ≤ Real.exp (W / κ * L) ∧ |u₁ k t| ≤ k * Real.exp (W / κ * L) := by
+  have k0 : 0 < k := hκ.trans_le hk
+  have h := mode_high M hW hκ hV hk ht
+  obtain ⟨E, hE⟩ : ∃ E : ℝ, E = Real.exp (W / κ * L) := ⟨_, rfl⟩
+  have L0 : 0 ≤ L := (abs_nonneg t).trans ht
+  have E1 : 1 ≤ E := by
+    rw [hE]
+    exact Real.one_le_exp (mul_nonneg (div_nonneg hW hκ.le) L0)
+  have e : k ^ 2 * (1 : ℝ) ^ 2 + 0 ^ 2 = k ^ 2 := by ring
+  rw [e, ← hE] at h
+  rw [← hE]
+  have E2 : E ≤ E ^ 2 := by
+    have r := mul_le_mul_of_nonneg_left E1 (zero_le_one.trans E1)
+    rw [mul_one] at r
+    rw [pow_two]
+    exact r
+  have k2 : 0 < k ^ 2 := pow_pos k0 2
+  have b := mul_le_mul_of_nonneg_left E2 k2.le
+  constructor
+  · refine abs_of_sq (zero_le_one.trans E1) ?_
+    refine le_of_mul_le_mul_left ?_ k2
+    linarith [sq_nonneg (u₁ k t)]
+  · refine abs_of_sq (mul_nonneg k0.le (zero_le_one.trans E1)) ?_
+    rw [mul_pow]
+    linarith [mul_nonneg k2.le (sq_nonneg (u k t))]
+
+/-- The determinant of the two basic solutions is one. -/
+theorem wronskian {V : ℝ → ℝ} {c c₁ s s₁ : ℝ → ℝ → ℝ} (C : Mode V 1 0 c c₁)
+    (S : Mode V 0 1 s s₁)
+    {k : ℝ} (hk : 0 < k) (t : ℝ) : c k t * s₁ k t - c₁ k t * s k t = 1 := by
+  have d : ∀ t, HasDerivAt (fun t => c k t * s₁ k t - c₁ k t * s k t) 0 t := fun t =>
+    (((C.du k t hk).fun_mul (S.du₁ k t hk)).fun_sub
+      ((C.du₁ k t hk).fun_mul (S.du k t hk))).congr_deriv (by ring)
+  have h := is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt) (fun s => (d s).deriv) t 0
+  try beta_reduce at h
+  rw [h, C.start, C.start₁, S.start, S.start₁]
+  norm_num
+
+end QBIR78N1090ModeFlow
+#print axioms QBIR78N1090ModeFlow.int_abs
+#print axioms QBIR78N1090ModeFlow.exp_int
+#print axioms QBIR78N1090ModeFlow.exp_int_le
+#print axioms QBIR78N1090ModeFlow.iter_step
+#print axioms QBIR78N1090ModeFlow.iter_cont
+#print axioms QBIR78N1090ModeFlow.iter_bound
+#print axioms QBIR78N1090ModeFlow.volterra
+#print axioms QBIR78N1090ModeFlow.sig_eq
+#print axioms QBIR78N1090ModeFlow.sig_zero
+#print axioms QBIR78N1090ModeFlow.sig_cont
+#print axioms QBIR78N1090ModeFlow.sig_abs
+#print axioms QBIR78N1090ModeFlow.trig_deriv
+#print axioms QBIR78N1090ModeFlow.mode_exists
+#print axioms QBIR78N1090ModeFlow.growth
+#print axioms QBIR78N1090ModeFlow.mode_high
+#print axioms QBIR78N1090ModeFlow.abs_of_sq
+#print axioms QBIR78N1090ModeFlow.even_high
+#print axioms QBIR78N1090ModeFlow.wronskian
+
+namespace QBIR78N1708RadialIntegral
+open Set Filter MeasureTheory intervalIntegral Real
+open scoped Topology
+set_option maxHeartbeats 4000000
+
+/-- A box side that contains the support is a whole line. -/
+theorem line_whole {f : ℝ → ℝ} {α β R : ℝ} (R0 : 0 ≤ R) (hf : ∀ z, R ≤ |z| → f z = 0)
+    (hα : α ≤ -R) (hβ : R ≤ β) : ∫ z in α..β, f z = ∫ z, f z := by
+  have hab : α ≤ β := by linarith
+  rw [intervalIntegral.integral_of_le hab]
+  refine setIntegral_eq_integral_of_forall_compl_eq_zero (fun z hz => hf z ?_)
+  by_cases h1 : z ≤ α
+  · have : z ≤ -R := h1.trans hα
+    have := neg_le_abs z
+    linarith
+  · have h1 := not_le.1 h1
+    have h2 : β < z := by
+      by_contra h3
+      have h3 := not_lt.1 h3
+      exact hz ⟨h1, h3⟩
+    have := le_abs_self z
+    linarith
+
+/-- Outside the ball the radius is large. -/
+theorem big_y {x y z R : ℝ} (R0 : 0 ≤ R) (hy : R ≤ |y|) : R ≤ √(x * x + y * y + z * z) := by
+  have h1 : R * R ≤ y * y := by
+    have := mul_le_mul hy hy R0 (abs_nonneg y)
+    rwa [abs_mul_abs_self] at this
+  calc R = √(R * R) := (Real.sqrt_mul_self R0).symm
+    _ ≤ √(x * x + y * y + z * z) :=
+        Real.sqrt_le_sqrt (by nlinarith [mul_self_nonneg x, mul_self_nonneg z])
+
+theorem big_z {x y z R : ℝ} (R0 : 0 ≤ R) (hz : R ≤ |z|) : R ≤ √(x * x + y * y + z * z) := by
+  have e : x * x + y * y + z * z = x * x + z * z + y * y := by ring
+  rw [e]
+  exact big_y R0 hz
+
+theorem big_x {x y z R : ℝ} (R0 : 0 ≤ R) (hx : R ≤ |x|) : R ≤ √(x * x + y * y + z * z) := by
+  have e : x * x + y * y + z * z = y * y + x * x + z * z := by ring
+  rw [e]
+  exact big_y R0 hx
+
+section Radial
+
+variable {G : ℝ → ℝ} {R : ℝ}
+
+/-- A(s) = ∫_s^R u G(u) du. -/
+noncomputable def A (G : ℝ → ℝ) (R s : ℝ) : ℝ := -∫ u in R..s, u * G u
+
+theorem A_deriv (cG : Continuous G) (s : ℝ) : HasDerivAt (A G R) (-(s * G s)) s := by
+  have c : Continuous fun u => u * G u := continuous_id.fun_mul cG
+  exact ((c.integral_hasStrictDerivAt R s).hasDerivAt).fun_neg
+
+theorem A_cont (cG : Continuous G) : Continuous (A G R) :=
+  continuous_iff_continuousAt.2 fun s => (A_deriv cG s).continuousAt
+
+theorem A_zero (hz : ∀ s, R ≤ s → G s = 0) {s : ℝ} (hs : R ≤ s) : A G R s = 0 := by
+  unfold A
+  have e : ∫ u in R..s, u * G u = ∫ u in R..s, (0 : ℝ) := by
+    refine intervalIntegral.integral_congr (fun u hu => ?_)
+    rw [uIcc_of_le hs] at hu
+    simp only [hz u hu.1, mul_zero]
+  rw [e, intervalIntegral.integral_zero, neg_zero]
+
+/-- **One plane, after polar coordinates**: ∫₀^R r G(√(x² + r²)) dr = A(|x|). -/
+theorem slice_eq (cG : Continuous G) (hz : ∀ s, R ≤ s → G s = 0) (R0 : 0 < R) (x : ℝ) :
+    ∫ r in (0 : ℝ)..R, r * G (√(x * x + r * r)) = A G R |x| := by
+  have cS : Continuous fun r : ℝ => √(x * x + r * r) := by fun_prop
+  have cf : Continuous fun r : ℝ => A G R (√(x * x + r * r)) := (A_cont cG).comp cS
+  have cd : Continuous fun r : ℝ => -(r * G (√(x * x + r * r))) := by
+    have := cG.comp cS
+    exact (continuous_id.fun_mul this).fun_neg
+  have hd : ∀ r ∈ Ioo (0 : ℝ) R, HasDerivAt (fun r => A G R (√(x * x + r * r)))
+      (-(r * G (√(x * x + r * r)))) r := by
+    intro r hr
+    have p : 0 < x * x + r * r := by nlinarith [mul_self_nonneg x, hr.1]
+    have h1 : HasDerivAt (fun r => x * x + r * r) (1 * r + r * 1) r :=
+      ((hasDerivAt_id' r).fun_mul (hasDerivAt_id' r)).const_add (x * x)
+    have h2 : HasDerivAt (fun r => √(x * x + r * r))
+        (1 / (2 * √(x * x + r * r)) * (1 * r + r * 1)) r :=
+      HasDerivAt.comp (h₂ := fun y : ℝ => √y) (h := fun r => x * x + r * r) r
+        (Real.hasDerivAt_sqrt p.ne') h1
+    have h3 : HasDerivAt (fun r => A G R (√(x * x + r * r)))
+        (-(√(x * x + r * r) * G (√(x * x + r * r))) *
+          (1 / (2 * √(x * x + r * r)) * (1 * r + r * 1))) r :=
+      HasDerivAt.comp (h₂ := A G R) (h := fun r => √(x * x + r * r)) r
+        (A_deriv (R := R) cG (√(x * x + r * r))) h2
+    refine h3.congr_deriv ?_
+    have sp : 0 < √(x * x + r * r) := Real.sqrt_pos.2 p
+    generalize √(x * x + r * r) = S at sp ⊢
+    field_simp
+    try ring
+  have key := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le R0.le cf.continuousOn hd
+    (cd.intervalIntegrable 0 R)
+  try beta_reduce at key
+  rw [intervalIntegral.integral_neg] at key
+  have eR : A G R (√(x * x + R * R)) = 0 := by
+    refine A_zero hz ?_
+    calc R = √(R * R) := (Real.sqrt_mul_self R0.le).symm
+      _ ≤ √(x * x + R * R) := Real.sqrt_le_sqrt (by nlinarith [mul_self_nonneg x])
+  have e0 : A G R (√(x * x + 0 * 0)) = A G R |x| := by
+    rw [mul_zero, add_zero, Real.sqrt_mul_self_eq_abs]
+  rw [eR, e0] at key
+  linarith
+
+/-- ∫ over (π, π) of 1. -/
+theorem theta_int : ∫ θ in Ioo (-π) π, (1 : ℝ) = 2 * π := by
+  have hp : -π ≤ π := by linarith [Real.pi_pos]
+  rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hp,
+    intervalIntegral.integral_const, smul_eq_mul, mul_one]
+  ring
+
+/-- The radial half-line is the interval (0, R]. -/
+theorem half_line (cG : Continuous G) (hz : ∀ s, R ≤ s → G s = 0) (R0 : 0 < R) (x : ℝ) :
+    ∫ r in Ioi (0 : ℝ), r * G (√(x * x + r * r)) = ∫ r in (0 : ℝ)..R, r * G (√(x * x + r * r)) := by
+  have cf : Continuous fun r : ℝ => r * G (√(x * x + r * r)) := by
+    have cS : Continuous fun r : ℝ => √(x * x + r * r) := by fun_prop
+    exact continuous_id.fun_mul (cG.comp cS)
+  have zR : ∀ r ∈ Ioi R, r * G (√(x * x + r * r)) = 0 := by
+    intro r hr
+    have hr' : R < r := hr
+    have : R ≤ √(x * x + r * r) :=
+      calc R ≤ r := hr'.le
+        _ = √(r * r) := (Real.sqrt_mul_self (R0.le.trans hr'.le)).symm
+        _ ≤ √(x * x + r * r) := Real.sqrt_le_sqrt (by nlinarith [mul_self_nonneg x])
+    rw [hz _ this, mul_zero]
+  have iR : IntegrableOn (fun r : ℝ => r * G (√(x * x + r * r))) (Ioi R) :=
+    (integrableOn_zero).congr_fun (fun r hr => (zR r hr).symm) measurableSet_Ioi
+  rw [intervalIntegral.integral_of_le R0.le, ← Ioc_union_Ioi_eq_Ioi R0.le,
+    setIntegral_union (Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi (cf.integrableOn_Ioc) iR,
+    setIntegral_eq_zero_of_forall_eq_zero zR, add_zero]
+
+/-- **One plane**: ∫∫ G(√(x² + y² + z²)) dy dz = 2π·A(|x|). -/
+theorem plane_polar (cG : Continuous G) (hz : ∀ s, R ≤ s → G s = 0) (R0 : 0 < R) (x : ℝ) :
+    ∫ p : ℝ × ℝ, G (√(x * x + p.1 * p.1 + p.2 * p.2)) = 2 * π * A G R |x| := by
+  rw [← integral_comp_polarCoord_symm]
+  refine (MeasureTheory.integral_congr_ae (g := fun p : ℝ × ℝ =>
+    (fun r : ℝ => r * G (√(x * x + r * r))) p.1 * (fun _ : ℝ => (1 : ℝ)) p.2) ?_).trans ?_
+  · refine Filter.Eventually.of_forall (fun p => ?_)
+    have hA : (p.1 * Real.cos p.2) * (p.1 * Real.cos p.2) +
+        (p.1 * Real.sin p.2) * (p.1 * Real.sin p.2) = p.1 * p.1 := by
+      linear_combination (p.1 * p.1) * Real.sin_sq_add_cos_sq p.2
+    show p.1 • G (√(x * x + (p.1 * Real.cos p.2) * (p.1 * Real.cos p.2) +
+        (p.1 * Real.sin p.2) * (p.1 * Real.sin p.2))) = p.1 * G (√(x * x + p.1 * p.1)) * 1
+    rw [add_assoc, hA, smul_eq_mul, mul_one]
+  · rw [polarCoord_target, Measure.volume_eq_prod,
+      setIntegral_prod_mul (fun r : ℝ => r * G (√(x * x + r * r))) (fun _ : ℝ => (1 : ℝ))]
+    try beta_reduce
+    rw [theta_int, half_line cG hz R0 x, slice_eq cG hz R0 x]
+    ring
+
+/-- The plane integral is a box integral. -/
+theorem plane_box (cG : Continuous G) (hz : ∀ s, R ≤ s → G s = 0) (R0 : 0 < R) (x : ℝ)
+    {α2 β2 α3 β3 : ℝ} (h2 : α2 ≤ -R) (h2' : R ≤ β2) (h3 : α3 ≤ -R) (h3' : R ≤ β3) :
+    ∫ y in α2..β2, ∫ z in α3..β3, G (√(x * x + y * y + z * z)) =
+      ∫ p : ℝ × ℝ, G (√(x * x + p.1 * p.1 + p.2 * p.2)) := by
+  have inner : ∀ y, ∫ z in α3..β3, G (√(x * x + y * y + z * z)) =
+      ∫ z, G (√(x * x + y * y + z * z)) := fun y =>
+    line_whole R0.le (fun z hz' => hz _ (big_z R0.le hz')) h3 h3'
+  have e1 : ∫ y in α2..β2, ∫ z in α3..β3, G (√(x * x + y * y + z * z)) =
+      ∫ y in α2..β2, ∫ z, G (√(x * x + y * y + z * z)) :=
+    intervalIntegral.integral_congr (fun y _ => inner y)
+  have e2 : ∫ y in α2..β2, ∫ z, G (√(x * x + y * y + z * z)) =
+      ∫ y, ∫ z, G (√(x * x + y * y + z * z)) := by
+    refine line_whole R0.le (fun y hy => ?_) h2 h2'
+    have : ∀ z, G (√(x * x + y * y + z * z)) = 0 := fun z => hz _ (big_y R0.le hy)
+    simp only [this, MeasureTheory.integral_zero]
+  have cF : Continuous fun p : ℝ × ℝ => G (√(x * x + p.1 * p.1 + p.2 * p.2)) := by
+    have cS : Continuous fun p : ℝ × ℝ => √(x * x + p.1 * p.1 + p.2 * p.2) := by fun_prop
+    exact cG.comp cS
+  have sF : HasCompactSupport fun p : ℝ × ℝ => G (√(x * x + p.1 * p.1 + p.2 * p.2)) := by
+    refine HasCompactSupport.intro (isCompact_closedBall (0 : ℝ × ℝ) R) (fun p hp => ?_)
+    rw [Metric.mem_closedBall, dist_zero_right, not_le, Prod.norm_def] at hp
+    rcases lt_max_iff.1 hp with h | h
+    · rw [Real.norm_eq_abs] at h
+      exact hz _ (big_y R0.le h.le)
+    · rw [Real.norm_eq_abs] at h
+      exact hz _ (big_z R0.le h.le)
+  have iF : Integrable (fun p : ℝ × ℝ => G (√(x * x + p.1 * p.1 + p.2 * p.2))) volume :=
+    cF.integrable_of_hasCompactSupport sF
+  rw [e1, e2, Measure.volume_eq_prod]
+  rw [Measure.volume_eq_prod] at iF
+  rw [integral_prod _ iF]
+
+/-- **The cube integral of a radial function.** -/
+theorem radial_box (cG : Continuous G) (hz : ∀ s, R ≤ s → G s = 0) (R0 : 0 < R)
+    {α1 β1 α2 β2 α3 β3 : ℝ} (h1 : α1 ≤ -R) (h1' : R ≤ β1) (h2 : α2 ≤ -R) (h2' : R ≤ β2)
+    (h3 : α3 ≤ -R) (h3' : R ≤ β3) :
+    ∫ x in α1..β1, ∫ y in α2..β2, ∫ z in α3..β3, G (√(x * x + y * y + z * z)) =
+      4 * π * ∫ s in (0 : ℝ)..R, s * (s * G s) := by
+  have cA : Continuous fun x : ℝ => A G R |x| := (A_cont cG).comp continuous_abs
+  have e1 : ∫ x in α1..β1, ∫ y in α2..β2, ∫ z in α3..β3, G (√(x * x + y * y + z * z)) =
+      ∫ x in α1..β1, 2 * π * A G R |x| :=
+    intervalIntegral.integral_congr (fun x _ => by
+      try beta_reduce
+      rw [plane_box cG hz R0 x h2 h2' h3 h3', plane_polar cG hz R0 x])
+  have zA : ∀ x : ℝ, R ≤ |x| → 2 * π * A G R |x| = 0 := fun x hx => by
+    rw [A_zero hz hx, mul_zero]
+  have e2 : ∫ x in α1..β1, 2 * π * A G R |x| = ∫ x in (-R)..R, 2 * π * A G R |x| := by
+    rw [line_whole R0.le zA h1 h1', line_whole R0.le zA le_rfl le_rfl]
+  -- the even integral
+  have e3 : ∫ x in (-R)..0, A G R |x| = ∫ x in (0 : ℝ)..R, A G R x := by
+    have q := intervalIntegral.integral_comp_neg (a := (0 : ℝ)) (b := R) (fun x => A G R |x|)
+    simp only [abs_neg, neg_zero] at q
+    rw [← q]
+    refine intervalIntegral.integral_congr (fun x hx => ?_)
+    rw [uIcc_of_le R0.le] at hx
+    simp only [abs_of_nonneg hx.1]
+  have e4 : ∫ x in (-R)..R, A G R |x| = 2 * ∫ x in (0 : ℝ)..R, A G R x := by
+    have i1 : IntervalIntegrable (fun x : ℝ => A G R |x|) volume (-R) 0 :=
+      cA.intervalIntegrable _ _
+    have i2 : IntervalIntegrable (fun x : ℝ => A G R |x|) volume 0 R :=
+      cA.intervalIntegrable _ _
+    rw [← intervalIntegral.integral_add_adjacent_intervals i1 i2, e3]
+    have e5 : ∫ x in (0 : ℝ)..R, A G R |x| = ∫ x in (0 : ℝ)..R, A G R x := by
+      refine intervalIntegral.integral_congr (fun x hx => ?_)
+      rw [uIcc_of_le R0.le] at hx
+      simp only [abs_of_nonneg hx.1]
+    rw [e5]
+    ring
+  -- integration by parts
+  have e6 : ∫ x in (0 : ℝ)..R, A G R x = ∫ x in (0 : ℝ)..R, x * (x * G x) := by
+    have cB : Continuous fun x : ℝ => x * (x * G x) := continuous_id.fun_mul (continuous_id.fun_mul cG)
+    have hd : ∀ x ∈ uIcc (0 : ℝ) R, HasDerivAt (fun x => x * A G R x)
+        (A G R x - x * (x * G x)) x := by
+      intro x _
+      have h := (hasDerivAt_id' x).fun_mul (A_deriv (R := R) cG x)
+      refine h.congr_deriv ?_
+      ring
+    have cA2 : Continuous (fun x : ℝ => A G R x) := A_cont cG
+    have cD : Continuous (fun x : ℝ => A G R x - x * (x * G x)) := cA2.fun_sub cB
+    have j1 : IntervalIntegrable (fun x : ℝ => A G R x) volume 0 R := cA2.intervalIntegrable _ _
+    have j2 : IntervalIntegrable (fun x : ℝ => x * (x * G x)) volume 0 R :=
+      cB.intervalIntegrable _ _
+    have key := intervalIntegral.integral_eq_sub_of_hasDerivAt hd (cD.intervalIntegrable 0 R)
+    rw [intervalIntegral.integral_sub j1 j2, A_zero hz (le_refl R)] at key
+    linarith
+  rw [e1, e2, intervalIntegral.integral_const_mul, e4, e6]
+  ring
+
+end Radial
+
+end QBIR78N1708RadialIntegral
+#print axioms QBIR78N1708RadialIntegral.line_whole
+#print axioms QBIR78N1708RadialIntegral.big_y
+#print axioms QBIR78N1708RadialIntegral.big_z
+#print axioms QBIR78N1708RadialIntegral.big_x
+#print axioms QBIR78N1708RadialIntegral.A_deriv
+#print axioms QBIR78N1708RadialIntegral.A_cont
+#print axioms QBIR78N1708RadialIntegral.A_zero
+#print axioms QBIR78N1708RadialIntegral.slice_eq
+#print axioms QBIR78N1708RadialIntegral.theta_int
+#print axioms QBIR78N1708RadialIntegral.half_line
+#print axioms QBIR78N1708RadialIntegral.plane_polar
+#print axioms QBIR78N1708RadialIntegral.plane_box
+#print axioms QBIR78N1708RadialIntegral.radial_box
+
+namespace QBIR78N921Jets
+open Set Filter Asymptotics
+open scoped Topology
+set_option maxHeartbeats 1000000
+
+section Basics
+
+/-- f(ε) = c₀ + c₁ ε + c₂ ε² + o(ε²) at ε = 0. -/
+def Jet (f : ℝ → ℝ) (c0 c1 c2 : ℝ) : Prop :=
+  (fun e : ℝ => f e - (c0 + c1 * e + c2 * e ^ 2)) =o[𝓝 (0 : ℝ)] fun e : ℝ => e ^ 2
+
+variable {f g : ℝ → ℝ} {c0 c1 c2 d0 d1 d2 : ℝ}
+
+/-- Expansions with equal coefficients. -/
+theorem Jet.coeff (h : Jet f c0 c1 c2) (h0 : c0 = d0) (h1 : c1 = d1) (h2 : c2 = d2) :
+    Jet f d0 d1 d2 := by
+  subst h0 h1 h2
+  exact h
+
+/-- A quadratic polynomial is its own expansion. -/
+theorem jet_poly (c0 c1 c2 : ℝ) : Jet (fun e : ℝ => c0 + c1 * e + c2 * e ^ 2) c0 c1 c2 := by
+  unfold Jet
+  have e1 : (fun e : ℝ => c0 + c1 * e + c2 * e ^ 2 - (c0 + c1 * e + c2 * e ^ 2)) =
+      fun _ : ℝ => (0 : ℝ) := funext fun e => sub_self _
+  rw [e1]
+  exact isLittleO_zero _ _
+
+/-- A function that equals a quadratic polynomial. -/
+theorem jet_of_eq (h : ∀ e, f e = c0 + c1 * e + c2 * e ^ 2) : Jet f c0 c1 c2 := by
+  have e1 : f = fun e : ℝ => c0 + c1 * e + c2 * e ^ 2 := funext h
+  rw [e1]
+  exact jet_poly c0 c1 c2
+
+theorem Jet.add (hf : Jet f c0 c1 c2) (hg : Jet g d0 d1 d2) :
+    Jet (fun e => f e + g e) (c0 + d0) (c1 + d1) (c2 + d2) := by
+  unfold Jet at hf hg ⊢
+  have e1 : (fun e : ℝ => f e + g e - (c0 + d0 + (c1 + d1) * e + (c2 + d2) * e ^ 2)) =
+      fun e : ℝ => (f e - (c0 + c1 * e + c2 * e ^ 2)) + (g e - (d0 + d1 * e + d2 * e ^ 2)) := by
+    funext e
+    ring
+  rw [e1]
+  exact IsLittleO.add hf hg
+
+/-- The remainder of an expansion is bounded by any multiple of ε². -/
+theorem Jet.small (hf : Jet f c0 c1 c2) {c : ℝ} (hc : 0 < c) :
+    ∀ᶠ e : ℝ in 𝓝 0, |f e - (c0 + c1 * e + c2 * e ^ 2)| ≤ c * e ^ 2 := by
+  unfold Jet at hf
+  filter_upwards [(isLittleO_iff.1 hf) hc] with e he
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg e)] at he
+  exact he
+
+/-- To show an expansion one bounds the remainder. -/
+theorem jet_of_small
+    (h : ∀ c : ℝ, 0 < c → ∀ᶠ e : ℝ in 𝓝 0, |f e - (c0 + c1 * e + c2 * e ^ 2)| ≤ c * e ^ 2) :
+    Jet f c0 c1 c2 := by
+  unfold Jet
+  rw [isLittleO_iff]
+  intro c hc
+  filter_upwards [h c hc] with e he
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg e)]
+  exact he
+
+theorem near_small {c : ℝ} (hc : 0 < c) : ∀ᶠ e : ℝ in 𝓝 0, |e| ≤ c := by
+  refine Metric.eventually_nhds_iff.2 ⟨c, hc, ?_⟩
+  intro e he
+  rw [Real.dist_eq, sub_zero] at he
+  exact he.le
+
+theorem near_one : ∀ᶠ e : ℝ in 𝓝 0, |e| ≤ 1 := near_small one_pos
+
+/-- A quadratic polynomial is bounded on [−1, 1]. -/
+theorem poly_bound {e : ℝ} (he : |e| ≤ 1) : |c0 + c1 * e + c2 * e ^ 2| ≤ |c0| + |c1| + |c2| := by
+  have h1 : |c1 * e| ≤ |c1| := by
+    rw [abs_mul]
+    exact mul_le_of_le_one_right (abs_nonneg c1) he
+  have h2 : |c2 * e ^ 2| ≤ |c2| := by
+    rw [abs_mul, abs_pow]
+    exact mul_le_of_le_one_right (abs_nonneg c2) (pow_le_one₀ (abs_nonneg e) he)
+  have h3 := abs_add_le (c0 + c1 * e) (c2 * e ^ 2)
+  have h4 := abs_add_le c0 (c1 * e)
+  linarith
+
+/-- The product of two expansions. -/
+theorem Jet.mul (hf : Jet f c0 c1 c2) (hg : Jet g d0 d1 d2) :
+    Jet (fun e => f e * g e) (c0 * d0) (c0 * d1 + c1 * d0) (c0 * d2 + c1 * d1 + c2 * d0) := by
+  refine jet_of_small ?_
+  intro c hc
+  obtain ⟨A, hA⟩ : ∃ A, A = |c0| + |c1| + |c2| := ⟨_, rfl⟩
+  obtain ⟨B, hB⟩ : ∃ B, B = |d0| + |d1| + |d2| := ⟨_, rfl⟩
+  have hA0 : 0 ≤ A := by
+    rw [hA]
+    positivity
+  have hB0 : 0 ≤ B := by
+    rw [hB]
+    positivity
+  have hs : 0 < c / (3 * (A + B + 2)) := by positivity
+  have h1s : 0 < min 1 (c / (3 * (A + B + 2))) := lt_min one_pos hs
+  have ht : 0 < c / (3 * (2 * A * B + 1)) := by positivity
+  filter_upwards [hf.small h1s, hg.small h1s, near_one, near_small ht] with e hf1 hg1 he1 he2
+  obtain ⟨m, hm⟩ : ∃ m, m = min 1 (c / (3 * (A + B + 2))) := ⟨_, rfl⟩
+  rw [← hm] at hf1 hg1 h1s
+  have hm1 : m ≤ 1 := by
+    rw [hm]
+    exact min_le_left _ _
+  have hm2 : m * (3 * (A + B + 2)) ≤ c := by
+    have : m ≤ c / (3 * (A + B + 2)) := by
+      rw [hm]
+      exact min_le_right _ _
+    rwa [le_div_iff₀ (by positivity)] at this
+  have hx : |e| * (3 * (2 * A * B + 1)) ≤ c := by
+    rwa [le_div_iff₀ (by positivity)] at he2
+  have pf : |c0 + c1 * e + c2 * e ^ 2| ≤ A := by
+    rw [hA]
+    exact poly_bound he1
+  have pg : |d0 + d1 * e + d2 * e ^ 2| ≤ B := by
+    rw [hB]
+    exact poly_bound he1
+  have hc1 : |c1| ≤ A := by
+    rw [hA]
+    linarith [abs_nonneg c0, abs_nonneg c2]
+  have hc2 : |c2| ≤ A := by
+    rw [hA]
+    linarith [abs_nonneg c0, abs_nonneg c1]
+  have hd1 : |d1| ≤ B := by
+    rw [hB]
+    linarith [abs_nonneg d0, abs_nonneg d2]
+  have hd2 : |d2| ≤ B := by
+    rw [hB]
+    linarith [abs_nonneg d0, abs_nonneg d1]
+  obtain ⟨P, hP⟩ : ∃ P, P = c0 + c1 * e + c2 * e ^ 2 := ⟨_, rfl⟩
+  obtain ⟨Q, hQ⟩ : ∃ Q, Q = d0 + d1 * e + d2 * e ^ 2 := ⟨_, rfl⟩
+  obtain ⟨r, hr⟩ : ∃ r, r = f e - P := ⟨_, rfl⟩
+  obtain ⟨s, hsd⟩ : ∃ s, s = g e - Q := ⟨_, rfl⟩
+  have hfe : f e = P + r := by
+    rw [hr]
+    ring
+  have hge : g e = Q + s := by
+    rw [hsd]
+    ring
+  rw [← hP, ← hr] at hf1
+  rw [← hQ, ← hsd] at hg1
+  rw [← hP] at pf
+  rw [← hQ] at pg
+  have h2 : (0 : ℝ) ≤ e ^ 2 := sq_nonneg e
+  have h21 : e ^ 2 ≤ 1 := by
+    have := pow_le_one₀ (n := 2) (abs_nonneg e) he1
+    rwa [sq_abs] at this
+  have split : f e * g e -
+      (c0 * d0 + (c0 * d1 + c1 * d0) * e + (c0 * d2 + c1 * d1 + c2 * d0) * e ^ 2) =
+      r * Q + P * s + r * s + e ^ 2 * (e * (c1 * d2 + c2 * d1 + c2 * d2 * e)) := by
+    rw [hfe, hge, hP, hQ]
+    ring
+  have t1 : |r * Q| ≤ m * e ^ 2 * B := by
+    rw [abs_mul]
+    exact mul_le_mul hf1 pg (abs_nonneg _) (by positivity)
+  have t2 : |P * s| ≤ A * (m * e ^ 2) := by
+    rw [abs_mul]
+    exact mul_le_mul pf hg1 (abs_nonneg _) hA0
+  have t3 : |r * s| ≤ m * e ^ 2 := by
+    rw [abs_mul]
+    have u1 : |r| ≤ 1 := by
+      have : m * e ^ 2 ≤ 1 := (mul_le_of_le_one_left h2 hm1).trans h21
+      linarith
+    have u2 : |r| * |s| ≤ 1 * (m * e ^ 2) := mul_le_mul u1 hg1 (abs_nonneg _) zero_le_one
+    linarith
+  have t4 : |c1 * d2 + c2 * d1 + c2 * d2 * e| ≤ 3 * (A * B) := by
+    have v1 : |c1 * d2| ≤ A * B := by
+      rw [abs_mul]
+      exact mul_le_mul hc1 hd2 (abs_nonneg _) hA0
+    have v2 : |c2 * d1| ≤ A * B := by
+      rw [abs_mul]
+      exact mul_le_mul hc2 hd1 (abs_nonneg _) hA0
+    have v3 : |c2 * d2 * e| ≤ A * B := by
+      rw [abs_mul, abs_mul]
+      have v4 : |c2| * |d2| ≤ A * B := mul_le_mul hc2 hd2 (abs_nonneg _) hA0
+      have v5 : |c2| * |d2| * |e| ≤ |c2| * |d2| :=
+        mul_le_of_le_one_right (mul_nonneg (abs_nonneg _) (abs_nonneg _)) he1
+      linarith
+    have v6 := abs_add_le (c1 * d2 + c2 * d1) (c2 * d2 * e)
+    have v7 := abs_add_le (c1 * d2) (c2 * d1)
+    linarith
+  have t5 : |e ^ 2 * (e * (c1 * d2 + c2 * d1 + c2 * d2 * e))| ≤ e ^ 2 * (|e| * (3 * (A * B))) := by
+    rw [abs_mul, abs_mul, abs_of_nonneg h2]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left t4 (abs_nonneg e)) h2
+  change |f e * g e -
+      (c0 * d0 + (c0 * d1 + c1 * d0) * e + (c0 * d2 + c1 * d1 + c2 * d0) * e ^ 2)| ≤ c * e ^ 2
+  rw [split]
+  have w1 := abs_add_le (r * Q + P * s + r * s) (e ^ 2 * (e * (c1 * d2 + c2 * d1 + c2 * d2 * e)))
+  have w2 := abs_add_le (r * Q + P * s) (r * s)
+  have w3 := abs_add_le (r * Q) (P * s)
+  have z1 : m * (A + B + 1) ≤ c / 3 := by
+    have : 0 ≤ m := h1s.le
+    linarith
+  have z2 : |e| * (3 * (A * B)) ≤ c / 2 := by
+    have : 0 ≤ |e| := abs_nonneg e
+    linarith
+  have z3 : m * (A + B + 1) * e ^ 2 ≤ c / 3 * e ^ 2 := mul_le_mul_of_nonneg_right z1 h2
+  have z4 : |e| * (3 * (A * B)) * e ^ 2 ≤ c / 2 * e ^ 2 := mul_le_mul_of_nonneg_right z2 h2
+  have z5 : 0 ≤ c * e ^ 2 := mul_nonneg hc.le h2
+  linarith
+
+theorem Jet.const_mul (c : ℝ) (hf : Jet f c0 c1 c2) :
+    Jet (fun e => c * f e) (c * c0) (c * c1) (c * c2) := by
+  have h1 : Jet (fun _ : ℝ => c) c 0 0 := jet_of_eq fun e => by ring
+  exact (h1.mul hf).coeff (by ring) (by ring) (by ring)
+
+theorem Jet.sub (hf : Jet f c0 c1 c2) (hg : Jet g d0 d1 d2) :
+    Jet (fun e => f e - g e) (c0 - d0) (c1 - d1) (c2 - d2) := by
+  have h1 := hf.add (hg.const_mul (-1))
+  have e1 : (fun e => f e - g e) = fun e => f e + -1 * g e := by
+    funext e
+    ring
+  rw [e1]
+  exact h1.coeff (by ring) (by ring) (by ring)
+
+theorem Jet.sq (hf : Jet f c0 c1 c2) :
+    Jet (fun e => f e ^ 2) (c0 ^ 2) (2 * c0 * c1) (2 * c0 * c2 + c1 ^ 2) := by
+  have e1 : (fun e => f e ^ 2) = fun e => f e * f e := funext fun e => pow_two (f e)
+  rw [e1]
+  exact (hf.mul hf).coeff (by ring) (by ring) (by ring)
+
+end Basics
+
+section Unique
+
+/-- If c₀ + c₁ ε + c₂ ε² = o(ε²), all coefficients vanish. -/
+theorem poly_zero {c0 c1 c2 : ℝ}
+    (h : ∀ c : ℝ, 0 < c → ∀ᶠ e : ℝ in 𝓝 0, |c0 + c1 * e + c2 * e ^ 2| ≤ c * e ^ 2) :
+    c0 = 0 ∧ c1 = 0 ∧ c2 = 0 := by
+  have h0 : c0 = 0 := by
+    have h1 := (h 1 one_pos).self_of_nhds
+    have h2 : |c0| ≤ 0 := by
+      have e1 : c0 + c1 * 0 + c2 * (0 : ℝ) ^ 2 = c0 := by ring
+      have e2 : (1 : ℝ) * (0 : ℝ) ^ 2 = 0 := by ring
+      rwa [e1, e2] at h1
+    exact abs_eq_zero.1 (le_antisymm h2 (abs_nonneg _))
+  have pick : ∀ c : ℝ, 0 < c → ∀ r : ℝ, 0 < r →
+      ∃ e : ℝ, 0 < e ∧ e ≤ r ∧ |c1 * e + c2 * e ^ 2| ≤ c * e ^ 2 := by
+    intro c hc r hr
+    have h1 : ∀ᶠ e : ℝ in 𝓝[>] (0 : ℝ), |c0 + c1 * e + c2 * e ^ 2| ≤ c * e ^ 2 :=
+      (h c hc).filter_mono nhdsWithin_le_nhds
+    have h2 : ∀ᶠ e : ℝ in 𝓝[>] (0 : ℝ), |e| ≤ r := (near_small hr).filter_mono nhdsWithin_le_nhds
+    have h3 : ∀ᶠ e : ℝ in 𝓝[>] (0 : ℝ), e ∈ Ioi (0 : ℝ) := self_mem_nhdsWithin
+    obtain ⟨e, e1, e2, e3⟩ := (h1.and (h2.and h3)).exists
+    have e4 : 0 < e := mem_Ioi.1 e3
+    rw [abs_of_pos e4] at e2
+    rw [h0, zero_add] at e1
+    exact ⟨e, e4, e2, e1⟩
+  have hc1 : c1 = 0 := by
+    by_contra hne
+    have hp : 0 < |c1| := abs_pos.2 hne
+    have hr : 0 < |c1| / (2 * (1 + |c2|)) := div_pos hp (by positivity)
+    obtain ⟨e, e1, e2, e3⟩ := pick 1 one_pos _ hr
+    have e4 : e * (2 * (1 + |c2|)) ≤ |c1| := by
+      rwa [le_div_iff₀ (by positivity)] at e2
+    have e5 : |c1 * e| ≤ |c1 * e + c2 * e ^ 2| + |c2 * e ^ 2| := by
+      have := abs_sub (c1 * e + c2 * e ^ 2) (c2 * e ^ 2)
+      rwa [add_sub_cancel_right] at this
+    rw [abs_mul, abs_of_pos e1, abs_mul, abs_of_nonneg (sq_nonneg e)] at e5
+    have e6 : |c1| * e ≤ (1 + |c2|) * e * e := by
+      have : (1 + |c2|) * e * e = 1 * e ^ 2 + |c2| * e ^ 2 := by ring
+      linarith
+    have e7 : |c1| ≤ (1 + |c2|) * e := le_of_mul_le_mul_right e6 e1
+    linarith
+  refine ⟨h0, hc1, ?_⟩
+  by_contra hne
+  have hp : 0 < |c2| := abs_pos.2 hne
+  obtain ⟨e, e1, -, e3⟩ := pick (|c2| / 2) (half_pos hp) 1 one_pos
+  rw [hc1, zero_mul, zero_add, abs_mul, abs_of_nonneg (sq_nonneg e)] at e3
+  have e4 : |c2| ≤ |c2| / 2 := le_of_mul_le_mul_right e3 (by positivity)
+  linarith
+
+/-- The coefficients of an expansion are unique. -/
+theorem Jet.unique {f : ℝ → ℝ} {c0 c1 c2 d0 d1 d2 : ℝ} (h : Jet f c0 c1 c2) (h' : Jet f d0 d1 d2) :
+    c0 = d0 ∧ c1 = d1 ∧ c2 = d2 := by
+  have h1 := h'.sub h
+  have h2 : c0 - d0 = 0 ∧ c1 - d1 = 0 ∧ c2 - d2 = 0 := by
+    refine poly_zero ?_
+    intro c hc
+    filter_upwards [h1.small hc] with e he0
+    have he : |f e - f e - (d0 - c0 + (d1 - c1) * e + (d2 - c2) * e ^ 2)| ≤ c * e ^ 2 := he0
+    have e1 : f e - f e - (d0 - c0 + (d1 - c1) * e + (d2 - c2) * e ^ 2) =
+        c0 - d0 + (c1 - d1) * e + (c2 - d2) * e ^ 2 := by ring
+    rwa [e1] at he
+  exact ⟨sub_eq_zero.1 h2.1, sub_eq_zero.1 h2.2.1, sub_eq_zero.1 h2.2.2⟩
+
+end Unique
+
+section Insert
+
+/-- **The expansion of Peano.** A function that is differentiable near v, with a derivative that is
+differentiable at v, has a second-order expansion there. -/
+theorem peano {K K1 : ℝ → ℝ} {k2 v : ℝ} (hK : ∀ᶠ u in 𝓝 v, HasDerivAt K (K1 u) u)
+    (hK1 : HasDerivAt K1 k2 v) : Jet (fun x => K (v + x)) (K v) (K1 v) (k2 / 2) := by
+  refine jet_of_small ?_
+  intro c hc
+  have h1 : (fun x : ℝ => K1 (v + x) - K1 v - x • k2) =o[𝓝 (0 : ℝ)] fun x : ℝ => x :=
+    hasDerivAt_iff_isLittleO_nhds_zero.1 hK1
+  have h2 : ∀ᶠ x : ℝ in 𝓝 0, |K1 (v + x) - K1 v - x * k2| ≤ c * |x| := by
+    filter_upwards [(isLittleO_iff.1 h1) hc] with x hx
+    rwa [Real.norm_eq_abs, Real.norm_eq_abs, smul_eq_mul] at hx
+  have h3 : ∀ᶠ x : ℝ in 𝓝 0, HasDerivAt K (K1 (v + x)) (v + x) := by
+    have c1 : Tendsto (fun x : ℝ => v + x) (𝓝 0) (𝓝 (v + 0)) :=
+      (continuous_const.add continuous_id).tendsto 0
+    have c2 : Tendsto (fun x : ℝ => v + x) (𝓝 0) (𝓝 v) := by
+      rwa [add_zero] at c1
+    exact c2.eventually hK
+  obtain ⟨d, hd, hball⟩ := Metric.eventually_nhds_iff.1 (h2.and h3)
+  have h4 : ∀ᶠ y : ℝ in 𝓝 0, |y| < d := by
+    refine Metric.eventually_nhds_iff.2 ⟨d, hd, ?_⟩
+    intro y hy
+    rwa [Real.dist_eq, sub_zero] at hy
+  filter_upwards [h4] with y hy
+  have inside : ∀ x ∈ Icc (-|y|) |y|, |K1 (v + x) - K1 v - x * k2| ≤ c * |x| ∧
+      HasDerivAt K (K1 (v + x)) (v + x) := by
+    intro x hx
+    refine hball ?_
+    rw [Real.dist_eq, sub_zero]
+    exact (abs_le.2 (mem_Icc.1 hx)).trans_lt hy
+  have dphi : ∀ x ∈ Icc (-|y|) |y|,
+      HasDerivWithinAt (fun x : ℝ => K (v + x) - (K v + K1 v * x + k2 / 2 * x ^ 2))
+        (K1 (v + x) - K1 v - x * k2) (Icc (-|y|) |y|) x := by
+    intro x hx
+    have a1 : HasDerivAt (fun x : ℝ => v + x) 1 x := (hasDerivAt_id' x).const_add v
+    have a2 : HasDerivAt (fun x : ℝ => K (v + x)) (K1 (v + x) * 1) x := (inside x hx).2.comp x a1
+    have a3 : HasDerivAt (fun x : ℝ => x * x) (1 * x + x * 1) x :=
+      (hasDerivAt_id' x).fun_mul (hasDerivAt_id' x)
+    have a4 : HasDerivAt (fun x : ℝ => K v + K1 v * x + k2 / 2 * (x * x))
+        (K1 v * 1 + k2 / 2 * (1 * x + x * 1)) x :=
+      (((hasDerivAt_id' x).const_mul (K1 v)).const_add (K v)).fun_add (a3.const_mul (k2 / 2))
+    have a5 : HasDerivAt (fun x : ℝ => K (v + x) - (K v + K1 v * x + k2 / 2 * (x * x)))
+        (K1 (v + x) * 1 - (K1 v * 1 + k2 / 2 * (1 * x + x * 1))) x := a2.fun_sub a4
+    have a6 : (fun x : ℝ => K (v + x) - (K v + K1 v * x + k2 / 2 * x ^ 2)) =
+        fun x : ℝ => K (v + x) - (K v + K1 v * x + k2 / 2 * (x * x)) := by
+      funext x
+      rw [pow_two]
+    rw [a6]
+    exact (a5.congr_deriv (by ring)).hasDerivWithinAt
+  have bound : ∀ x ∈ Icc (-|y|) |y|, ‖K1 (v + x) - K1 v - x * k2‖ ≤ c * |y| := by
+    intro x hx
+    rw [Real.norm_eq_abs]
+    exact (inside x hx).1.trans (mul_le_mul_of_nonneg_left (abs_le.2 (mem_Icc.1 hx)) hc.le)
+  have m0 : (0 : ℝ) ∈ Icc (-|y|) |y| := mem_Icc.2 ⟨neg_nonpos.2 (abs_nonneg y), abs_nonneg y⟩
+  have my : y ∈ Icc (-|y|) |y| := mem_Icc.2 (abs_le.1 le_rfl)
+  have fin : ‖K (v + y) - (K v + K1 v * y + k2 / 2 * y ^ 2) -
+      (K (v + 0) - (K v + K1 v * 0 + k2 / 2 * (0 : ℝ) ^ 2))‖ ≤ c * |y| * ‖y - 0‖ :=
+    Convex.norm_image_sub_le_of_norm_hasDerivWithin_le dphi bound
+      (convex_Icc (-|y|) |y|) m0 my
+  have e1 : K (v + 0) - (K v + K1 v * 0 + k2 / 2 * (0 : ℝ) ^ 2) = 0 := by
+    rw [add_zero]
+    ring
+  rw [e1, sub_zero, sub_zero, Real.norm_eq_abs, Real.norm_eq_abs] at fin
+  have e2 : c * |y| * |y| = c * y ^ 2 := by
+    rw [mul_assoc, abs_mul_abs_self, pow_two]
+  rwa [e2] at fin
+
+/-- The value of an expansion tends to c₀. -/
+theorem Jet.tends {f : ℝ → ℝ} {c0 c1 c2 : ℝ} (h : Jet f c0 c1 c2) : Tendsto f (𝓝 0) (𝓝 c0) := by
+  have h1 : (fun e : ℝ => f e - (c0 + c1 * e + c2 * e ^ 2)) =o[𝓝 (0 : ℝ)] fun e : ℝ => e ^ 2 := h
+  have p1 : Tendsto (fun e : ℝ => e ^ 2) (𝓝 0) (𝓝 0) := by
+    have : Tendsto (fun e : ℝ => e ^ 2) (𝓝 0) (𝓝 ((0 : ℝ) ^ 2)) :=
+      (continuous_pow (M := ℝ) 2).tendsto 0
+    have e1 : (0 : ℝ) ^ 2 = 0 := by ring
+    rwa [e1] at this
+  have p2 : Tendsto (fun e : ℝ => f e - (c0 + c1 * e + c2 * e ^ 2)) (𝓝 0) (𝓝 0) :=
+    h1.trans_tendsto p1
+  have p3 : Tendsto (fun e : ℝ => c0 + c1 * e + c2 * e ^ 2) (𝓝 0) (𝓝 c0) := by
+    have c : Continuous fun e : ℝ => c0 + c1 * e + c2 * e ^ 2 := by fun_prop
+    have : Tendsto (fun e : ℝ => c0 + c1 * e + c2 * e ^ 2) (𝓝 0)
+        (𝓝 (c0 + c1 * 0 + c2 * (0 : ℝ) ^ 2)) := c.tendsto 0
+    have e1 : c0 + c1 * 0 + c2 * (0 : ℝ) ^ 2 = c0 := by ring
+    rwa [e1] at this
+  have p4 := p2.add p3
+  rw [zero_add] at p4
+  refine p4.congr ?_
+  intro e
+  ring
+
+/-- **Insertion.** If K has an expansion around v and d(ε) one that starts with d₁ ε, then
+K(v + d(ε)) has the expansion with the coefficients of the chain rule. -/
+theorem Jet.insert {K d : ℝ → ℝ} {k0 k1 k2 d1 d2 v : ℝ} (hK : Jet (fun x => K (v + x)) k0 k1 k2)
+    (hd : Jet d 0 d1 d2) :
+    Jet (fun e => K (v + d e)) k0 (k1 * d1) (k1 * d2 + k2 * d1 ^ 2) := by
+  have poly : Jet (fun e => k0 + k1 * d e + k2 * d e ^ 2) k0 (k1 * d1) (k1 * d2 + k2 * d1 ^ 2) := by
+    have h0 : Jet (fun _ : ℝ => k0) k0 0 0 := jet_of_eq fun e => by ring
+    exact ((h0.add (hd.const_mul k1)).add (hd.sq.const_mul k2)).coeff (by ring) (by ring) (by ring)
+  have rest : Jet (fun e => K (v + d e) - (k0 + k1 * d e + k2 * d e ^ 2)) 0 0 0 := by
+    refine jet_of_small ?_
+    intro c hc
+    have hC : 0 < c / (|d1| + |d2| + 1) ^ 2 := by positivity
+    have h1 : ∀ᶠ e : ℝ in 𝓝 0, |K (v + d e) - (k0 + k1 * d e + k2 * d e ^ 2)| ≤
+        c / (|d1| + |d2| + 1) ^ 2 * d e ^ 2 := hd.tends.eventually (hK.small hC)
+    filter_upwards [h1, hd.small one_pos, near_one] with e he1 he2 he3
+    have e1 : K (v + d e) - (k0 + k1 * d e + k2 * d e ^ 2) - (0 + 0 * e + 0 * e ^ 2) =
+        K (v + d e) - (k0 + k1 * d e + k2 * d e ^ 2) := by ring
+    change |K (v + d e) - (k0 + k1 * d e + k2 * d e ^ 2) - (0 + 0 * e + 0 * e ^ 2)| ≤ c * e ^ 2
+    rw [e1]
+    have s1 : |d e| ≤ (|d1| + |d2| + 1) * |e| := by
+      have a1 : |d e| ≤ |d e - (0 + d1 * e + d2 * e ^ 2)| + |0 + d1 * e + d2 * e ^ 2| := by
+        have := abs_add_le (d e - (0 + d1 * e + d2 * e ^ 2)) (0 + d1 * e + d2 * e ^ 2)
+        rwa [sub_add_cancel] at this
+      have a2 : |0 + d1 * e + d2 * e ^ 2| ≤ |d1| * |e| + |d2| * e ^ 2 := by
+        rw [zero_add]
+        have := abs_add_le (d1 * e) (d2 * e ^ 2)
+        rwa [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg e)] at this
+      have a3 : e ^ 2 ≤ |e| := by
+        rw [← sq_abs, pow_two]
+        exact mul_le_of_le_one_right (abs_nonneg e) he3
+      have a4 : |d2| * e ^ 2 ≤ |d2| * |e| := mul_le_mul_of_nonneg_left a3 (abs_nonneg _)
+      have a5 : (|d1| + |d2| + 1) * |e| = |d1| * |e| + |d2| * |e| + |e| := by ring
+      linarith
+    have s2 : d e ^ 2 ≤ (|d1| + |d2| + 1) ^ 2 * e ^ 2 := by
+      have := pow_le_pow_left₀ (abs_nonneg (d e)) s1 2
+      rwa [sq_abs, mul_pow, sq_abs] at this
+    have hne : (|d1| + |d2| + 1) ^ 2 ≠ 0 := by positivity
+    have s3 : c / (|d1| + |d2| + 1) ^ 2 * ((|d1| + |d2| + 1) ^ 2 * e ^ 2) = c * e ^ 2 := by
+      rw [← mul_assoc, div_mul_cancel₀ _ hne]
+    calc |K (v + d e) - (k0 + k1 * d e + k2 * d e ^ 2)|
+        ≤ c / (|d1| + |d2| + 1) ^ 2 * d e ^ 2 := he1
+      _ ≤ c / (|d1| + |d2| + 1) ^ 2 * ((|d1| + |d2| + 1) ^ 2 * e ^ 2) :=
+          mul_le_mul_of_nonneg_left s2 hC.le
+      _ = c * e ^ 2 := s3
+  have sum := rest.add poly
+  have e1 : (fun e => K (v + d e)) = fun e =>
+      K (v + d e) - (k0 + k1 * d e + k2 * d e ^ 2) + (k0 + k1 * d e + k2 * d e ^ 2) := by
+    funext e
+    ring
+  rw [e1]
+  exact sum.coeff (by ring) (by ring) (by ring)
+
+/-- The expansion of e^{cε}. -/
+theorem jet_exp (c : ℝ) : Jet (fun e => Real.exp (c * e)) 1 c (c ^ 2 / 2) := by
+  have h1 : Jet (fun x => Real.exp (0 + x)) (Real.exp 0) (Real.exp 0) (Real.exp 0 / 2) :=
+    peano (K1 := Real.exp) (Eventually.of_forall fun u => Real.hasDerivAt_exp u)
+      (Real.hasDerivAt_exp 0)
+  have h2 : Jet (fun e : ℝ => c * e) 0 c 0 := jet_of_eq fun e => by ring
+  have h3 : Jet (fun e => Real.exp (0 + c * e)) (Real.exp 0) (Real.exp 0 * c)
+      (Real.exp 0 * 0 + Real.exp 0 / 2 * c ^ 2) := Jet.insert (K := Real.exp) (v := 0) h1 h2
+  have e1 : (fun e => Real.exp (0 + c * e)) = fun e => Real.exp (c * e) := by
+    funext e
+    rw [zero_add]
+  rw [e1] at h3
+  refine h3.coeff Real.exp_zero ?_ ?_
+  · rw [Real.exp_zero]
+    ring
+  · rw [Real.exp_zero]
+    ring
+
+/-- The expansion of 1/(1 + cε). -/
+theorem jet_inv (c : ℝ) : Jet (fun e => (1 + c * e)⁻¹) 1 (-c) (c ^ 2) := by
+  have hne : ∀ᶠ u : ℝ in 𝓝 1, u ≠ 0 := continuousAt_id.eventually_ne one_ne_zero
+  have h0 : HasDerivAt (fun u : ℝ => -(u ^ 2)⁻¹) 2 1 := by
+    have a1 : HasDerivAt (fun u : ℝ => u⁻¹) (-((1 : ℝ) ^ 2)⁻¹) 1 := hasDerivAt_inv one_ne_zero
+    have a2 : HasDerivAt (fun u : ℝ => -(u⁻¹ * u⁻¹))
+        (-(-((1 : ℝ) ^ 2)⁻¹ * (1 : ℝ)⁻¹ + (1 : ℝ)⁻¹ * -((1 : ℝ) ^ 2)⁻¹)) 1 :=
+      (a1.fun_mul a1).fun_neg
+    have e1 : (fun u : ℝ => -(u ^ 2)⁻¹) = fun u : ℝ => -(u⁻¹ * u⁻¹) := by
+      funext u
+      rw [pow_two, mul_inv]
+    rw [e1]
+    exact a2.congr_deriv (by norm_num)
+  have h1 : Jet (fun x : ℝ => (1 + x)⁻¹) (1 : ℝ)⁻¹ (-((1 : ℝ) ^ 2)⁻¹) (2 / 2) :=
+    peano (K := fun u : ℝ => u⁻¹) (K1 := fun u : ℝ => -(u ^ 2)⁻¹)
+      (hne.mono fun u hu => hasDerivAt_inv hu) h0
+  have h2 : Jet (fun e : ℝ => c * e) 0 c 0 := jet_of_eq fun e => by ring
+  have h3 : Jet (fun e => (1 + c * e)⁻¹) (1 : ℝ)⁻¹ (-((1 : ℝ) ^ 2)⁻¹ * c)
+      (-((1 : ℝ) ^ 2)⁻¹ * 0 + 2 / 2 * c ^ 2) := Jet.insert (K := fun u : ℝ => u⁻¹) (v := 1) h1 h2
+  refine h3.coeff ?_ ?_ ?_
+  · norm_num
+  · norm_num
+  · norm_num
+
+end Insert
+
+end QBIR78N921Jets
+#print axioms QBIR78N921Jets.Jet.coeff
+#print axioms QBIR78N921Jets.jet_poly
+#print axioms QBIR78N921Jets.jet_of_eq
+#print axioms QBIR78N921Jets.Jet.add
+#print axioms QBIR78N921Jets.Jet.small
+#print axioms QBIR78N921Jets.jet_of_small
+#print axioms QBIR78N921Jets.near_small
+#print axioms QBIR78N921Jets.near_one
+#print axioms QBIR78N921Jets.poly_bound
+#print axioms QBIR78N921Jets.Jet.mul
+#print axioms QBIR78N921Jets.Jet.const_mul
+#print axioms QBIR78N921Jets.Jet.sub
+#print axioms QBIR78N921Jets.Jet.sq
+#print axioms QBIR78N921Jets.poly_zero
+#print axioms QBIR78N921Jets.Jet.unique
+#print axioms QBIR78N921Jets.peano
+#print axioms QBIR78N921Jets.Jet.tends
+#print axioms QBIR78N921Jets.Jet.insert
+#print axioms QBIR78N921Jets.jet_exp
+#print axioms QBIR78N921Jets.jet_inv
