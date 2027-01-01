@@ -10652,6 +10652,7 @@ theorem clMap_lip (Binv : Y →L[ℝ] Z) (Winv : Z →L[ℝ] X) (E : X →L[ℝ]
     exact mul_le_mul_of_nonneg_right hsmall (norm_nonneg _)
   linarith
 
+omit [CompleteSpace Z] in
 theorem clMap_ball (Binv : Y →L[ℝ] Z) (Winv : Z →L[ℝ] X) (E : X →L[ℝ] Y) (q : Y) (Nl : X → Y)
     (hN0 : Nl 0 = 0) {Γ ω CE ε ℓ r Q : ℝ} (hΓ : ∀ y, ‖Binv y‖ ≤ Γ * ‖y‖)
     (hω : ∀ z, ‖Winv z‖ ≤ ω * ‖z‖) (hE : ∀ x, ‖E x‖ ≤ CE * ‖x‖) (hq : ‖q‖ ≤ Q) (hε : 0 ≤ ε)
@@ -11061,6 +11062,7 @@ theorem one_add_le (w : R) : ‖(1 : R) + w‖ ≤ 1 + ‖w‖ :=
   (norm_add_le _ _).trans (by linarith)
 
 include hγ hG h1 in
+omit [CompleteSpace R] in
 theorem first_norm (M w : R) :
     ‖(2 : ℝ) • G (M * (1 + w))‖ ≤ 2 * γ * (‖M‖ * (1 + ‖w‖)) := by
   refine (two_G hG _).trans (mul_le_mul_of_nonneg_left ?_ (mul_nonneg (by norm_num) hγ))
@@ -11081,6 +11083,7 @@ theorem quad_norm (u w : R) :
   linarith
 
 include hγ hG in
+omit [CompleteSpace R] in
 theorem first_diff (M w w' : R) :
     ‖(2 : ℝ) • G (M * (1 + w)) - (2 : ℝ) • G (M * (1 + w'))‖ ≤ 2 * γ * (‖M‖ * ‖w - w'‖) := by
   have e : (2 : ℝ) • G (M * (1 + w)) - (2 : ℝ) • G (M * (1 + w')) = (2 : ℝ) • G (M * (w - w')) := by
@@ -11189,6 +11192,7 @@ theorem mode_fixed {M : R} (hM : ‖M‖ ≤ μ) :
     (fun u v hu hv => tmap_lip hγ hG hcj hμ hM hu hv)
 
 include hγ hcj hμ hs in
+omit [CompleteSpace R] in
 theorem w_small {M : R} {x : R × R} (hx : ‖x‖ ≤ 4 * γ * μ) (hfix : tmap G cj M x = x) :
     ‖x.2‖ ≤ (4 * γ * μ) ^ 2 := by
   have hx1 : ‖x.1‖ ≤ 4 * γ * μ := (norm_fst_le x).trans hx
@@ -12059,7 +12063,7 @@ theorem exp_int {l : ℝ} (hl : 0 < l) (x : ℝ) :
   have c : Continuous fun s : ℝ => Real.exp (l * s) :=
     Real.continuous_exp.comp (continuous_const.mul continuous_id)
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt d (c.intervalIntegrable 0 x)]
-  try beta_reduce
+
   rw [mul_zero, Real.exp_zero, sub_div]
 
 theorem exp_int_le {l : ℝ} (hl : 0 < l) (x : ℝ) :
@@ -12149,11 +12153,11 @@ theorem iter_bound (hu : Continuous fun z : ℝ × ℝ => u0 z.1 z.2)
       have r := int_abs (g := fun s => G k t s * iter G u0 n k s) ch (t := t) fun s hs => by
         have h3 : |s| ≤ R := hs.trans h2
         have r := mul_le_mul (g0 k t s h1 h2 h3) (ih k s h1 h3) (abs_nonneg _) C0
-        try beta_reduce
+
         rw [abs_mul, hB]
         refine r.trans (le_of_eq ?_)
         ring
-      try beta_reduce at r
+
       rw [intervalIntegral.integral_const_mul] at r
       have r2 := mul_le_mul_of_nonneg_left (exp_int_le l0 |t|) B0
       rw [iter_step]
@@ -12309,10 +12313,10 @@ theorem mode_exists {V : ℝ → ℝ} (cV : Continuous V) (A B : ℝ) : ∃ u u�
         -∫ s in (0 : ℝ)..t, sig k (t - s) * (V s * u k s) := by
       rw [← intervalIntegral.integral_neg]
       exact intervalIntegral.integral_congr fun s _ => by
-        try beta_reduce
+
         ring
     have h := hu k t
-    try beta_reduce at h
+
     rw [e] at h
     rw [h]
     ring
@@ -12469,7 +12473,7 @@ theorem growth {F F₁ : ℝ → ℝ} {C D L : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D
         rw [e] at r1
         linarith
     have h := mono ⟨le_refl 0, t0.trans tL⟩ ⟨t0, tL⟩ t0
-    try beta_reduce at h
+
     rw [mul_zero, mul_zero, neg_zero, Real.exp_zero, mul_one, zero_sub] at h
     have p : Real.exp (-(C * t)) * Real.exp (C * t) = 1 := by
       rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
@@ -12487,7 +12491,7 @@ theorem growth {F F₁ : ℝ → ℝ} {C D L : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D
       (fun s hs => by
         have r := b (-s) (by rw [abs_neg]; exact hs)
         exact (neg_le_abs _).trans r) (-t) (neg_nonneg.2 h0) ht
-    try beta_reduce at k
+
     rw [neg_neg, neg_zero] at k
     exact k
 
@@ -12531,7 +12535,7 @@ theorem mode_high {V : ℝ → ℝ} {A B : ℝ} {u u₁ : ℝ → ℝ → ℝ} (
     · rw [div_eq_mul_inv]
       ring
   have g := growth (div_nonneg hW hκ.le) (le_refl 0) d b ht
-  try beta_reduce at g
+
   rw [M.start k, M.start₁ k, zero_mul, add_zero] at g
   refine g.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
     (mul_le_mul_of_nonneg_left ht (div_nonneg hW hκ.le))) ?_)
@@ -12578,7 +12582,7 @@ theorem wronskian {V : ℝ → ℝ} {c c₁ s s₁ : ℝ → ℝ → ℝ} (C : M
     (((C.du k t hk).fun_mul (S.du₁ k t hk)).fun_sub
       ((C.du₁ k t hk).fun_mul (S.du k t hk))).congr_deriv (by ring)
   have h := is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt) (fun s => (d s).deriv) t 0
-  try beta_reduce at h
+
   rw [h, C.start, C.start₁, S.start, S.start₁]
   norm_num
 
@@ -12693,10 +12697,10 @@ theorem slice_eq (cG : Continuous G) (hz : ∀ s, R ≤ s → G s = 0) (R0 : 0 <
     have sp : 0 < √(x * x + r * r) := Real.sqrt_pos.2 p
     generalize √(x * x + r * r) = S at sp ⊢
     field_simp
-    try ring
+
   have key := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le R0.le cf.continuousOn hd
     (cd.intervalIntegrable 0 R)
-  try beta_reduce at key
+
   rw [intervalIntegral.integral_neg] at key
   have eR : A G R (√(x * x + R * R)) = 0 := by
     refine A_zero hz ?_
@@ -12708,7 +12712,7 @@ theorem slice_eq (cG : Continuous G) (hz : ∀ s, R ≤ s → G s = 0) (R0 : 0 <
   linarith
 
 /-- ∫ over (π, π) of 1. -/
-theorem theta_int : ∫ θ in Ioo (-π) π, (1 : ℝ) = 2 * π := by
+theorem theta_int : ∫ _θ in Ioo (-π) π, (1 : ℝ) = 2 * π := by
   have hp : -π ≤ π := by linarith [Real.pi_pos]
   rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hp,
     intervalIntegral.integral_const, smul_eq_mul, mul_one]
@@ -12749,7 +12753,7 @@ theorem plane_polar (cG : Continuous G) (hz : ∀ s, R ≤ s → G s = 0) (R0 : 
     rw [add_assoc, hA, smul_eq_mul, mul_one]
   · rw [polarCoord_target, Measure.volume_eq_prod,
       setIntegral_prod_mul (fun r : ℝ => r * G (√(x * x + r * r))) (fun _ : ℝ => (1 : ℝ))]
-    try beta_reduce
+
     rw [theta_int, half_line cG hz R0 x, slice_eq cG hz R0 x]
     ring
 
@@ -12796,7 +12800,7 @@ theorem radial_box (cG : Continuous G) (hz : ∀ s, R ≤ s → G s = 0) (R0 : 0
   have e1 : ∫ x in α1..β1, ∫ y in α2..β2, ∫ z in α3..β3, G (√(x * x + y * y + z * z)) =
       ∫ x in α1..β1, 2 * π * A G R |x| :=
     intervalIntegral.integral_congr (fun x _ => by
-      try beta_reduce
+
       rw [plane_box cG hz R0 x h2 h2' h3 h3', plane_polar cG hz R0 x])
   have zA : ∀ x : ℝ, R ≤ |x| → 2 * π * A G R |x| = 0 := fun x hx => by
     rw [A_zero hz hx, mul_zero]
@@ -13354,3 +13358,848 @@ end QBIR78N921Jets
 #print axioms QBIR78N921Jets.Jet.insert
 #print axioms QBIR78N921Jets.jet_exp
 #print axioms QBIR78N921Jets.jet_inv
+
+namespace QBIR79N13C
+open scoped BigOperators
+set_option maxHeartbeats 8000000
+theorem radial_integrating_factor (n : ℕ) (w : ℝ → ℝ) (r : ℝ)
+    (hw : DifferentiableAt ℝ w r) :
+    HasDerivAt (fun s => s^(n+1)*w s)
+      (r^n*(r*deriv w r+(n+1:ℕ)*w r)) r := by
+  have hp : HasDerivAt (fun s : ℝ => s^(n+1)) ((n+1:ℕ)*r^n) r := by
+    simpa using (hasDerivAt_pow (n+1) r)
+  apply (hp.mul hw.hasDerivAt).congr_deriv
+  rw [pow_succ]
+  ring
+
+theorem radial_transport_unique (n : ℕ) (F u v : ℝ → ℝ)
+    (hu : Differentiable ℝ u) (hv : Differentiable ℝ v)
+    (he : ∀ r, r*deriv u r+(n+1:ℕ)*u r=F r)
+    (hf : ∀ r, r*deriv v r+(n+1:ℕ)*v r=F r) : u=v := by
+  have hd (r : ℝ) : HasDerivAt (fun s => s^(n+1)*u s-s^(n+1)*v s) 0 r := by
+    have h := (radial_integrating_factor n u r (hu r)).sub
+      (radial_integrating_factor n v r (hv r))
+    rw [he r,hf r,sub_self] at h
+    exact h
+  funext r
+  have h := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv) r 0
+  have hzero : (0:ℝ)^(n+1)=0 := by simp
+  rw [hzero,zero_mul,zero_mul,sub_self] at h
+  by_cases hr : r=0
+  · subst r
+    have h1 := he 0
+    have h2 := hf 0
+    have hn : (0:ℝ)<(n+1:ℕ) := by positivity
+    simp only [zero_mul,zero_add] at h1 h2
+    exact mul_left_cancel₀ (ne_of_gt hn) (h1.trans h2.symm)
+  · have hh : r^(n+1)*(u r-v r)=0 := by
+      rw [mul_sub]
+      exact h
+    exact sub_eq_zero.mp ((mul_eq_zero.mp hh).resolve_left (pow_ne_zero _ hr))
+
+/-- Normalization by the pole coefficient U removes the geometric
+expansion term from the radial Hadamard transport equation. -/
+theorem hadamard_transport_normalize (n : ℕ) (r U Up w wp B S : ℝ)
+    (hU : 2*r*Up+(B-4)*U=0)
+    (hV : 2*r*(Up*w+U*wp)+(B+2*(n:ℝ)-2)*(U*w)=S) :
+    2*U*(r*wp+(n+1:ℕ)*w)=S := by
+  push_cast
+  calc
+    _ = (2*r*(Up*w+U*wp)+(B+2*(n:ℝ)-2)*(U*w)) - w*(2*r*Up+(B-4)*U) := by ring
+    _ = S := by rw [hU,hV,mul_zero,sub_zero]
+
+theorem hadamard_transport_coincidence (n : ℕ) (V Vp S : ℝ)
+    (h : 2*0*Vp+(4+2*(n:ℝ)-2)*V=S) :
+    V=S/(2*((n:ℝ)+1)) := by
+  have hn : (2*((n:ℝ)+1))≠0 := by positivity
+  apply (eq_div_iff hn).2
+  nlinarith
+
+/-- First logarithmic transport coefficient at coincidence; the differential
+input P U must itself be calculated from the geometric pole coefficient. -/
+theorem v0_from_transport (V Vp PU : ℝ)
+    (h : 2*0*Vp+(4+2*(0:ℝ)-2)*V= -PU) : V= -PU/2 := by
+  linarith
+
+/-- Second logarithmic coefficient; this exposes rather than assumes the
+missing covariant derivative P v0. -/
+theorem v1_from_transport (V Vp PV0 : ℝ)
+    (h : 2*0*Vp+(4+2*(1:ℝ)-2)*V= -PV0) : V= -PV0/4 := by
+  linarith
+
+
+-- The same integrating factor works for a real normed vector space,
+-- including complex four-spinor matrices viewed as a real space.
+section VectorTransport
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+theorem vector_integrating_factor (n : ℕ) (w : ℝ → E) (r : ℝ)
+    (hw : DifferentiableAt ℝ w r) :
+    HasDerivAt (fun s => s^(n+1) • w s)
+      (r^n • (r • deriv w r + ((n:ℝ)+1) • w r)) r := by
+  have hp : HasDerivAt (fun s : ℝ => s^(n+1)) (((n:ℝ)+1)*r^n) r := by
+    simpa using (hasDerivAt_pow (n+1) r)
+  apply (hp.smul hw.hasDerivAt).congr_deriv
+  simp only [smul_add,smul_smul,pow_succ]
+  module
+
+theorem vector_radial_unique (n : ℕ) (F u v : ℝ → E)
+    (hu : Differentiable ℝ u) (hv : Differentiable ℝ v)
+    (he : ∀ r, r • deriv u r + ((n:ℝ)+1) • u r = F r)
+    (hf : ∀ r, r • deriv v r + ((n:ℝ)+1) • v r = F r) : u = v := by
+  have hd (r : ℝ) : HasDerivAt (fun s => s^(n+1) • u s - s^(n+1) • v s) 0 r := by
+    have h := (vector_integrating_factor n u r (hu r)).sub (vector_integrating_factor n v r (hv r))
+    rw [he r,hf r,sub_self] at h
+    exact h
+  funext r
+  have h := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv) r 0
+  have hz : (0:ℝ)^(n+1)=0 := by simp
+  rw [hz,zero_smul,zero_smul,sub_self] at h
+  by_cases hr : r=0
+  · subst r
+    have h₁ := he 0
+    have h₂ := hf 0
+    simp only [zero_smul,zero_add] at h₁ h₂
+    have hn : ((n:ℝ)+1) ≠ 0 := by positivity
+    have hh : ((n:ℝ)+1) • (u 0-v 0)=0 := by rw [smul_sub,h₁,h₂,sub_self]
+    exact sub_eq_zero.mp ((smul_eq_zero.mp hh).resolve_left hn)
+  · have hh : r^(n+1) • (u r-v r)=0 := by rw [smul_sub]; exact h
+    exact sub_eq_zero.mp ((smul_eq_zero.mp hh).resolve_left (pow_ne_zero _ hr))
+
+theorem vector_radial_coincidence (n : ℕ) (F u : ℝ → E)
+    (h : ∀ r, r • deriv u r + ((n:ℝ)+1) • u r = F r) :
+    u 0 = (((n:ℝ)+1)⁻¹) • F 0 := by
+  have hh := h 0
+  simp only [zero_smul,zero_add] at hh
+  rw [← hh,smul_smul,inv_mul_cancel₀ (by positivity : ((n:ℝ)+1) ≠ 0),one_smul]
+
+-- Construct and check the unique regular solution for a monomial source.
+def monomialSolution (n j : ℕ) (A : E) (r : ℝ) : E :=
+  (r^j / ((n:ℝ)+(j:ℝ)+1)) • A
+
+theorem monomial_solution_derivative (n j : ℕ) (A : E) (r : ℝ) :
+    HasDerivAt (monomialSolution n j A)
+      (((j:ℝ)*r^(j-1)/((n:ℝ)+(j:ℝ)+1)) • A) r := by
+  unfold monomialSolution
+  exact ((hasDerivAt_pow j r).div_const ((n:ℝ)+(j:ℝ)+1)).smul_const A
+
+theorem monomial_solution_transport (n j : ℕ) (A : E) (r : ℝ) :
+    r • deriv (monomialSolution n j A) r + ((n:ℝ)+1) • monomialSolution n j A r = r^j • A := by
+  rw [(monomial_solution_derivative n j A r).deriv,monomialSolution,smul_smul,smul_smul,← add_smul]
+  congr 1
+  have hden : ((n:ℝ)+(j:ℝ)+1) ≠ 0 := by positivity
+  cases j with
+  | zero => simp; field_simp [hden]
+  | succ j =>
+    simp only [Nat.cast_succ,Nat.succ_sub_one]
+    rw [pow_succ]
+    field_simp [hden]; ring
+
+theorem monomial_solution_differentiable (n j : ℕ) (A : E) : Differentiable ℝ (monomialSolution n j A) :=
+  fun r => (monomial_solution_derivative n j A r).differentiableAt
+
+theorem monomial_solution_unique (n j : ℕ) (A : E) (u : ℝ → E) (hu : Differentiable ℝ u)
+    (h : ∀ r, r • deriv u r + ((n:ℝ)+1) • u r = r^j • A) : u = monomialSolution n j A :=
+  vector_radial_unique n (fun r => r^j • A) u _ hu (monomial_solution_differentiable n j A) h (monomial_solution_transport n j A)
+
+end VectorTransport
+end QBIR79N13C
+#print axioms QBIR79N13C.radial_integrating_factor
+#print axioms QBIR79N13C.radial_transport_unique
+#print axioms QBIR79N13C.hadamard_transport_normalize
+#print axioms QBIR79N13C.hadamard_transport_coincidence
+#print axioms QBIR79N13C.v0_from_transport
+#print axioms QBIR79N13C.v1_from_transport
+#print axioms QBIR79N13C.vector_integrating_factor
+#print axioms QBIR79N13C.vector_radial_unique
+#print axioms QBIR79N13C.vector_radial_coincidence
+#print axioms QBIR79N13C.monomial_solution_derivative
+#print axioms QBIR79N13C.monomial_solution_transport
+#print axioms QBIR79N13C.monomial_solution_differentiable
+#print axioms QBIR79N13C.monomial_solution_unique
+
+namespace QBIR79N1706RadialLine
+open Set Filter
+open scoped Topology
+set_option maxHeartbeats 4000000
+
+noncomputable def rr (c x : ℝ) : ℝ := Real.sqrt (x * x + c)
+noncomputable def uu (c x : ℝ) : ℝ := x / rr c x
+noncomputable def ww (c x : ℝ) : ℝ := c / (rr c x * rr c x * rr c x)
+noncomputable def vv (c x : ℝ) : ℝ := 1 / rr c x
+
+theorem rr_cont (c : ℝ) : Continuous (rr c) := by
+  unfold rr
+  fun_prop
+
+theorem rr_sq {c : ℝ} (hc : 0 ≤ c) (x : ℝ) : rr c x * rr c x = x * x + c :=
+  Real.mul_self_sqrt (add_nonneg (mul_self_nonneg x) hc)
+
+theorem rr_pos {c ρ x : ℝ} (ρ0 : 0 < ρ) (hx : ρ ≤ rr c x) : 0 < x * x + c :=
+  Real.sqrt_pos.1 (ρ0.trans_le hx)
+
+/-! ### The four rules -/
+
+theorem d_rr {c x : ℝ} (hx : 0 < x * x + c) : HasDerivAt (rr c) (uu c x) x := by
+  have h1 : HasDerivAt (fun y => y * y + c) (1 * x + x * 1) x :=
+    ((hasDerivAt_id' x).fun_mul (hasDerivAt_id' x)).add_const c
+  have h2 := (Real.hasDerivAt_sqrt hx.ne').comp x h1
+  have hs : Real.sqrt (x * x + c) ≠ 0 := (Real.sqrt_pos.2 hx).ne'
+  refine h2.congr_deriv ?_
+  unfold uu rr
+  field_simp
+  try ring
+
+theorem d_uu {c x : ℝ} (hc : 0 ≤ c) (hx : 0 < x * x + c) : HasDerivAt (uu c) (ww c x) x := by
+  have hs : rr c x ≠ 0 := (Real.sqrt_pos.2 hx).ne'
+  have h := (hasDerivAt_id' x).div (d_rr hx) hs
+  refine h.congr_deriv ?_
+  have h2 := rr_sq hc x
+  unfold uu ww
+  generalize rr c x = R at hs h2 ⊢
+  rw [show c = R * R - x * x by linarith]
+  field_simp
+  try ring
+
+theorem d_ww {c x : ℝ} (hx : 0 < x * x + c) :
+    HasDerivAt (ww c) (-3 * uu c x * ww c x * vv c x) x := by
+  have hs : rr c x ≠ 0 := (Real.sqrt_pos.2 hx).ne'
+  have d := d_rr hx
+  have h3 : rr c x * rr c x * rr c x ≠ 0 := mul_ne_zero (mul_ne_zero hs hs) hs
+  have h := (hasDerivAt_const x c).div ((d.fun_mul d).fun_mul d) h3
+  refine h.congr_deriv ?_
+  unfold uu ww vv
+  generalize rr c x = R at hs h3 ⊢
+  field_simp
+  try ring
+
+theorem d_vv {c x : ℝ} (hx : 0 < x * x + c) :
+    HasDerivAt (vv c) (-(uu c x) * vv c x * vv c x) x := by
+  have hs : rr c x ≠ 0 := (Real.sqrt_pos.2 hx).ne'
+  have h := (hasDerivAt_const x (1 : ℝ)).div (d_rr hx) hs
+  refine h.congr_deriv ?_
+  unfold uu vv
+  generalize rr c x = R at hs ⊢
+  field_simp
+  try ring
+
+/-! ### The chain -/
+
+/-- Away from r < ρ the derivative is computed, near r < ρ everything vanishes. -/
+theorem step_deriv {g g' : ℝ → ℝ} {c ρ : ℝ} (hz : ∀ y, rr c y < ρ → g y = 0)
+    (hz' : ∀ y, rr c y < ρ → g' y = 0) (hd : ∀ x, ρ ≤ rr c x → HasDerivAt g (g' x) x)
+    (x : ℝ) : HasDerivAt g (g' x) x := by
+  by_cases h : rr c x < ρ
+  · have ev : ∀ᶠ y in 𝓝 x, rr c y < ρ := (rr_cont c).continuousAt.eventually (Iio_mem_nhds h)
+    rw [hz' x h]
+    refine (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq ?_
+    filter_upwards [ev] with y hy
+    exact hz y hy
+  · exact hd x (not_lt.1 h)
+
+section Chain
+
+variable {Φ Φ1 Φ2 Φ3 Φ4 : ℝ → ℝ} {c ρ : ℝ}
+
+noncomputable def g1 (Φ1 : ℝ → ℝ) (c x : ℝ) : ℝ := Φ1 (rr c x) * uu c x
+
+noncomputable def g2 (Φ1 Φ2 : ℝ → ℝ) (c x : ℝ) : ℝ :=
+  Φ2 (rr c x) * (uu c x * uu c x) + Φ1 (rr c x) * ww c x
+
+noncomputable def g3 (Φ1 Φ2 Φ3 : ℝ → ℝ) (c x : ℝ) : ℝ :=
+  Φ3 (rr c x) * (uu c x * uu c x * uu c x) + 3 * (Φ2 (rr c x) * (uu c x * ww c x)) -
+    3 * (Φ1 (rr c x) * (uu c x * ww c x * vv c x))
+
+noncomputable def g4 (Φ1 Φ2 Φ3 Φ4 : ℝ → ℝ) (c x : ℝ) : ℝ :=
+  Φ4 (rr c x) * (uu c x * uu c x * (uu c x * uu c x)) +
+    6 * (Φ3 (rr c x) * (uu c x * uu c x * ww c x)) + 3 * (Φ2 (rr c x) * (ww c x * ww c x)) -
+    12 * (Φ2 (rr c x) * (uu c x * uu c x * ww c x * vv c x)) -
+    3 * (Φ1 (rr c x) * (ww c x * ww c x * vv c x)) +
+    12 * (Φ1 (rr c x) * (uu c x * uu c x * ww c x * (vv c x * vv c x)))
+
+/-- **The chain of derivatives along a line.** -/
+theorem radial_chain (hc : 0 ≤ c) (ρ0 : 0 < ρ)
+    (d0 : ∀ s, HasDerivAt Φ (Φ1 s) s) (d1 : ∀ s, HasDerivAt Φ1 (Φ2 s) s)
+    (d2 : ∀ s, HasDerivAt Φ2 (Φ3 s) s) (d3 : ∀ s, HasDerivAt Φ3 (Φ4 s) s)
+    (z0 : ∀ s, s < ρ → Φ s = 0) (z1 : ∀ s, s < ρ → Φ1 s = 0) (z2 : ∀ s, s < ρ → Φ2 s = 0)
+    (z3 : ∀ s, s < ρ → Φ3 s = 0) (z4 : ∀ s, s < ρ → Φ4 s = 0) :
+    (∀ x, HasDerivAt (fun x => Φ (rr c x)) (g1 Φ1 c x) x) ∧
+    (∀ x, HasDerivAt (g1 Φ1 c) (g2 Φ1 Φ2 c x) x) ∧
+    (∀ x, HasDerivAt (g2 Φ1 Φ2 c) (g3 Φ1 Φ2 Φ3 c x) x) ∧
+    (∀ x, HasDerivAt (g3 Φ1 Φ2 Φ3 c) (g4 Φ1 Φ2 Φ3 Φ4 c x) x) := by
+  have dP : ∀ {F F' : ℝ → ℝ}, (∀ s, HasDerivAt F (F' s) s) → ∀ x, 0 < x * x + c →
+      HasDerivAt (fun y => F (rr c y)) (F' (rr c x) * uu c x) x :=
+    fun {F F'} dF x hx => (dF (rr c x)).comp x (d_rr hx)
+  refine ⟨step_deriv (c := c) (ρ := ρ) (fun y hy => z0 _ hy)
+      (fun y hy => by unfold g1; rw [z1 _ hy, zero_mul]) (fun x hx => ?_),
+    step_deriv (c := c) (ρ := ρ) (fun y hy => by unfold g1; rw [z1 _ hy, zero_mul])
+      (fun y hy => by unfold g2; rw [z1 _ hy, z2 _ hy]; ring) (fun x hx => ?_),
+    step_deriv (c := c) (ρ := ρ) (fun y hy => by unfold g2; rw [z1 _ hy, z2 _ hy]; ring)
+      (fun y hy => by unfold g3; rw [z1 _ hy, z2 _ hy, z3 _ hy]; ring) (fun x hx => ?_),
+    step_deriv (c := c) (ρ := ρ) (fun y hy => by unfold g3; rw [z1 _ hy, z2 _ hy, z3 _ hy]; ring)
+      (fun y hy => by unfold g4; rw [z1 _ hy, z2 _ hy, z3 _ hy, z4 _ hy]; ring)
+      (fun x hx => ?_)⟩
+  · exact dP d0 x (rr_pos ρ0 hx)
+  · have p := rr_pos ρ0 hx
+    have h := (dP d1 x p).fun_mul (d_uu hc p)
+    exact h.congr_deriv (by unfold g2; (try beta_reduce); ring)
+  · have p := rr_pos ρ0 hx
+    have dU := d_uu hc p
+    have h := ((dP d2 x p).fun_mul (dU.fun_mul dU)).fun_add ((dP d1 x p).fun_mul (d_ww p))
+    exact h.congr_deriv (by unfold g3; (try beta_reduce); ring)
+  · have p := rr_pos ρ0 hx
+    have dU := d_uu hc p
+    have dW := d_ww p
+    have dV := d_vv p
+    have h := (((dP d3 x p).fun_mul ((dU.fun_mul dU).fun_mul dU)).fun_add
+      (((dP d2 x p).fun_mul (dU.fun_mul dW)).const_mul 3)).fun_sub
+      (((dP d1 x p).fun_mul ((dU.fun_mul dW).fun_mul dV)).const_mul 3)
+    exact h.congr_deriv (by unfold g4; (try beta_reduce); ring)
+
+/-! ### The bound -/
+
+theorem uu_sq {c x : ℝ} (hc : 0 ≤ c) (hx : 0 < x * x + c) : uu c x * uu c x ≤ 1 := by
+  have hs : rr c x ≠ 0 := (Real.sqrt_pos.2 hx).ne'
+  have h2 := rr_sq hc x
+  have e : uu c x * uu c x = x * x / (rr c x * rr c x) := by
+    unfold uu
+    exact div_mul_div_comm x (rr c x) x (rr c x)
+  rw [e, h2]
+  exact div_le_one_of_le₀ (by linarith) hx.le
+
+theorem vv_le {c ρ x : ℝ} (ρ0 : 0 < ρ) (hx : ρ ≤ rr c x) : vv c x ≤ 1 / ρ := by
+  unfold vv
+  exact one_div_le_one_div_of_le ρ0 hx
+
+theorem vv_pos {c ρ x : ℝ} (ρ0 : 0 < ρ) (hx : ρ ≤ rr c x) : 0 < vv c x := by
+  unfold vv
+  exact one_div_pos.2 (ρ0.trans_le hx)
+
+theorem ww_le {c ρ x : ℝ} (hc : 0 ≤ c) (ρ0 : 0 < ρ) (hx : ρ ≤ rr c x) :
+    0 ≤ ww c x ∧ ww c x ≤ vv c x := by
+  have p := rr_pos ρ0 hx
+  have r0 : 0 < rr c x := ρ0.trans_le hx
+  have h2 := rr_sq hc x
+  constructor
+  · unfold ww
+    positivity
+  · unfold ww vv
+    rw [div_le_div_iff₀ (by positivity) r0]
+    have : c * rr c x ≤ 1 * (rr c x * rr c x * rr c x) := by
+      rw [one_mul, h2]
+      nlinarith [mul_nonneg (mul_self_nonneg x) r0.le]
+    exact this
+
+theorem abs_sub_two (a b : ℝ) : |a - b| ≤ |a| + |b| := by
+  have q := abs_add_le a (-b)
+  rwa [← sub_eq_add_neg, abs_neg] at q
+
+/-- A term Φ times a nonnegative monomial. -/
+theorem term_le {a m A B : ℝ} (ha : |a| ≤ A) (m0 : 0 ≤ m) (mB : m ≤ B) : |a * m| ≤ A * B := by
+  rw [abs_mul a m, abs_of_nonneg m0]
+  exact mul_le_mul ha mB m0 ((abs_nonneg a).trans ha)
+
+/-- **The bound of the fourth derivative.** -/
+theorem radial_bound (hc : 0 ≤ c) (ρ0 : 0 < ρ) {M1 M2 M3 M4 : ℝ}
+    (b1 : ∀ s, |Φ1 s| ≤ M1) (b2 : ∀ s, |Φ2 s| ≤ M2) (b3 : ∀ s, |Φ3 s| ≤ M3)
+    (b4 : ∀ s, |Φ4 s| ≤ M4)
+    (z1 : ∀ s, s < ρ → Φ1 s = 0) (z2 : ∀ s, s < ρ → Φ2 s = 0)
+    (z3 : ∀ s, s < ρ → Φ3 s = 0) (z4 : ∀ s, s < ρ → Φ4 s = 0) (x : ℝ) :
+    |g4 Φ1 Φ2 Φ3 Φ4 c x| ≤ M4 + 6 * M3 / ρ + 15 * M2 / ρ ^ 2 + 15 * M1 / ρ ^ 3 := by
+  have M10 : 0 ≤ M1 := (abs_nonneg _).trans (b1 0)
+  have M20 : 0 ≤ M2 := (abs_nonneg _).trans (b2 0)
+  have M30 : 0 ≤ M3 := (abs_nonneg _).trans (b3 0)
+  have M40 : 0 ≤ M4 := (abs_nonneg _).trans (b4 0)
+  have rhs0 : 0 ≤ M4 + 6 * M3 / ρ + 15 * M2 / ρ ^ 2 + 15 * M1 / ρ ^ 3 := by positivity
+  by_cases h : rr c x < ρ
+  · have e : g4 Φ1 Φ2 Φ3 Φ4 c x = 0 := by
+      unfold g4
+      rw [z1 _ h, z2 _ h, z3 _ h, z4 _ h]
+      ring
+    rw [e, abs_zero]
+    exact rhs0
+  rw [not_lt] at h
+  have p := rr_pos ρ0 h
+  have U2 := uu_sq hc p
+  have U0 : 0 ≤ uu c x * uu c x := mul_self_nonneg _
+  obtain ⟨W0, WV⟩ := ww_le hc ρ0 h
+  have V1 := vv_le ρ0 h
+  have V0 := (vv_pos ρ0 h).le
+  have iρ : 0 < 1 / ρ := one_div_pos.2 ρ0
+  have W1 : ww c x ≤ 1 / ρ := WV.trans V1
+  -- six terms
+  have qU : uu c x * uu c x * (uu c x * uu c x) ≤ 1 := by
+    have q := mul_le_mul U2 U2 U0 zero_le_one
+    rwa [one_mul] at q
+  have qUW : uu c x * uu c x * ww c x ≤ 1 / ρ := by
+    have q := mul_le_mul U2 W1 W0 zero_le_one
+    rwa [one_mul] at q
+  have qWW : ww c x * ww c x ≤ 1 / ρ * (1 / ρ) := mul_le_mul W1 W1 W0 iρ.le
+  have qVV : vv c x * vv c x ≤ 1 / ρ * (1 / ρ) := mul_le_mul V1 V1 V0 iρ.le
+  have t1 := term_le (b4 (rr c x)) (mul_nonneg U0 U0) qU
+  have t2 := term_le (b3 (rr c x)) (mul_nonneg U0 W0) qUW
+  have t3 := term_le (b2 (rr c x)) (mul_nonneg W0 W0) qWW
+  have t4 := term_le (b2 (rr c x)) (mul_nonneg (mul_nonneg U0 W0) V0)
+    (mul_le_mul qUW V1 V0 iρ.le)
+  have t5 := term_le (b1 (rr c x)) (mul_nonneg (mul_nonneg W0 W0) V0)
+    (mul_le_mul qWW V1 V0 (mul_pos iρ iρ).le)
+  have t6 := term_le (b1 (rr c x)) (mul_nonneg (mul_nonneg U0 W0) (mul_nonneg V0 V0))
+    (mul_le_mul qUW qVV (mul_nonneg V0 V0) iρ.le)
+  have e2 : M4 + 6 * M3 / ρ + 15 * M2 / ρ ^ 2 + 15 * M1 / ρ ^ 3 =
+      M4 * 1 + 6 * (M3 * (1 / ρ)) + 3 * (M2 * (1 / ρ * (1 / ρ))) +
+        12 * (M2 * (1 / ρ * (1 / ρ))) + 3 * (M1 * (1 / ρ * (1 / ρ) * (1 / ρ))) +
+        12 * (M1 * (1 / ρ * (1 / ρ * (1 / ρ)))) := by
+    have ρne : ρ ≠ 0 := ρ0.ne'
+    field_simp
+    try ring
+  rw [e2]
+  unfold g4
+  have a1 := abs_add_le (Φ4 (rr c x) * (uu c x * uu c x * (uu c x * uu c x)) +
+    6 * (Φ3 (rr c x) * (uu c x * uu c x * ww c x)) + 3 * (Φ2 (rr c x) * (ww c x * ww c x)) -
+    12 * (Φ2 (rr c x) * (uu c x * uu c x * ww c x * vv c x)) -
+    3 * (Φ1 (rr c x) * (ww c x * ww c x * vv c x)))
+    (12 * (Φ1 (rr c x) * (uu c x * uu c x * ww c x * (vv c x * vv c x))))
+  have a2 := abs_sub_two (Φ4 (rr c x) * (uu c x * uu c x * (uu c x * uu c x)) +
+    6 * (Φ3 (rr c x) * (uu c x * uu c x * ww c x)) + 3 * (Φ2 (rr c x) * (ww c x * ww c x)) -
+    12 * (Φ2 (rr c x) * (uu c x * uu c x * ww c x * vv c x)))
+    (3 * (Φ1 (rr c x) * (ww c x * ww c x * vv c x)))
+  have a3 := abs_sub_two (Φ4 (rr c x) * (uu c x * uu c x * (uu c x * uu c x)) +
+    6 * (Φ3 (rr c x) * (uu c x * uu c x * ww c x)) + 3 * (Φ2 (rr c x) * (ww c x * ww c x)))
+    (12 * (Φ2 (rr c x) * (uu c x * uu c x * ww c x * vv c x)))
+  have a4 := abs_add_le (Φ4 (rr c x) * (uu c x * uu c x * (uu c x * uu c x)) +
+    6 * (Φ3 (rr c x) * (uu c x * uu c x * ww c x)))
+    (3 * (Φ2 (rr c x) * (ww c x * ww c x)))
+  have a5 := abs_add_le (Φ4 (rr c x) * (uu c x * uu c x * (uu c x * uu c x)))
+    (6 * (Φ3 (rr c x) * (uu c x * uu c x * ww c x)))
+  have m2 : |6 * (Φ3 (rr c x) * (uu c x * uu c x * ww c x))| ≤ 6 * (M3 * (1 / ρ)) := by
+    rw [abs_mul (6 : ℝ) _, abs_of_pos (by norm_num : (0 : ℝ) < 6)]
+    linarith
+  have m3 : |3 * (Φ2 (rr c x) * (ww c x * ww c x))| ≤ 3 * (M2 * (1 / ρ * (1 / ρ))) := by
+    rw [abs_mul (3 : ℝ) _, abs_of_pos (by norm_num : (0 : ℝ) < 3)]
+    linarith
+  have m4 : |12 * (Φ2 (rr c x) * (uu c x * uu c x * ww c x * vv c x))| ≤
+      12 * (M2 * (1 / ρ * (1 / ρ))) := by
+    rw [abs_mul (12 : ℝ) _, abs_of_pos (by norm_num : (0 : ℝ) < 12)]
+    linarith
+  have m5 : |3 * (Φ1 (rr c x) * (ww c x * ww c x * vv c x))| ≤
+      3 * (M1 * (1 / ρ * (1 / ρ) * (1 / ρ))) := by
+    rw [abs_mul (3 : ℝ) _, abs_of_pos (by norm_num : (0 : ℝ) < 3)]
+    linarith
+  have m6 : |12 * (Φ1 (rr c x) * (uu c x * uu c x * ww c x * (vv c x * vv c x)))| ≤
+      12 * (M1 * (1 / ρ * (1 / ρ * (1 / ρ)))) := by
+    rw [abs_mul (12 : ℝ) _, abs_of_pos (by norm_num : (0 : ℝ) < 12)]
+    linarith
+  linarith
+
+end Chain
+
+end QBIR79N1706RadialLine
+#print axioms QBIR79N1706RadialLine.rr_cont
+#print axioms QBIR79N1706RadialLine.rr_sq
+#print axioms QBIR79N1706RadialLine.rr_pos
+#print axioms QBIR79N1706RadialLine.d_rr
+#print axioms QBIR79N1706RadialLine.d_uu
+#print axioms QBIR79N1706RadialLine.d_ww
+#print axioms QBIR79N1706RadialLine.d_vv
+#print axioms QBIR79N1706RadialLine.step_deriv
+#print axioms QBIR79N1706RadialLine.radial_chain
+#print axioms QBIR79N1706RadialLine.uu_sq
+#print axioms QBIR79N1706RadialLine.vv_le
+#print axioms QBIR79N1706RadialLine.vv_pos
+#print axioms QBIR79N1706RadialLine.ww_le
+#print axioms QBIR79N1706RadialLine.abs_sub_two
+#print axioms QBIR79N1706RadialLine.term_le
+#print axioms QBIR79N1706RadialLine.radial_bound
+
+namespace QBIR79N340VaryingEnergy
+open Set Filter
+open scoped Topology
+set_option maxHeartbeats 1000000
+
+/-! ### Dark energy that changes with time
+
+The density ρ is any function of time: dark energy, dust and radiation together. D is its derivative
+with respect to log a, so D ≤ 0 means w ≥ -1 for the total content. The term q is a further source,
+for example the back reaction of the Dirac modes. No constant Λ appears. -/
+
+/-- A function with derivative ≤ 0 falls. -/
+theorem drop_le {f f' : ℝ → ℝ} {s r : ℝ} (hsr : s ≤ r)
+    (hd : ∀ x ∈ Icc s r, HasDerivAt f (f' x) x) (h : ∀ x ∈ Icc s r, f' x ≤ 0) : f r ≤ f s := by
+  have hdiff : DifferentiableOn ℝ f (interior (Icc s r)) := fun u hu =>
+    (hd u (interior_subset hu)).differentiableAt.differentiableWithinAt
+  have hneg : ∀ u ∈ interior (Icc s r), deriv f u ≤ 0 := fun u hu => by
+    rw [(hd u (interior_subset hu)).deriv]
+    exact h u (interior_subset hu)
+  exact antitoneOn_of_deriv_nonpos (convex_Icc s r)
+    (fun u hu => (hd u hu).continuousAt.continuousWithinAt) hdiff hneg ⟨le_refl _, hsr⟩
+    ⟨hsr, le_refl _⟩ hsr
+
+/-- The equation for the expansion rate H in cosmic time with R² term, any density ρ and any
+source q. -/
+structure Vary (α e : ℝ) (H H1 H2 ρ D q : ℝ → ℝ) : Prop where
+  curv : 0 < α
+  pos : ∀ t ∈ Icc 0 e, 0 < H t
+  dH : ∀ t ∈ Icc 0 e, HasDerivAt H (H1 t) t
+  dH1 : ∀ t ∈ Icc 0 e, HasDerivAt H1 (H2 t) t
+  dρ : ∀ t ∈ Icc 0 e, HasDerivAt ρ (H t * D t) t
+  eqn : ∀ t ∈ Icc 0 e, H t ^ 2 + α * (36 * (H t * H2 t) + 108 * (H t ^ 2 * H1 t) -
+    18 * H1 t ^ 2) = ρ t + q t
+
+/-- The energy that replaces the distance to de Sitter. It contains no constant Λ. -/
+noncomputable def load (α H H1 ρ : ℝ) : ℝ := (18 * α * H1 ^ 2 + H ^ 2 + ρ) / H
+
+theorem load_mul {α H H1 ρ : ℝ} (hH : 0 < H) :
+    load α H H1 ρ * H = 18 * α * H1 ^ 2 + H ^ 2 + ρ := div_mul_cancel₀ _ hH.ne'
+
+section Run
+
+variable {α e : ℝ} {H H1 H2 ρ D q : ℝ → ℝ}
+
+theorem Vary.mono {s : ℝ} (S : Vary α e H H1 H2 ρ D q) (hs : s ≤ e) : Vary α s H H1 H2 ρ D q :=
+  ⟨S.curv, fun t ht => S.pos t ⟨ht.1, ht.2.trans hs⟩, fun t ht => S.dH t ⟨ht.1, ht.2.trans hs⟩,
+    fun t ht => S.dH1 t ⟨ht.1, ht.2.trans hs⟩, fun t ht => S.dρ t ⟨ht.1, ht.2.trans hs⟩,
+    fun t ht => S.eqn t ⟨ht.1, ht.2.trans hs⟩⟩
+
+/-- **The exact balance.** Only friction, the change of the density and the source appear. -/
+theorem d_load (S : Vary α e H H1 H2 ρ D q) {t : ℝ} (ht : t ∈ Icc 0 e) :
+    HasDerivAt (fun s : ℝ => load α (H s) (H1 s) (ρ s))
+      (-(108 * α * H1 t ^ 2) + D t + q t * H1 t / H t ^ 2) t := by
+  have hp := (S.pos t ht).ne'
+  have a1 : HasDerivAt (fun s : ℝ => 18 * α * H1 s ^ 2) (18 * α * (2 * H1 t * H2 t)) t := by
+    have h : HasDerivAt (fun s : ℝ => H1 s ^ 2) (2 * H1 t * H2 t) t := by
+      refine ((S.dH1 t ht).fun_pow 2).congr_deriv ?_
+      try beta_reduce
+      norm_num
+    exact h.const_mul (18 * α)
+  have a2 : HasDerivAt (fun s : ℝ => H s ^ 2) (2 * H t * H1 t) t := by
+    refine ((S.dH t ht).fun_pow 2).congr_deriv ?_
+    try beta_reduce
+    norm_num
+  have a3 : HasDerivAt (fun s : ℝ => 18 * α * H1 s ^ 2 + H s ^ 2 + ρ s)
+      (18 * α * (2 * H1 t * H2 t) + 2 * H t * H1 t + H t * D t) t :=
+    (a1.fun_add a2).fun_add (S.dρ t ht)
+  have a4 := a3.fun_div (S.dH t ht) hp
+  refine a4.congr_deriv ?_
+  try beta_reduce
+  rw [div_eq_iff (pow_ne_zero 2 hp)]
+  have i2 : q t * H1 t / H t ^ 2 * H t ^ 2 = q t * H1 t := div_mul_cancel₀ _ (pow_ne_zero 2 hp)
+  linear_combination H1 t * S.eqn t ht - i2
+
+/-- Friction absorbs the source up to a term that is quadratic in the source. -/
+theorem source_split {α H h q s : ℝ} (hα : 0 < α) (hH : 0 < H)
+    (hq : q ^ 2 ≤ 432 * α * H ^ 4 * s) : q * h / H ^ 2 ≤ 108 * α * h ^ 2 + s := by
+  have h2 : 0 < H ^ 2 := pow_pos hH 2
+  have hc : 0 < 432 * α * H ^ 2 := mul_pos (by linarith) h2
+  rw [div_le_iff₀ h2]
+  refine le_of_mul_le_mul_left ?_ hc
+  have k := sq_nonneg (216 * α * h * H ^ 2 - q)
+  have e1 : (216 * α * h * H ^ 2 - q) ^ 2 =
+      432 * α * H ^ 2 * (108 * α * h ^ 2 * H ^ 2) - 432 * α * H ^ 2 * (q * h) + q ^ 2 := by ring
+  have e2 : 432 * α * H ^ 2 * ((108 * α * h ^ 2 + s) * H ^ 2) =
+      432 * α * H ^ 2 * (108 * α * h ^ 2 * H ^ 2) + 432 * α * H ^ 4 * s := by ring
+  rw [e1] at k
+  rw [e2]
+  linarith
+
+/-- The rate of the energy is at most the rate of the density plus the square of the source. -/
+theorem load_step (S : Vary α e H H1 H2 ρ D q) {t s : ℝ} (ht : t ∈ Icc 0 e)
+    (hq : q t ^ 2 ≤ 432 * α * H t ^ 4 * s) :
+    -(108 * α * H1 t ^ 2) + D t + q t * H1 t / H t ^ 2 ≤ D t + s := by
+  have h := source_split (h := H1 t) S.curv (S.pos t ht) hq
+  linarith
+
+/-- The energy grows at most at the rate c if the density and the source allow it. -/
+theorem load_rate (S : Vary α e H H1 H2 ρ D q) {σ : ℝ → ℝ} {c t : ℝ} (ht : t ∈ Icc 0 e)
+    (hq : ∀ x ∈ Icc 0 t, q x ^ 2 ≤ 432 * α * H x ^ 4 * σ x) (hc : ∀ x ∈ Icc 0 t, D x + σ x ≤ c) :
+    load α (H t) (H1 t) (ρ t) ≤ load α (H 0) (H1 0) (ρ 0) + c * t := by
+  have inn : ∀ x ∈ Icc 0 t, x ∈ Icc 0 e := fun x hx => ⟨hx.1, hx.2.trans ht.2⟩
+  have h := drop_le (f := fun x : ℝ => load α (H x) (H1 x) (ρ x) - c * x)
+    (f' := fun x : ℝ => -(108 * α * H1 x ^ 2) + D x + q x * H1 x / H x ^ 2 - c * 1) ht.1
+    (fun x hx => (d_load S (inn x hx)).fun_sub ((hasDerivAt_id' x).const_mul c))
+    (fun x hx => by
+      have h1 := load_step S (inn x hx) (hq x hx)
+      have h2 := hc x hx
+      try beta_reduce
+      linarith)
+  try beta_reduce at h
+  rw [mul_zero, sub_zero] at h
+  linarith
+
+/-- **For w ≥ -1 the energy never grows.** The density may fall in any way. -/
+theorem load_falls (S : Vary α e H H1 H2 ρ D q) (hq : ∀ x ∈ Icc 0 e, q x = 0)
+    (hD : ∀ x ∈ Icc 0 e, D x ≤ 0) {t : ℝ} (ht : t ∈ Icc 0 e) :
+    load α (H t) (H1 t) (ρ t) ≤ load α (H 0) (H1 0) (ρ 0) := by
+  have inn : ∀ x ∈ Icc 0 t, x ∈ Icc 0 e := fun x hx => ⟨hx.1, hx.2.trans ht.2⟩
+  have h := load_rate S (σ := fun _ => 0) (c := 0) ht
+    (fun x hx => by
+      try beta_reduce
+      rw [hq x (inn x hx), mul_zero]
+      norm_num)
+    (fun x hx => by
+      have h1 := hD x (inn x hx)
+      try beta_reduce
+      linarith)
+  linarith
+
+/-- **The energy with a density that may also grow (w < -1).** Here k bounds the logarithmic growth
+of the density per time and V is its integral; W is the integral of the source. Nothing has to be
+small, and no lower bound of the rate of the density is needed. -/
+theorem load_growth (S : Vary α e H H1 H2 ρ D q) {V k W σ : ℝ → ℝ}
+    (dV : ∀ x ∈ Icc 0 e, HasDerivAt V (k x) x) (k0 : ∀ x ∈ Icc 0 e, 0 ≤ k x)
+    (dW : ∀ x ∈ Icc 0 e, HasDerivAt W (σ x) x) (s0 : ∀ x ∈ Icc 0 e, 0 ≤ σ x)
+    (grow : ∀ x ∈ Icc 0 e, H x * D x ≤ k x * ρ x)
+    (hq : ∀ x ∈ Icc 0 e, q x ^ 2 ≤ 432 * α * H x ^ 4 * σ x) {t : ℝ} (ht : t ∈ Icc 0 e) :
+    load α (H t) (H1 t) (ρ t) ≤
+      Real.exp (V t - V 0) * (load α (H 0) (H1 0) (ρ 0) + (W t - W 0)) := by
+  have inn : ∀ x ∈ Icc 0 t, x ∈ Icc 0 e := fun x hx => ⟨hx.1, hx.2.trans ht.2⟩
+  have dE : ∀ x ∈ Icc 0 e, HasDerivAt (fun y : ℝ => Real.exp (V 0 - V y))
+      (Real.exp (V 0 - V x) * -k x) x := fun x hx => ((dV x hx).const_sub (V 0)).exp
+  have h := drop_le
+    (f := fun x : ℝ => load α (H x) (H1 x) (ρ x) * Real.exp (V 0 - V x) - W x)
+    (f' := fun x : ℝ => (-(108 * α * H1 x ^ 2) + D x + q x * H1 x / H x ^ 2) *
+      Real.exp (V 0 - V x) + load α (H x) (H1 x) (ρ x) * (Real.exp (V 0 - V x) * -k x) - σ x) ht.1
+    (fun x hx => ((d_load S (inn x hx)).fun_mul (dE x (inn x hx))).fun_sub (dW x (inn x hx)))
+    (fun x hx => by
+      have hx1 := inn x hx
+      have p := S.pos x hx1
+      have h1 := load_step S hx1 (hq x hx1)
+      have h2 : D x ≤ k x * load α (H x) (H1 x) (ρ x) := by
+        refine le_of_mul_le_mul_left ?_ p
+        have m := load_mul (α := α) (H1 := H1 x) (ρ := ρ x) p
+        have z : 0 ≤ 18 * α * H1 x ^ 2 + H x ^ 2 :=
+          add_nonneg (mul_nonneg (by linarith [S.curv]) (sq_nonneg _)) (sq_nonneg _)
+        have z2 := mul_nonneg (k0 x hx1) z
+        have e1 : H x * (k x * load α (H x) (H1 x) (ρ x)) =
+            k x * (18 * α * H1 x ^ 2 + H x ^ 2) + k x * ρ x := by
+          linear_combination k x * m
+        rw [e1]
+        linarith [grow x hx1]
+      have h3 : V 0 ≤ V x := by
+        have g := drop_le (f := fun y : ℝ => -V y) (f' := fun y : ℝ => -k y) hx.1
+          (fun y hy => (dV y ⟨hy.1, hy.2.trans hx1.2⟩).fun_neg)
+          (fun y hy => by
+            have g1 := k0 y ⟨hy.1, hy.2.trans hx1.2⟩
+            try beta_reduce
+            linarith)
+        try beta_reduce at g
+        linarith
+      have E0 := Real.exp_pos (V 0 - V x)
+      have E1 : Real.exp (V 0 - V x) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+      have h4 := mul_le_mul_of_nonneg_right
+        (show -(108 * α * H1 x ^ 2) + D x + q x * H1 x / H x ^ 2 ≤
+          k x * load α (H x) (H1 x) (ρ x) + σ x by linarith) E0.le
+      have h5 := mul_le_mul_of_nonneg_left E1 (s0 x hx1)
+      try beta_reduce
+      have e2 : (k x * load α (H x) (H1 x) (ρ x) + σ x) * Real.exp (V 0 - V x) =
+          σ x * Real.exp (V 0 - V x) -
+            load α (H x) (H1 x) (ρ x) * (Real.exp (V 0 - V x) * -k x) := by ring
+      rw [e2] at h4
+      linarith)
+  try beta_reduce at h
+  rw [sub_self, Real.exp_zero, mul_one] at h
+  have E0 := Real.exp_pos (V t - V 0)
+  have h6 := mul_le_mul_of_nonneg_left
+    (show load α (H t) (H1 t) (ρ t) * Real.exp (V 0 - V t) ≤
+      load α (H 0) (H1 0) (ρ 0) + (W t - W 0) by linarith) E0.le
+  have e3 : Real.exp (V t - V 0) * Real.exp (V 0 - V t) = 1 := by
+    rw [← Real.exp_add]
+    have e4 : V t - V 0 + (V 0 - V t) = 0 := by ring
+    rw [e4, Real.exp_zero]
+  have e5 : Real.exp (V t - V 0) * (load α (H t) (H1 t) (ρ t) * Real.exp (V 0 - V t)) =
+      load α (H t) (H1 t) (ρ t) := by
+    linear_combination load α (H t) (H1 t) (ρ t) * e3
+  rw [e5] at h6
+  exact h6
+
+/-- A bound of the energy bounds the rate from above, and the density by the rate. -/
+theorem load_box {α H H1 ρ M : ℝ} (hα : 0 < α) (hH : 0 < H) (hρ : 0 ≤ ρ)
+    (h : load α H H1 ρ ≤ M) : H ≤ M ∧ ρ ≤ M * H ∧ 18 * α * H1 ^ 2 ≤ M * H := by
+  have h1 := mul_le_mul_of_nonneg_right h hH.le
+  rw [load_mul hH] at h1
+  have h2 : 0 ≤ 18 * α * H1 ^ 2 := mul_nonneg (by linarith) (sq_nonneg _)
+  have h3 := sq_nonneg H
+  refine ⟨le_of_mul_le_mul_right ?_ hH, by linarith, by linarith⟩
+  have e : H * H = H ^ 2 := by ring
+  linarith
+
+/-- **The rate stays between two numbers as long as the density does not fall to zero.** -/
+theorem load_floor {α H H1 ρ M m : ℝ} (hα : 0 < α) (hH : 0 < H) (hm : 0 < m) (hρ : m ≤ ρ)
+    (h : load α H H1 ρ ≤ M) : 0 < M ∧ m / M ≤ H ∧ H ≤ M := by
+  obtain ⟨h1, h2, -⟩ := load_box hα hH (hm.le.trans hρ) h
+  have M0 : 0 < M := hH.trans_le h1
+  refine ⟨M0, ?_, h1⟩
+  rw [div_le_iff₀ M0]
+  linarith
+
+/-! ### The scale factor -/
+
+/-- A lower bound of the rate gives exponential growth. -/
+theorem scale_low {a : ℝ → ℝ} {h t : ℝ} (ht : 0 ≤ t)
+    (da : ∀ x ∈ Icc 0 t, HasDerivAt a (a x * H x) x) (pa : ∀ x ∈ Icc 0 t, 0 < a x)
+    (hh : ∀ x ∈ Icc 0 t, h ≤ H x) : a 0 * Real.exp (h * t) ≤ a t := by
+  have dE : ∀ x, HasDerivAt (fun y : ℝ => Real.exp (-h * y)) (Real.exp (-h * x) * (-h * 1)) x :=
+    fun x => ((hasDerivAt_id' x).const_mul (-h)).exp
+  have g := drop_le (f := fun x : ℝ => -(a x * Real.exp (-h * x)))
+    (f' := fun x : ℝ => -(a x * H x * Real.exp (-h * x) + a x * (Real.exp (-h * x) * (-h * 1))))
+    ht (fun x hx => ((da x hx).fun_mul (dE x)).fun_neg) (fun x hx => by
+      have z := mul_nonneg (mul_nonneg (pa x hx).le (Real.exp_pos (-h * x)).le)
+        (sub_nonneg.2 (hh x hx))
+      have e : a x * H x * Real.exp (-h * x) + a x * (Real.exp (-h * x) * (-h * 1)) =
+          a x * Real.exp (-h * x) * (H x - h) := by ring
+      try beta_reduce
+      rw [e]
+      linarith)
+  try beta_reduce at g
+  rw [mul_zero, Real.exp_zero, mul_one] at g
+  have E0 := Real.exp_pos (h * t)
+  have k := mul_le_mul_of_nonneg_right (neg_le_neg_iff.1 g) E0.le
+  have e2 : Real.exp (-h * t) * Real.exp (h * t) = 1 := by
+    rw [← Real.exp_add]
+    have e3 : -h * t + h * t = 0 := by ring
+    rw [e3, Real.exp_zero]
+  have e4 : a t * Real.exp (-h * t) * Real.exp (h * t) = a t := by
+    linear_combination a t * e2
+  rw [e4] at k
+  exact k
+
+/-- Conformal time c, with c' = 1 / a, stays below c(0) + 1 / (a(0) h) for ever. -/
+theorem conformal_bound {a c : ℝ → ℝ} {h t : ℝ} (ht : 0 ≤ t) (hh0 : 0 < h)
+    (da : ∀ x ∈ Icc 0 t, HasDerivAt a (a x * H x) x) (pa : ∀ x ∈ Icc 0 t, 0 < a x)
+    (hh : ∀ x ∈ Icc 0 t, h ≤ H x) (dc : ∀ x ∈ Icc 0 t, HasDerivAt c (a x)⁻¹ x) :
+    c t ≤ c 0 + (a 0 * h)⁻¹ := by
+  have a0 := pa 0 ⟨le_refl _, ht⟩
+  have dE : ∀ x, HasDerivAt (fun y : ℝ => Real.exp (-h * y)) (Real.exp (-h * x) * (-h * 1)) x :=
+    fun x => ((hasDerivAt_id' x).const_mul (-h)).exp
+  have p0 : 0 < (a 0 * h)⁻¹ := inv_pos.2 (mul_pos a0 hh0)
+  have g := drop_le (f := fun x : ℝ => c x + (a 0 * h)⁻¹ * Real.exp (-h * x))
+    (f' := fun x : ℝ => (a x)⁻¹ + (a 0 * h)⁻¹ * (Real.exp (-h * x) * (-h * 1)))
+    ht (fun x hx => (dc x hx).fun_add ((dE x).const_mul _)) (fun x hx => by
+      have low := scale_low (H := H) (a := a) (h := h) hx.1
+        (fun y hy => da y ⟨hy.1, hy.2.trans hx.2⟩) (fun y hy => pa y ⟨hy.1, hy.2.trans hx.2⟩)
+        (fun y hy => hh y ⟨hy.1, hy.2.trans hx.2⟩)
+      have E0 := Real.exp_pos (h * x)
+      have k := inv_anti₀ (mul_pos a0 E0) low
+      have e1 : Real.exp (-h * x) = (Real.exp (h * x))⁻¹ := by
+        rw [← Real.exp_neg]
+        congr 1
+        ring
+      have e2 : (a 0 * h)⁻¹ * (Real.exp (-h * x) * (-h * 1)) =
+          -((a 0)⁻¹ * (Real.exp (h * x))⁻¹) := by
+        rw [e1, mul_inv]
+        have e3 : h⁻¹ * h = 1 := inv_mul_cancel₀ hh0.ne'
+        linear_combination (-((a 0)⁻¹ * (Real.exp (h * x))⁻¹)) * e3
+      try beta_reduce
+      rw [e2, ← mul_inv]
+      linarith)
+  try beta_reduce at g
+  rw [mul_zero, Real.exp_zero, mul_one] at g
+  have z := mul_pos p0 (Real.exp_pos (-h * t))
+  linarith
+
+/-- Exponential growth goes to infinity. -/
+theorem scale_infinite {a : ℝ → ℝ} {a0 h : ℝ} (ha : 0 < a0) (hh : 0 < h)
+    (low : ∀ t, 0 ≤ t → a0 * Real.exp (h * t) ≤ a t) : Tendsto a atTop atTop := by
+  have h1 : Tendsto (fun t : ℝ => a0 * h * t) atTop atTop :=
+    tendsto_id.const_mul_atTop (mul_pos ha hh)
+  refine tendsto_atTop_mono' atTop ?_ h1
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+  have h2 := Real.add_one_le_exp (h * t)
+  have h3 := mul_le_mul_of_nonneg_left h2 ha.le
+  have h4 := low t ht
+  have e : a0 * (h * t + 1) = a0 * h * t + a0 := by ring
+  linarith
+
+end Run
+
+/-! ### Dark energy as a function of the scale factor -/
+
+/-- The density as a function r of the scale factor. -/
+theorem profile_rate {a H r r1 : ℝ → ℝ} {t : ℝ} (da : HasDerivAt a (a t * H t) t)
+    (hr : HasDerivAt r (r1 (a t)) (a t)) :
+    HasDerivAt (fun s : ℝ => r (a s)) (H t * (a t * r1 (a t))) t := by
+  have h := hr.comp t da
+  refine h.congr_deriv ?_
+  ring
+
+/-- **A scalar field as dark energy.** The density of a homogeneous field φ with any potential U
+changes at the rate -3 φ'², so its equation of state never goes below -1. -/
+theorem quintessence_rate {φ φ1 H U U1 : ℝ → ℝ} {t : ℝ} (d1 : HasDerivAt φ (φ1 t) t)
+    (d2 : HasDerivAt φ1 (-(3 * H t * φ1 t) - U1 (φ t)) t) (dU : HasDerivAt U (U1 (φ t)) (φ t)) :
+    HasDerivAt (fun s : ℝ => φ1 s * φ1 s / 2 + U (φ s)) (H t * -(3 * φ1 t ^ 2)) t := by
+  have h1 : HasDerivAt (fun s : ℝ => φ1 s * φ1 s / 2)
+      (((-(3 * H t * φ1 t) - U1 (φ t)) * φ1 t + φ1 t * (-(3 * H t * φ1 t) - U1 (φ t))) / 2) t :=
+    (d2.fun_mul d2).div_const 2
+  have h0 := dU.comp t d1
+  have h2 : HasDerivAt (fun s : ℝ => U (φ s)) (U1 (φ t) * φ1 t) t := h0
+  refine (h1.fun_add h2).congr_deriv ?_
+  ring
+
+/-- **Eternal expansion without a cosmological constant.** The density may vary in any way, also
+with w < -1 for some time. It has to stay above a positive number m, its total logarithmic growth
+has to be at most G, and the source has to be integrable with total B. Then for all times the rate
+lies between m / M and M with the explicit number M = exp(G) (load(0) + B), the scale factor goes to
+infinity, and this takes only a finite conformal time. -/
+theorem expands_forever {α m G B : ℝ} {a c H H1 H2 ρ D q V k W σ : ℝ → ℝ}
+    (S : ∀ e, 0 ≤ e → Vary α e H H1 H2 ρ D q) (hm : 0 < m) (hρ : ∀ t, 0 ≤ t → m ≤ ρ t)
+    (dV : ∀ t, 0 ≤ t → HasDerivAt V (k t) t) (k0 : ∀ t, 0 ≤ t → 0 ≤ k t)
+    (dW : ∀ t, 0 ≤ t → HasDerivAt W (σ t) t) (s0 : ∀ t, 0 ≤ t → 0 ≤ σ t)
+    (grow : ∀ t, 0 ≤ t → H t * D t ≤ k t * ρ t)
+    (hq : ∀ t, 0 ≤ t → q t ^ 2 ≤ 432 * α * H t ^ 4 * σ t)
+    (hG : ∀ t, 0 ≤ t → V t - V 0 ≤ G) (hB : ∀ t, 0 ≤ t → W t - W 0 ≤ B)
+    (da : ∀ t, 0 ≤ t → HasDerivAt a (a t * H t) t) (pa : ∀ t, 0 ≤ t → 0 < a t)
+    (dc : ∀ t, 0 ≤ t → HasDerivAt c (a t)⁻¹ t) :
+    ∃ M : ℝ, M = Real.exp G * (load α (H 0) (H1 0) (ρ 0) + B) ∧ 0 < M ∧
+      (∀ t, 0 ≤ t → m / M ≤ H t ∧ H t ≤ M) ∧ Tendsto a atTop atTop ∧
+      ∀ t, 0 ≤ t → c t ≤ c 0 + (a 0 * (m / M))⁻¹ := by
+  obtain ⟨M, hM⟩ : ∃ M : ℝ, M = Real.exp G * (load α (H 0) (H1 0) (ρ 0) + B) := ⟨_, rfl⟩
+  have z0 : (0 : ℝ) ≤ 0 := le_refl _
+  have S0 := S 0 z0
+  have p0 := S0.pos 0 ⟨z0, z0⟩
+  have L0 : 0 < load α (H 0) (H1 0) (ρ 0) := by
+    have b := load_floor (H1 := H1 0) S0.curv p0 hm (hρ 0 z0) (le_refl _)
+    exact b.1
+  have B0 : 0 ≤ B := by
+    have h := hB 0 z0
+    rw [sub_self] at h
+    exact h
+  have key : ∀ t, 0 ≤ t → load α (H t) (H1 t) (ρ t) ≤ M := by
+    intro t ht
+    have g := load_growth (S t ht) (fun x hx => dV x hx.1) (fun x hx => k0 x hx.1)
+      (fun x hx => dW x hx.1) (fun x hx => s0 x hx.1) (fun x hx => grow x hx.1)
+      (fun x hx => hq x hx.1) (t := t) ⟨ht, le_refl _⟩
+    have g1 : Real.exp (V t - V 0) ≤ Real.exp G := Real.exp_le_exp.2 (hG t ht)
+    have g2 := mul_le_mul_of_nonneg_left
+      (show load α (H 0) (H1 0) (ρ 0) + (W t - W 0) ≤ load α (H 0) (H1 0) (ρ 0) + B by
+        linarith [hB t ht]) (Real.exp_pos (V t - V 0)).le
+    have g3 := mul_le_mul_of_nonneg_right g1
+      (show 0 ≤ load α (H 0) (H1 0) (ρ 0) + B by linarith)
+    rw [hM]
+    linarith
+  have box : ∀ t, 0 ≤ t → 0 < M ∧ m / M ≤ H t ∧ H t ≤ M := fun t ht =>
+    load_floor S0.curv ((S t ht).pos t ⟨ht, le_refl _⟩) hm (hρ t ht) (key t ht)
+  have M0 := (box 0 z0).1
+  have h0 : 0 < m / M := div_pos hm M0
+  refine ⟨M, hM, M0, fun t ht => (box t ht).2, ?_, fun t ht => ?_⟩
+  · exact scale_infinite (pa 0 z0) h0 fun t ht => scale_low (H := H) ht
+      (fun x hx => da x hx.1) (fun x hx => pa x hx.1) (fun x hx => (box x hx.1).2.1)
+  · exact conformal_bound (H := H) ht h0 (fun x hx => da x hx.1) (fun x hx => pa x hx.1)
+      (fun x hx => (box x hx.1).2.1) (fun x hx => dc x hx.1)
+
+end QBIR79N340VaryingEnergy
+#print axioms QBIR79N340VaryingEnergy.drop_le
+#print axioms QBIR79N340VaryingEnergy.load_mul
+#print axioms QBIR79N340VaryingEnergy.Vary
+#print axioms QBIR79N340VaryingEnergy.d_load
+#print axioms QBIR79N340VaryingEnergy.source_split
+#print axioms QBIR79N340VaryingEnergy.load_step
+#print axioms QBIR79N340VaryingEnergy.load_rate
+#print axioms QBIR79N340VaryingEnergy.load_falls
+#print axioms QBIR79N340VaryingEnergy.load_growth
+#print axioms QBIR79N340VaryingEnergy.load_box
+#print axioms QBIR79N340VaryingEnergy.load_floor
+#print axioms QBIR79N340VaryingEnergy.scale_low
+#print axioms QBIR79N340VaryingEnergy.conformal_bound
+#print axioms QBIR79N340VaryingEnergy.scale_infinite
+#print axioms QBIR79N340VaryingEnergy.profile_rate
+#print axioms QBIR79N340VaryingEnergy.quintessence_rate
+#print axioms QBIR79N340VaryingEnergy.expands_forever
