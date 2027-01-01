@@ -9304,3 +9304,134 @@ end QBIR72
 #print axioms QBIR72.subtract_covariance
 #print axioms QBIR72.trial_positive
 #print axioms QBIR72.trial_common
+
+namespace QBIR73
+open QBIR48 QBIR63 QBIR64
+
+-- Normalized square-root frequency: the denominator stays uniformly away from zero.
+theorem root_lower (k W : ℝ) (hk : 1 ≤ k) (hW : 0 < W)
+    (h : k^2/2 ≤ W^2) : k/2 ≤ W := by
+  by_contra hn
+  have hl : W < k/2 := lt_of_not_ge hn
+  have hp := mul_pos (sub_pos.mpr hl) (show 0 < k/2+W by linarith)
+  nlinarith [sq_nonneg k]
+
+theorem root_ratio (k W : ℝ) (hk : 1 ≤ k) (hW : k/2 ≤ W) :
+    0 ≤ k/W ∧ k/W ≤ 2 := by
+  have hp : 0 < W := by linarith
+  exact ⟨div_nonneg (by linarith) hp.le,(div_le_iff₀ hp).2 (by linarith)⟩
+
+theorem root_gap (k W V L δ : ℝ) (hk : 1 ≤ k) (hW : k/2 ≤ W)
+    (hV : k/2 ≤ V) (hg : |W^2-V^2| ≤ L*δ) :
+    |W-V|*k ≤ L*δ := by
+  have hp : 0 ≤ W+V := by linarith
+  have he : |W^2-V^2|=|W-V|*(W+V) := by
+    rw [show W^2-V^2=(W-V)*(W+V) by ring,abs_mul,abs_of_nonneg hp]
+  rw [he] at hg
+  exact (mul_le_mul_of_nonneg_left (show k ≤ W+V by linarith) (abs_nonneg _)).trans hg
+
+theorem root_ratio_gap (k W V L δ : ℝ) (hk : 1 ≤ k) (hW : k/2 ≤ W)
+    (hV : k/2 ≤ V) (hL : 0 ≤ L) (hd : 0 ≤ δ)
+    (hg : |W^2-V^2| ≤ L*δ) : |k/W-k/V| ≤ 4*L*δ := by
+  have wp : 0 < W := by linarith
+  have vp : 0 < V := by linarith
+  have kp : 0 ≤ k := by linarith
+  have he : k/W-k/V=k*(V-W)/(W*V) := by field_simp [wp.ne',vp.ne']; ring
+  rw [he,abs_div,abs_mul,abs_of_nonneg kp,abs_of_pos (mul_pos wp vp),abs_sub_comm V W]
+  apply (div_le_iff₀ (mul_pos wp vp)).2
+  have h := root_gap k W V L δ hk hW hV hg
+  have hv : 1/4 ≤ W*V := by
+    have h1 := mul_le_mul hW hV (show 0 ≤ k/2 by linarith) wp.le
+    nlinarith [sq_nonneg (k-1)]
+  have hj := mul_le_mul_of_nonneg_left hv (show 0 ≤ 4*L*δ by positivity)
+  linarith [show k*|W-V|=|W-V|*k by ring]
+
+theorem uniform_root_ratio {ι : Type*} {δ L : ℝ} (k W V : ι → ℝ)
+    (hd : 0 ≤ δ) (hL : 0 ≤ L) (hk : ∀ i, 1 ≤ k i)
+    (hw : ∀ i, k i/2 ≤ W i) (hv : ∀ i, k i/2 ≤ V i)
+    (hg : ∀ i, |W i^2-V i^2| ≤ L*δ) :
+    UniformPair δ (fun i => k i/W i) (fun i => k i/V i) := by
+  refine ⟨2+4*L,by linarith,fun i => ?_⟩
+  obtain ⟨a,b⟩ := root_ratio (k i) (W i) (hk i) (hw i)
+  obtain ⟨c,d⟩ := root_ratio (k i) (V i) (hk i) (hv i)
+  change Pr (2+4*L) δ (k i/W i) (k i/V i)
+  refine ⟨?_,?_,?_⟩
+  · rw [abs_of_nonneg a]; linarith
+  · rw [abs_of_nonneg c]; linarith
+  · exact (root_ratio_gap (k i) (W i) (V i) L δ (hk i) (hw i) (hv i) hL hd (hg i)).trans (by nlinarith)
+
+-- Actual WKB defects, normalized before taking differences.
+theorem mixed_normalized (k W R : ℝ) (hW : W ≠ 0) :
+    k^5*(R/(2*W))=(1/2)*(k/W)*(k^4*R) := by field_simp [hW]; ring
+
+theorem momentum_normalized (k W U R : ℝ) (hk : k ≠ 0) (hW : W ≠ 0) :
+    k^4*(-U/(2*W^2)*R)=(-1/2)*U*(k/W)^2*(1/k^2)*(k^4*R) := by
+  field_simp [hk,hW]; ring
+
+theorem uniform_mixed {ι : Type*} {δ : ℝ} (k W V R S : ι → ℝ)
+    (hd : 0 ≤ δ) (hw : ∀ i, W i ≠ 0) (hv : ∀ i, V i ≠ 0)
+    (h : UniformPair δ (fun i => k i/W i) (fun i => k i/V i))
+    (r : UniformPair δ (fun i => k i^4*R i) (fun i => k i^4*S i)) :
+    UniformPair δ (fun i => k i^5*(R i/(2*W i))) (fun i => k i^5*(S i/(2*V i))) := by
+  have p := uniform_mul hd (uniform_scale (1/2) h) r
+  convert p using 1
+  · ext i; exact mixed_normalized (k i) (W i) (R i) (hw i)
+  · ext i; exact mixed_normalized (k i) (V i) (S i) (hv i)
+
+theorem uniform_momentum {ι : Type*} {δ : ℝ} (k W V U Z R S : ι → ℝ)
+    (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i) (hw : ∀ i, W i ≠ 0) (hv : ∀ i, V i ≠ 0)
+    (h : UniformPair δ (fun i => k i/W i) (fun i => k i/V i))
+    (u : UniformPair δ U Z)
+    (r : UniformPair δ (fun i => k i^4*R i) (fun i => k i^4*S i)) :
+    UniformPair δ (fun i => k i^4*(-U i/(2*W i^2)*R i))
+      (fun i => k i^4*(-Z i/(2*V i^2)*S i)) := by
+  have p := uniform_mul hd (uniform_mul hd (uniform_mul hd (uniform_scale (-1/2) u)
+    (uniform_square hd h)) (uniform_reciprocal_square k hd hk)) r
+  convert p using 1
+  · ext i; exact momentum_normalized (k i) (W i) (U i) (R i) (ne_of_gt (lt_of_lt_of_le (by norm_num) (hk i))) (hw i)
+  · ext i; exact momentum_normalized (k i) (V i) (Z i) (S i) (ne_of_gt (lt_of_lt_of_le (by norm_num) (hk i))) (hv i)
+
+-- Extract squared forcing bounds without losing ultraviolet powers.
+theorem normalized_square_bound (k x A : ℝ) (hk : 0 < k) (hA : 0 ≤ A)
+    (h : |k^4*x| ≤ A) : x^2 ≤ A^2/k^8 := by
+  have h1 : k^4*|x| ≤ A := by simpa [abs_mul,abs_of_nonneg (show 0 ≤ k^4 by positivity)] using h
+  have h2 := mul_le_mul h1 h1 (show 0 ≤ k^4*|x| by positivity) hA
+  apply (le_div_iff₀ (pow_pos hk 8)).2
+  rw [show x^2*k^8=(k^4*|x|)*(k^4*|x|) by calc
+    _ = k^8*x^2 := by ring
+    _ = k^8*|x|^2 := by rw [sq_abs]
+    _ = _ := by ring]
+  simpa only [pow_two] using h2
+
+theorem normalized_mixed_square (k x A : ℝ) (hk : 0 < k) (hA : 0 ≤ A)
+    (h : |k^5*x| ≤ A) : k^2*x^2 ≤ A^2/k^8 := by
+  have h' : |k^4*(k*x)| ≤ A := by convert h using 1 <;> ring_nf
+  have p := normalized_square_bound k (k*x) A hk hA h'
+  convert p using 1 <;> ring
+
+theorem forcing_from_normalized (k D F G A C N : ℝ) (hk : 0 < k)
+    (hA : 0 ≤ A) (hC : 0 ≤ C) (hN : 0 ≤ N) (hD : D ≤ N*k^2)
+    (hf : |k^5*F| ≤ A) (hg : |k^4*G| ≤ C) :
+    2*D*F^2+G^2 ≤ (2*N*A^2+C^2)/k^8 := by
+  have p := normalized_mixed_square k F A hk hA hf
+  have q := normalized_square_bound k G C hk hC hg
+  have j := mul_le_mul_of_nonneg_right hD (show 0 ≤ 2*F^2 by positivity)
+  have l := mul_le_mul_of_nonneg_left p (show 0 ≤ 2*N by positivity)
+  calc
+    _ ≤ 2*N*(A^2/k^8)+C^2/k^8 := by linarith
+    _ = _ := by ring
+
+end QBIR73
+
+#print axioms QBIR73.root_lower
+#print axioms QBIR73.root_ratio
+#print axioms QBIR73.root_gap
+#print axioms QBIR73.root_ratio_gap
+#print axioms QBIR73.uniform_root_ratio
+#print axioms QBIR73.mixed_normalized
+#print axioms QBIR73.momentum_normalized
+#print axioms QBIR73.uniform_mixed
+#print axioms QBIR73.uniform_momentum
+#print axioms QBIR73.normalized_square_bound
+#print axioms QBIR73.normalized_mixed_square
+#print axioms QBIR73.forcing_from_normalized
