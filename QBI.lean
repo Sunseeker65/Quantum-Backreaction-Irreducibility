@@ -36148,7 +36148,7 @@ end FHTN2PositiveRigidity
     of the competing functionals. -/
 namespace FHTN2PureClosure
 open FHTN2Occupation FHTN2HilbertPolarization FHTN2HilbertVacuum
-open FHTN2BoundedCAR FHTN2PositiveRigidity FHTN2VacuumNull
+open FHTN2BoundedCAR _root_.QBIR88Hadamard.FHTN2PositiveRigidity FHTN2VacuumNull
 open scoped ComplexConjugate
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 variable {P : E →L[ℂ] E} (B : Coordinates P)
@@ -36395,7 +36395,7 @@ end FHTN2PureClosure
 
 namespace FHTN2PureClosure
 open FHTN2Occupation FHTN2HilbertPolarization FHTN2HilbertVacuum
-open FHTN2BoundedCAR FHTN2PositiveRigidity
+open FHTN2BoundedCAR _root_.QBIR88Hadamard.FHTN2PositiveRigidity
 open scoped ComplexConjugate
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 variable {P : E →L[ℂ] E} (B : Coordinates P)
@@ -37099,7 +37099,7 @@ end FHTN3RegularDifference
     on compactly supported oscillatory tests. The smooth-transfer theorem
     is independent of the particular choice of cutoff and cone. -/
 namespace FHTN3Wavefront
-open MeasureTheory Filter Topology FHTN2Microlocal
+open MeasureTheory Filter Topology _root_.QBIR88Hadamard.FHTN2Microlocal
 open scoped FourierTransform
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
   [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
@@ -37697,7 +37697,7 @@ theorem amplitude_difference (t s : ℝ) (k : V) :
 end FHTN4Position
 
 namespace FHTN4Microlocal
-open MeasureTheory Filter Topology FHTN3Wavefront FHTN2Microlocal
+open MeasureTheory Filter Topology _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
   [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
 
@@ -39325,7 +39325,7 @@ end FHTN9Symbol
 Fourier amplitudes. The decay estimate and cutoff are explicit hypotheses;
 this is not a proof that the physical reference satisfies them. -/
 namespace FHTN10Conic
-open Filter Topology FHTN3Wavefront FHTN2Microlocal
+open Filter Topology _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
  theorem conic_exclusion (u : TemperedDistribution X ℂ) (χ : Cutoff X) (x ξ : X)
@@ -42807,7 +42807,7 @@ end FHTN11F
     push-forward Haar density. No reference Hadamard equality is assumed in
     the smooth-difference and wavefront-transfer results. -/
 namespace FHTN12A
-open MeasureTheory Filter Topology FHTN7 FHTN3Wavefront FHTN2Microlocal
+open MeasureTheory Filter Topology FHTN7 _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open FHTLCompletion FHTLSeries FHTNTorusLattice FHTNTorusFourier FHTNTorusSmooth FHTNTorusCover
 open scoped Matrix.Norms.L2Operator ENNReal BigOperators
 set_option maxHeartbeats 4000000
@@ -43283,7 +43283,7 @@ end FHTN12B
     a uniform separated cone is regular. No reference WF equality assumed. -/
 namespace FHTN12C
 open MeasureTheory Filter Topology FHTN12A FHTN12B FHTN7 FHTNTorusLattice FHTNTorusSmooth
-open FHTN3Wavefront FHTN2Microlocal FHTNTorusFourier
+open _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTNTorusFourier
 open scoped Matrix.Norms.L2Operator BigOperators FourierTransform
 set_option maxHeartbeats 4000000
 set_option synthInstance.maxHeartbeats 400000
@@ -43595,7 +43595,7 @@ end FHTN12C
     momentum cone, without a separation hypothesis on the final upper bound.
     This controls covector directions, not yet the base-point null relation. -/
 namespace FHTN12D
-open MeasureTheory Filter Set Topology FHTN12A FHTN12C FHTN3Wavefront
+open MeasureTheory Filter Set Topology FHTN12A FHTN12C _root_.QBIR88Hadamard.FHTN3Wavefront
 open FHTNTorusLattice FHTNTorusSmooth FHTNTorusFourier
 open scoped BigOperators Matrix.Norms.L2Operator
 set_option maxHeartbeats 8000000
@@ -44017,7 +44017,7 @@ end FHTN12D
     No global propagation of wavefront singularities is assumed. -/
 namespace FHTN12E
 open MeasureTheory Filter Set Topology FHTN12A FHTN12B FHTN12C
-open FHTN3JointMomentum FHTN3Wavefront FHTLCompletion
+open FHTN3JointMomentum _root_.QBIR88Hadamard.FHTN3Wavefront FHTLCompletion
 open FHTNTorusLattice FHTNTorusSmooth FHTNTorusFourier FHTN7
 open scoped Matrix.Norms.L2Operator BigOperators FourierTransform
 set_option maxHeartbeats 8000000
@@ -44790,7 +44790,7 @@ end FHTN12G
     lattice proof, integrate the Schwartz decay with the actual Haar
     integrable power; all continuum momenta are included. -/
 namespace FHTN12H
-open MeasureTheory Filter Set Topology FHTN12A FHTN12C FHTN12D FHTN3Wavefront FHTN2Microlocal FHTN12G
+open MeasureTheory Filter Set Topology FHTN12A FHTN12C FHTN12D _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN12G
 open scoped Matrix.Norms.L2Operator BigOperators FourierTransform
 set_option maxHeartbeats 8000000
 set_option synthInstance.maxHeartbeats 400000
@@ -45046,7 +45046,7 @@ end FHTN12H
     inclusion. The reference equality is NOT used as a hypothesis of the
     transfer proof; the smooth difference is the actual unregularized kernel. -/
 namespace FHTN13A
-open MeasureTheory Filter Set Topology FHTN12A FHTN12B FHTN12C FHTN12D FHTN12E FHTN12G FHTN12H FHTN3Wavefront FHTN2Microlocal FHTLCompletion FHTLSeries FHTN7
+open MeasureTheory Filter Set Topology FHTN12A FHTN12B FHTN12C FHTN12D FHTN12E FHTN12G FHTN12H _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTLCompletion FHTLSeries FHTN7
 open scoped Matrix.Norms.L2Operator FourierTransform BigOperators
 set_option maxHeartbeats 8000000
 set_option synthInstance.maxHeartbeats 400000
@@ -45168,7 +45168,7 @@ end FHTN13A
     and normalized cutoffs. No equivalence of these two definitions is assumed.
     Exact multiplication on the actual Schwartz dual is used. -/
 namespace FHTN13B
-open MeasureTheory Filter Set Topology FHTN3Wavefront FHTN2Microlocal FHTN12A
+open MeasureTheory Filter Set Topology _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN12A
 open scoped FourierTransform
 set_option maxHeartbeats 8000000
 abbrev C := FHTN12A.E
@@ -46864,7 +46864,7 @@ end FHTN15A
     independently of the scaling parameter. This avoids any compact-momentum
     truncation in the lower wavefront proof. -/
 namespace FHTN15B
-open MeasureTheory Filter Set Topology FHTN12A FHTN12C FHTN12D FHTN12H FHTN15A FHTN3Wavefront FHTN2Microlocal
+open MeasureTheory Filter Set Topology FHTN12A FHTN12C FHTN12D FHTN12H FHTN15A _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open scoped FourierTransform Matrix.Norms.L2Operator BigOperators
 set_option maxHeartbeats 12000000
 set_option synthInstance.maxHeartbeats 400000
@@ -47007,7 +47007,7 @@ end FHTN15B
     positivity or factorization of the user's localization cutoff is made.
     The auxiliary momentum weight is only a tool for proving nonvanishing. -/
 namespace FHTN15C
-open MeasureTheory Filter Set Topology FHTN12A FHTN12C FHTN12D FHTN12H FHTN15A FHTN15B FHTN3Wavefront
+open MeasureTheory Filter Set Topology FHTN12A FHTN12C FHTN12D FHTN12H FHTN15A FHTN15B _root_.QBIR88Hadamard.FHTN3Wavefront
 open scoped FourierTransform BigOperators
 set_option maxHeartbeats 16000000
 set_option synthInstance.maxHeartbeats 600000
@@ -47229,7 +47229,7 @@ end FHTN15C
     independently of the missing global propagation theorem. -/
 namespace FHTN15D
 open MeasureTheory Filter Set Topology FHTN12A FHTN12C FHTN12D FHTN12G FHTN12H FHTN13E
-open FHTN15A FHTN15B FHTN15C FHTN3Wavefront FHTN2Microlocal
+open FHTN15A FHTN15B FHTN15C _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open scoped FourierTransform Matrix.Norms.L2Operator BigOperators
 set_option maxHeartbeats 16000000
 set_option synthInstance.maxHeartbeats 600000
@@ -47371,7 +47371,7 @@ end FHTN15D
     wavefront locality or propagation is silently assumed here. -/
 namespace FHTN15E
 open MeasureTheory Filter Set Topology FHTN12A FHTN12C FHTN12D FHTN12E FHTN12G FHTN13A FHTN13E
-open FHTN15A FHTN15B FHTN15C FHTN15D FHTN3Wavefront FHTN2Microlocal
+open FHTN15A FHTN15B FHTN15C FHTN15D _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open FHTLCompletion FHTNTorusLattice FHTNTorusSmooth
 open scoped FourierTransform Matrix.Norms.L2Operator BigOperators
 set_option maxHeartbeats 16000000
@@ -47749,7 +47749,7 @@ A summable majorant independent of the lattice center proves the tangent
 limit by dominated convergence on counting measure. -/
 namespace FHTN16B
 open MeasureTheory Filter Set Topology FHTN12A FHTN12B FHTN12C FHTN12D FHTN15A FHTN15B FHTN15E FHTN16A
-open FHTN3Wavefront FHTN2Microlocal FHTNTorusLattice FHTNTorusFourier FHTNTorusSmooth FHTNSpacetime
+open _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTNTorusLattice FHTNTorusFourier FHTNTorusSmooth FHTNSpacetime
 open scoped BigOperators FourierTransform
 set_option maxHeartbeats 20000000
 set_option synthInstance.maxHeartbeats 600000
@@ -48108,7 +48108,7 @@ lattice character of the limiting tangent. This identifies the discrete
 singularity for every cutoff, direction, length, and admissible spin shift. -/
 namespace FHTN16D
 open MeasureTheory Filter Set Topology FHTN12A FHTN12B FHTN12C FHTN12D FHTN13E FHTN13F FHTN15A FHTN15B FHTN15C FHTN16A FHTN16B FHTN16C
-open FHTNTorusLattice FHTNTorusSmooth FHTNTorusCover FHTN11B FHTN11C FHTN11E FHTNSpacetime FHTN3Wavefront FHTN2Microlocal
+open FHTNTorusLattice FHTNTorusSmooth FHTNTorusCover FHTN11B FHTN11C FHTN11E FHTNSpacetime _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open scoped BigOperators FourierTransform Matrix.Norms.L2Operator
 set_option maxHeartbeats 24000000
 set_option synthInstance.maxHeartbeats 800000
@@ -48229,7 +48229,7 @@ end FHTN16D
 momentum region without imposing a global separation assumption on the
 whole physical mass shell. -/
 namespace FHTN16E
-open MeasureTheory Filter Set Topology FHTN12A FHTN12B FHTN12C FHTN12D FHTN12H FHTN15B FHTN3Wavefront FHTN2Microlocal
+open MeasureTheory Filter Set Topology FHTN12A FHTN12B FHTN12C FHTN12D FHTN12H FHTN15B _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open scoped FourierTransform BigOperators Matrix.Norms.L2Operator
 set_option maxHeartbeats 12000000
 abbrev P := FHTN7.PSpace
@@ -48379,7 +48379,7 @@ theorem far_frequency_separation (e : P ≃L[ℝ] C) (k₀ k : K) (q : C) (a : �
 end FHTN16E
 
 namespace FHTN16F
-open MeasureTheory Filter Set Topology FHTN12A FHTN12B FHTN12C FHTN12D FHTN12H FHTN15B FHTN16E FHTN3Wavefront FHTN2Microlocal
+open MeasureTheory Filter Set Topology FHTN12A FHTN12B FHTN12C FHTN12D FHTN12H FHTN15B FHTN16E _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open scoped FourierTransform BigOperators Matrix.Norms.L2Operator
 set_option maxHeartbeats 12000000
 abbrev P := FHTN7.PSpace
@@ -48993,7 +48993,7 @@ end FHTN17B
 
 /-! N17C. Joint compact amplitude and the actual continuum near integral. -/
 namespace FHTN17C
-open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN12A FHTN12C FHTN12D FHTN12H FHTN15B FHTN16E FHTN16F FHTN3Wavefront FHTN2Microlocal FHTN4Microlocal
+open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN12A FHTN12C FHTN12D FHTN12H FHTN15B FHTN16E FHTN16F _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN4Microlocal
 open scoped FourierTransform BigOperators Matrix.Norms.L2Operator
 set_option maxHeartbeats 16000000
 set_option synthInstance.maxHeartbeats 600000
@@ -49144,7 +49144,7 @@ end FHTN17C
 /-! N17D. Constructive joint cutoffs and the complete massless continuum
     wavefront equality, using the actual distribution and both inclusions. -/
 namespace FHTN17D
-open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN12A FHTN12C FHTN12D FHTN12H FHTN13E FHTN15B FHTN15D FHTN16E FHTN16F FHTN3Wavefront FHTN2Microlocal FHTN4Microlocal
+open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN12A FHTN12C FHTN12D FHTN12H FHTN13E FHTN15B FHTN15D FHTN16E FHTN16F _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN4Microlocal
 open scoped FourierTransform BigOperators Matrix.Norms.L2Operator
 set_option maxHeartbeats 16000000
 set_option synthInstance.maxHeartbeats 600000
@@ -49310,7 +49310,7 @@ The distant part has rapid decay of every order; the near part is isolated
 without replacing the physical coefficient or assuming convergence. -/
 namespace FHTN18A
 open MeasureTheory Filter Set Topology FHTNTorusLattice FHTNTorusSmooth FHTNTorusFourier
-open FHTN12A FHTN12B FHTN12C FHTN12D FHTN15B FHTN16E FHTN16F FHTN3Wavefront FHTN2Microlocal
+open FHTN12A FHTN12B FHTN12C FHTN12D FHTN15B FHTN16E FHTN16F _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open scoped BigOperators FourierTransform Matrix.Norms.L2Operator
 set_option maxHeartbeats 24000000
 set_option synthInstance.maxHeartbeats 800000
@@ -50207,7 +50207,7 @@ end FHTN18G
     The extra five integrations by parts absorb that loss. -/
 namespace FHTN18H
 open MeasureTheory Filter Set Topology FHTN17A FHTN18D FHTN18E FHTN18F FHTN18G
-open FHTNTorusLattice FHTNTorusSmooth FHTN16A FHTN2Microlocal FHTN3Wavefront
+open FHTNTorusLattice FHTNTorusSmooth FHTN16A _root_.QBIR88Hadamard.FHTN2Microlocal _root_.QBIR88Hadamard.FHTN3Wavefront
 open scoped BigOperators Topology
 set_option maxHeartbeats 50000000
 set_option synthInstance.maxHeartbeats 2000000
@@ -50376,7 +50376,7 @@ end FHTN18H
     geometric wavefront inclusions for the massless torus distribution. -/
 namespace FHTN18I
 open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN18D FHTN18E FHTN18F FHTN18G FHTN18H
-open FHTNTorusLattice FHTNTorusSmooth FHTN12A FHTN12B FHTN12C FHTN12D FHTN13E FHTN13F FHTN15B FHTN16A FHTN16E FHTN16F FHTN3Wavefront FHTN2Microlocal FHTN4Microlocal
+open FHTNTorusLattice FHTNTorusSmooth FHTN12A FHTN12B FHTN12C FHTN12D FHTN13E FHTN13F FHTN15B FHTN16A FHTN16E FHTN16F _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN4Microlocal
 open scoped BigOperators FourierTransform Matrix.Norms.L2Operator Topology
 set_option maxHeartbeats 50000000
 set_option synthInstance.maxHeartbeats 2000000
@@ -50671,7 +50671,7 @@ end FHTN18I
 /-! N19A: support-sensitive microlocal analysis. No general cutoff-change
     theorem or propagation-of-singularities theorem is presumed. -/
 namespace FHTN19A
-open MeasureTheory Filter Set Topology FHTN3Wavefront FHTN2Microlocal FHTN12A
+open MeasureTheory Filter Set Topology _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN12A
 open scoped FourierTransform
 local notation "C" => FHTN12A.E
 local notation "P" => FHTN7.PSpace
@@ -50815,7 +50815,7 @@ theorem supported_matrix_univ (e : P ≃L[ℝ] C) (W : TemperedDistribution P FH
 end FHTN19A
 
 namespace FHTN19B
-open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN12A FHTN12C FHTN12D FHTN12H FHTN13E FHTN15B FHTN15D FHTN16E FHTN16F FHTN3Wavefront FHTN2Microlocal FHTN4Microlocal
+open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN12A FHTN12C FHTN12D FHTN12H FHTN13E FHTN15B FHTN15D FHTN16E FHTN16F _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN4Microlocal
 open scoped FourierTransform BigOperators Matrix.Norms.L2Operator
 set_option maxHeartbeats 16000000
 set_option synthInstance.maxHeartbeats 600000
@@ -50887,7 +50887,7 @@ end FHTN19B
 
 namespace FHTN19C
 open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN18D FHTN18E FHTN18F FHTN18G FHTN18H
-open FHTNTorusLattice FHTNTorusSmooth FHTN12A FHTN12B FHTN12C FHTN12D FHTN13E FHTN13F FHTN15B FHTN16A FHTN16E FHTN16F FHTN3Wavefront FHTN2Microlocal FHTN4Microlocal
+open FHTNTorusLattice FHTNTorusSmooth FHTN12A FHTN12B FHTN12C FHTN12D FHTN13E FHTN13F FHTN15B FHTN16A FHTN16E FHTN16F _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN4Microlocal
 open scoped BigOperators FourierTransform Matrix.Norms.L2Operator Topology
 set_option maxHeartbeats 50000000
 set_option synthInstance.maxHeartbeats 2000000
@@ -50959,7 +50959,7 @@ end FHTN19C
 
 /-! N19D: free reference wavefront on every prescribed open neighbourhood. -/
 namespace FHTN19D
-open MeasureTheory Filter Set Topology FHTN19A FHTN19B FHTN19C FHTN12A FHTN12B FHTN12C FHTN12D FHTN12H FHTN12G FHTN13E FHTN13F FHTN3Wavefront FHTN2Microlocal FHTNTorusLattice FHTNTorusSmooth FHTNTorusFourier
+open MeasureTheory Filter Set Topology FHTN19A FHTN19B FHTN19C FHTN12A FHTN12B FHTN12C FHTN12D FHTN12H FHTN12G FHTN13E FHTN13F _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTNTorusLattice FHTNTorusSmooth FHTNTorusFourier
 open scoped FourierTransform Matrix.Norms.L2Operator BigOperators
 set_option maxHeartbeats 20000000
 local notation "C" => FHTN12A.E
@@ -51073,7 +51073,7 @@ end FHTN19D
     and Floquet distributions. The restricted initial equality is unconditional;
     conversion to the ordinary wavefront needs cutoff localization. -/
 namespace FHTN19E
-open MeasureTheory Filter Set Topology FHTN19A FHTN19D FHTN12A FHTN12B FHTN12C FHTN12D FHTN12E FHTN12G FHTN13E FHTN13F FHTN3Wavefront FHTN2Microlocal FHTLCompletion FHTLSeries FHTNTorusLattice FHTNTorusSmooth FHTNTorusFourier
+open MeasureTheory Filter Set Topology FHTN19A FHTN19D FHTN12A FHTN12B FHTN12C FHTN12D FHTN12E FHTN12G FHTN13E FHTN13F _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTLCompletion FHTLSeries FHTNTorusLattice FHTNTorusSmooth FHTNTorusFourier
 open scoped FourierTransform Matrix.Norms.L2Operator BigOperators
 set_option maxHeartbeats 20000000
 local notation "C" => FHTN12A.E
@@ -51518,7 +51518,7 @@ end FHTN19G
    This package proves the analytic estimates independently of any distributional
    convolution identity. The latter must be established separately for the state. -/
 namespace FHTN19H
-open MeasureTheory Filter FHTN2Microlocal
+open MeasureTheory Filter _root_.QBIR88Hadamard.FHTN2Microlocal
 local notation "C" => FHTN12A.E
 set_option maxHeartbeats 4000000
 
@@ -51663,7 +51663,7 @@ end FHTN19H
     The estimates apply to general polynomially bounded measurable amplitudes.
     A distributional identification of this convolution is a separate obligation. -/
 namespace FHTN19I
-open MeasureTheory Filter Set Topology FHTN19H FHTN2Microlocal FHTN3Wavefront FHTN19A
+open MeasureTheory Filter Set Topology FHTN19H _root_.QBIR88Hadamard.FHTN2Microlocal _root_.QBIR88Hadamard.FHTN3Wavefront FHTN19A
 open scoped FourierTransform
 local notation "C" => FHTN12A.E
 set_option maxHeartbeats 8000000
@@ -51816,7 +51816,7 @@ end FHTN19I
 /-! N19J. Consequences of the convolution identification. These are conditional
     on the explicit analytic hypotheses; they do not assert those hypotheses. -/
 namespace FHTN19J
-open MeasureTheory Filter Set Topology FHTN19H FHTN19I FHTN2Microlocal FHTN3Wavefront FHTN19A
+open MeasureTheory Filter Set Topology FHTN19H FHTN19I _root_.QBIR88Hadamard.FHTN2Microlocal _root_.QBIR88Hadamard.FHTN3Wavefront FHTN19A
 local notation "C" => FHTN12A.E
 set_option maxHeartbeats 4000000
 
@@ -51903,7 +51903,7 @@ end FHTN19J
     Fubini is justified by an integrable product majorant, not by a
     formal interchange of a distribution and an integral. -/
 namespace FHTN19K
-open MeasureTheory Filter Set Topology FHTN3Wavefront FHTN19H FHTN19I FHTN19J
+open MeasureTheory Filter Set Topology _root_.QBIR88Hadamard.FHTN3Wavefront FHTN19H FHTN19I FHTN19J
 open scoped FourierTransform ENNReal
 local notation "C" => FHTN12A.E
 set_option maxHeartbeats 12000000
@@ -52091,7 +52091,7 @@ end FHTN19K
 
 /-! N19L. Differential localization on the original Schwartz dual. -/
 namespace FHTN19L
-open MeasureTheory Filter Set Topology FHTN3Wavefront FHTN19H FHTN19I FHTN19J
+open MeasureTheory Filter Set Topology _root_.QBIR88Hadamard.FHTN3Wavefront FHTN19H FHTN19I FHTN19J
 open scoped FourierTransform
 local notation "C" => FHTN12A.E
 local notation "S" => SchwartzMap C ℂ
@@ -52231,7 +52231,7 @@ end FHTN19L
 /-! N19M. Closure of the relocalization hypotheses under arbitrary differential
     words and finite linear combinations, on the original Schwartz dual. -/
 namespace FHTN19M
-open MeasureTheory Filter Set Topology FHTN3Wavefront FHTN19H FHTN19I FHTN19J FHTN19L FHTN19K
+open MeasureTheory Filter Set Topology _root_.QBIR88Hadamard.FHTN3Wavefront FHTN19H FHTN19I FHTN19J FHTN19L FHTN19K
 open scoped FourierTransform
 local notation "C" => FHTN12A.E
 local notation "S" => SchwartzMap C ℂ
@@ -52482,7 +52482,7 @@ end FHTN19M
 
 /-! N19N. Transport of the differential algebra to the actual coordinate entries. -/
 namespace FHTN19N
-open MeasureTheory Filter Set Topology FHTN19M FHTN19L FHTN12A FHTN3Wavefront FHTN19A
+open MeasureTheory Filter Set Topology FHTN19M FHTN19L FHTN12A _root_.QBIR88Hadamard.FHTN3Wavefront FHTN19A
 open scoped Matrix.Norms.L2Operator ENNReal BigOperators FourierTransform
 local notation "C" => FHTN12A.E
 local notation "P" => FHTN7.PSpace
@@ -52948,7 +52948,7 @@ end FHTN20A
 /-! N20B. Spatial antidiagonality by exact distributional translation equations
 and conic Fourier estimates. No propagation premise is used here. -/
 namespace FHTN20B
-open MeasureTheory Filter Set Topology FHTN3Wavefront FHTN2Microlocal FHTN12A FHTN19L FHTN19M FHTN19N
+open MeasureTheory Filter Set Topology _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN12A FHTN19L FHTN19M FHTN19N
 open scoped Matrix.Norms.L2Operator BigOperators FourierTransform ENNReal
 local notation "C" => FHTN12A.E
 local notation "P" => FHTN7.PSpace
@@ -53400,7 +53400,7 @@ first-order principal symbol. Both spacetime arguments are treated by the
 same left/right multiplication calculus. This proves characteristic support,
 not yet the energy sign or propagation along the characteristic set. -/
 namespace FHTN20C
-open MeasureTheory Filter Set Topology FHTN3Wavefront FHTN2Microlocal FHTN12A FHTN19L FHTN19N FHTN20B
+open MeasureTheory Filter Set Topology _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN12A FHTN19L FHTN19N FHTN20B
 open FHTN7Dirac FHTN8Dirac FHTLCompletion FHTLSeries FHTNTorusLattice FHTNTorusSmooth FHTNTorusFourier FHTN12E FHTN12G
 open scoped Matrix.Norms.L2Operator BigOperators FourierTransform ENNReal
 local notation "C" => FHTN12A.E
@@ -54480,7 +54480,7 @@ uniform on the whole compact parameter set. This is the estimate needed
 for the near-frequency positive-energy symbol, and is independently useful
 for continuum integrals and discrete lattice samples. -/
 namespace FHTN20E
-open Set MeasureTheory Filter Topology FHTN17A FHTN3Wavefront
+open Set MeasureTheory Filter Topology FHTN17A _root_.QBIR88Hadamard.FHTN3Wavefront
 open scoped FourierTransform Topology
 local notation "C" => FHTN12A.E
 set_option maxHeartbeats 60000000
@@ -55024,7 +55024,7 @@ control the high momentum contribution on either wrong temporal branch.
 Integrability of the actual error and its identification with the state
 are separate obligations, not assumed to follow from these estimates. -/
 namespace FHTN20G
-open Set MeasureTheory Filter Topology FHTN2Microlocal
+open Set MeasureTheory Filter Topology _root_.QBIR88Hadamard.FHTN2Microlocal
 open scoped BigOperators Topology
 local notation "C" => FHTN12A.E
 local notation "P" => FHTN7.PSpace
@@ -55291,7 +55291,7 @@ theorem torus_high_wrong_rapid (M : ℝ → ℝ) (hM : FHTLSeries.Smooth M)
 end FHTN20G
 
 namespace FHTN20G
-open Set MeasureTheory Filter Topology FHTN2Microlocal
+open Set MeasureTheory Filter Topology _root_.QBIR88Hadamard.FHTN2Microlocal
 open scoped BigOperators Topology
 local notation "C" => FHTN12A.E
 local notation "P" => FHTN7.PSpace
@@ -55489,7 +55489,7 @@ end FHTN20G
 The estimate uses only local bounds of the covariance entries; no time
 regularity of the error, and no wavefront propagation axiom, is assumed. -/
 namespace FHTN20H
-open Set MeasureTheory Filter Topology FHTN3Wavefront FHTN2Microlocal
+open Set MeasureTheory Filter Topology _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open FHTN7Dirac FHTN12A FHTN19L
 open scoped Matrix.Norms.L2Operator BigOperators ENNReal Topology
 local notation "C" => FHTN12A.E
@@ -55837,7 +55837,7 @@ The high-frequency symbol is a bounded measurable covariance, not merely
 an estimate for an unrelated Fourier integral. The cutoff in time is
 harmless because only spatial integration by parts is used on the error. -/
 namespace FHTN20I
-open Set MeasureTheory Filter Topology FHTN3Wavefront FHTN2Microlocal
+open Set MeasureTheory Filter Topology _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open FHTN12A FHTN20H FHTN20D FHTN20F FHTN7Dirac FHTLSeries
 open scoped Matrix.Norms.L2Operator BigOperators ENNReal Topology
 local notation "C" => FHTN12A.E
@@ -56190,7 +56190,7 @@ AllOrderCovariance is discharged for the concrete auxiliary and reference
 states below. The order of truncation is chosen separately for every
 requested Fourier power. No regularity of the unknown remainder is used. -/
 namespace FHTN20J
-open Set MeasureTheory Filter Topology FHTN3Wavefront FHTN2Microlocal
+open Set MeasureTheory Filter Topology _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open FHTN12A FHTN20H FHTN20I FHTN20D FHTN20F FHTN7Dirac FHTLSeries FHTLCompletion
 open scoped Matrix.Norms.L2Operator BigOperators ENNReal Topology
 local notation "C" => FHTN12A.E
@@ -58000,7 +58000,7 @@ end FHTN22A
 /-! N22B. Spatial integration by parts for actual, merely measurable
 covariances. Uniform domination along translated ultraviolet rays. -/
 namespace FHTN22B
-open MeasureTheory Filter Set Topology FHTN17A FHTN20H FHTN20J FHTN22A FHTN3Wavefront FHTN12D FHTN15A FHTN15B
+open MeasureTheory Filter Set Topology FHTN17A FHTN20H FHTN20J FHTN22A _root_.QBIR88Hadamard.FHTN3Wavefront FHTN12D FHTN15A FHTN15B
 open scoped Topology Matrix.Norms.L2Operator BigOperators
 local notation "C" => FHTN12A.E
 local notation "P" => FHTN7.PSpace
@@ -58222,7 +58222,7 @@ end FHTN22B
 /-! N22C. Recenter the actual lattice, not a continuum surrogate. -/
 namespace FHTN22C
 open MeasureTheory Filter Set Topology FHTN17A FHTN20H FHTN20J FHTN22A FHTN22B FHTN12D FHTN15A FHTN15B FHTN16A FHTN16B
-open FHTNTorusLattice FHTNTorusSmooth FHTN3Wavefront
+open FHTNTorusLattice FHTNTorusSmooth _root_.QBIR88Hadamard.FHTN3Wavefront
 open scoped Topology Matrix.Norms.L2Operator BigOperators
 local notation "C" => FHTN12A.E
 local notation "P" => FHTN7.PSpace
@@ -58303,7 +58303,7 @@ physical covariance. The ray limit is a leading-symbol comparison, NOT
 an assertion that the massive-minus-massless distribution is smooth. -/
 namespace FHTN22D
 open MeasureTheory Filter Set Topology FHTN17A FHTN20H FHTN20J FHTN22A FHTN22B FHTN22C
-open FHTN3Wavefront FHTN2Microlocal FHTN12A FHTN12C FHTN12D FHTN12G FHTN13E FHTN13F FHTN15A FHTN15B FHTN15C FHTN15D FHTN16A FHTN16B FHTN16C FHTN16D
+open _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN12A FHTN12C FHTN12D FHTN12G FHTN13E FHTN13F FHTN15A FHTN15B FHTN15C FHTN15D FHTN16A FHTN16B FHTN16C FHTN16D
 open FHTNTorusLattice FHTNTorusSmooth
 open scoped Topology Matrix.Norms.L2Operator BigOperators
 local notation "C" => FHTN12A.E
@@ -58364,7 +58364,7 @@ end FHTN22D
 
 namespace FHTN22D
 open MeasureTheory Filter Set Topology FHTN17A FHTN20H FHTN20J FHTN22A FHTN22B FHTN22C
-open FHTN3Wavefront FHTN2Microlocal FHTN12A FHTN12C FHTN12D FHTN12G FHTN13E FHTN13F FHTN15A FHTN15B FHTN15C FHTN15D FHTN16A FHTN16B FHTN16C FHTN16D
+open _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN12A FHTN12C FHTN12D FHTN12G FHTN13E FHTN13F FHTN15A FHTN15B FHTN15C FHTN15D FHTN16A FHTN16B FHTN16C FHTN16D
 open FHTNTorusLattice FHTNTorusSmooth
 open scoped Topology Matrix.Norms.L2Operator BigOperators
 local notation "C" => FHTN12A.E
@@ -58624,7 +58624,7 @@ end FHTN22F
 actual inverse-frequency parameter retained in the amplitude. -/
 namespace FHTN22G
 open MeasureTheory Filter Set Topology FHTN17A FHTN18D FHTN18E FHTN18F FHTN18G FHTN18H
-open FHTNTorusLattice FHTNTorusSmooth FHTN16A FHTN2Microlocal FHTN3Wavefront
+open FHTNTorusLattice FHTNTorusSmooth FHTN16A _root_.QBIR88Hadamard.FHTN2Microlocal _root_.QBIR88Hadamard.FHTN3Wavefront
 open scoped BigOperators Topology
 set_option maxHeartbeats 50000000
 set_option synthInstance.maxHeartbeats 2000000
@@ -58736,7 +58736,7 @@ end FHTN22G
 cone, with no wrong-energy restriction. The approximation order is chosen
 for each required decay order, rather than treating a fixed remainder as smooth. -/
 namespace FHTN22H
-open MeasureTheory Filter Set Topology FHTN17A FHTN20H FHTN20I FHTN20J FHTN3Wavefront FHTN2Microlocal
+open MeasureTheory Filter Set Topology FHTN17A FHTN20H FHTN20I FHTN20J _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open scoped Topology Matrix.Norms.L2Operator BigOperators
 local notation "C" => FHTN12A.E
 local notation "P" => FHTN7.PSpace
@@ -58791,7 +58791,7 @@ end FHTN22H
 /-! N23A. Projected far-zone estimates and bounded-frequency control.
 No derivatives in time or momentum of the exact covariance are required. -/
 namespace FHTN23A
-open MeasureTheory Filter Set Topology FHTN17A FHTN16E FHTN16F FHTN12D FHTN20H FHTN20J FHTN22B FHTN22D FHTN3Wavefront FHTN2Microlocal
+open MeasureTheory Filter Set Topology FHTN17A FHTN16E FHTN16F FHTN12D FHTN20H FHTN20J FHTN22B FHTN22D _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open FHTNTorusLattice FHTNTorusSmooth FHTNTorusFourier
 open scoped Topology BigOperators Matrix.Norms.L2Operator
 local notation "C" => FHTN12A.E
@@ -59003,7 +59003,7 @@ end FHTN23A
 nonzero angular patch, including the inverse-frequency boundary h=0. -/
 namespace FHTN23B
 open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN16E FHTN16F FHTN12D FHTN12A
-open FHTN20F FHTN20I FHTN20H FHTN23A FHTN3Wavefront FHTN2Microlocal
+open FHTN20F FHTN20I FHTN20H FHTN23A _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open scoped Topology BigOperators Matrix.Norms.L2Operator
 local notation "C" => FHTN12A.E
 local notation "P" => FHTN7.PSpace
@@ -59160,7 +59160,7 @@ end FHTN23B
 The high-frequency truncation is removed only where its cutoff is identically one. -/
 namespace FHTN23C
 open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN16E FHTN16F FHTN12D FHTN12A
-open FHTN20F FHTN20I FHTN20H FHTN20J FHTN23A FHTN23B FHTN3Wavefront FHTN2Microlocal
+open FHTN20F FHTN20I FHTN20H FHTN20J FHTN23A FHTN23B _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open FHTNTorusLattice FHTNTorusSmooth FHTN18D FHTN18E FHTN18F FHTN18G
 open scoped Topology BigOperators Matrix.Norms.L2Operator
 local notation "C" => FHTN12A.E
@@ -59310,7 +59310,7 @@ end FHTN23C
 may depend on the requested Fourier power, but the geometric patch does not. -/
 namespace FHTN23D
 open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN16E FHTN16F FHTN12D FHTN12A
-open FHTN20F FHTN20I FHTN20H FHTN20J FHTN23A FHTN23B FHTN23C FHTN3Wavefront FHTN2Microlocal
+open FHTN20F FHTN20I FHTN20H FHTN20J FHTN23A FHTN23B FHTN23C _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open FHTNTorusLattice FHTNTorusSmooth FHTN18D FHTN18E FHTN18F FHTN18G
 open scoped Topology BigOperators Matrix.Norms.L2Operator
 local notation "C" => FHTN12A.E
@@ -59382,7 +59382,7 @@ end FHTN23D
 /-! N23E. Single-order estimates and exact near/far/remainder decomposition.
 The integration and summation arguments are independent of the phase. -/
 namespace FHTN23E
-open MeasureTheory Filter Set Topology FHTN17A FHTN16E FHTN16F FHTN12D FHTN20H FHTN20J FHTN22B FHTN22D FHTN23A FHTN3Wavefront FHTN2Microlocal
+open MeasureTheory Filter Set Topology FHTN17A FHTN16E FHTN16F FHTN12D FHTN20H FHTN20J FHTN22B FHTN22D FHTN23A _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open FHTNTorusLattice FHTNTorusSmooth FHTNTorusFourier
 open scoped Topology BigOperators Matrix.Norms.L2Operator
 local notation "C" => FHTN12A.E
@@ -59535,7 +59535,7 @@ end FHTN23E
 /-! N23F. Combine the exact far term, the all-order model and the
 near remainder. The approximation order is selected after the decay order. -/
 namespace FHTN23F
-open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN16E FHTN16F FHTN12A FHTN12D FHTN20H FHTN20I FHTN20J FHTN22B FHTN23A FHTN23B FHTN23C FHTN23D FHTN23E FHTN3Wavefront FHTN2Microlocal
+open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN16E FHTN16F FHTN12A FHTN12D FHTN20H FHTN20I FHTN20J FHTN22B FHTN23A FHTN23B FHTN23C FHTN23D FHTN23E _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal
 open FHTNTorusLattice FHTNTorusSmooth FHTNTorusFourier FHTN18D FHTN18E
 open scoped Topology BigOperators Matrix.Norms.L2Operator
 local notation "C" => FHTN12A.E
@@ -59635,7 +59635,7 @@ end FHTN23F
 /-! N23G. Construct the actual nonstationary patches and identify the upper
 geometric wavefront inclusion without a transport hypothesis. -/
 namespace FHTN23G
-open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN17D FHTN18I FHTN18C FHTN18D FHTN18E FHTN12A FHTN12C FHTN12D FHTN13E FHTN15B FHTN15D FHTN16A FHTN16B FHTN16C FHTN16D FHTN16E FHTN16F FHTN20H FHTN20J FHTN23F FHTN3Wavefront FHTN2Microlocal FHTN4Microlocal
+open MeasureTheory Filter Set Topology FHTN17A FHTN17B FHTN17C FHTN17D FHTN18I FHTN18C FHTN18D FHTN18E FHTN12A FHTN12C FHTN12D FHTN13E FHTN15B FHTN15D FHTN16A FHTN16B FHTN16C FHTN16D FHTN16E FHTN16F FHTN20H FHTN20J FHTN23F _root_.QBIR88Hadamard.FHTN3Wavefront _root_.QBIR88Hadamard.FHTN2Microlocal FHTN4Microlocal
 open FHTNTorusLattice FHTNTorusSmooth
 open scoped Topology BigOperators Matrix.Norms.L2Operator
 local notation "C" => FHTN12A.E
@@ -82407,7 +82407,7 @@ theorem relative_pullback_smooth {Y : Type*} [NormedAddCommGroup Y] [NormedSpace
 end Synthesis
 
 section Microlocal
-open MeasureTheory FHTN3Wavefront
+open MeasureTheory _root_.QBIR88Hadamard.FHTN3Wavefront
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
   [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
 
@@ -82532,7 +82532,7 @@ theorem shell_derivative_bound {X E : Type*} [NormedAddCommGroup X] [NormedSpace
 
 -- Conditional chart theorem for the actual algebraic covariance, with no
 -- independent rapid-decay hypothesis on an arbitrary comparison sequence.
-open MeasureTheory FHTN3Wavefront in
+open MeasureTheory _root_.QBIR88Hadamard.FHTN3Wavefront in
 theorem actual_chart_hadamard {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
     {D K : ℝ} {level : ℕ} {M W : ℝ → ℝ} {T τ : ℝ}
@@ -82560,7 +82560,7 @@ end FHTN42Sphere
 #print axioms QBIR88Hadamard.FHTN42Sphere.actual_chart_hadamard
 
 namespace FHTN43Backreaction
-open FHTN38Geometry
+open _root_.QBIR88Hadamard.FHTN38Geometry
 
 -- Cosmic-time FLRW constraint, including spatial curvature.  No division
 -- by the Hubble parameter is used, so the identity also holds at turning points.
@@ -82628,7 +82628,7 @@ end FHTN43Backreaction
 #print axioms QBIR88Hadamard.FHTN43Backreaction.relative_source_constraint
 
 namespace FHTN46Closure
-open FHTN38Geometry FHTN38Ward FHTN43Backreaction
+open _root_.QBIR88Hadamard.FHTN38Geometry _root_.QBIR88Hadamard.FHTN38Ward _root_.QBIR88Hadamard.FHTN43Backreaction
 
 -- Cosmic-time relative source, derived from a conformal-energy Ward identity
 -- expressed after reparametrization to cosmic time.
@@ -82690,7 +82690,7 @@ end FHTN46Closure
 #print axioms QBIR88Hadamard.FHTN46Closure.reduced_semiclassical_closure
 
 namespace FHTN47Ward
-open MeasureTheory Filter FHTN40Sphere FHTN41Sphere FHTN46Closure FHTN38Geometry FHTN38Ward FHTN43Backreaction
+open MeasureTheory Filter FHTN40Sphere FHTN41Sphere FHTN46Closure _root_.QBIR88Hadamard.FHTN38Geometry _root_.QBIR88Hadamard.FHTN38Ward _root_.QBIR88Hadamard.FHTN43Backreaction
 
 -- Discharge differentiation of the infinite series using counting measure.
 theorem dominated_series_ward (E S : ℕ → ℝ → ℝ) (b : ℝ → ℝ)
@@ -82765,7 +82765,7 @@ The weighted constraint is polynomial, including at a=0; this does not
 assert a nondegenerate metric there. Absolute reference renormalization
 and existence of a backreacted metric remain separate obligations. -/
 namespace FHTN48Conformal
-open FHTLCompletion FHTN38Ward
+open FHTLCompletion _root_.QBIR88Hadamard.FHTN38Ward
 
 def residual (a v E : ℝ → ℝ) (K Λ g : ℝ) (t : ℝ) : ℝ :=
   3*((v t)^2+K*(a t)^2)-Λ*(a t)^4-g*E t
