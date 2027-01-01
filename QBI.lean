@@ -11134,6 +11134,7 @@ theorem gm_sq : γ * μ * (γ * μ) ≤ 1 / 16 * (γ * μ) :=
   mul_le_mul_of_nonneg_right hs (gm_nonneg hγ hμ)
 
 include hγ hG hcj h1 hμ hs in
+omit [CompleteSpace R] in
 theorem tmap_maps {M : R} (hM : ‖M‖ ≤ μ) {x : R × R} (hx : ‖x‖ ≤ 4 * γ * μ) :
     ‖tmap G cj M x‖ ≤ 4 * γ * μ := by
   have hx1 : ‖x.1‖ ≤ 4 * γ * μ := (norm_fst_le x).trans hx
@@ -11156,6 +11157,7 @@ theorem tmap_maps {M : R} (hM : ‖M‖ ≤ μ) {x : R × R} (hx : ‖x‖ ≤ 4
     linarith
 
 include hγ hG hcj hμ in
+omit [CompleteSpace R] in
 theorem tmap_lip {M : R} (hM : ‖M‖ ≤ μ) {x y : R × R} (hx : ‖x‖ ≤ 4 * γ * μ)
     (hy : ‖y‖ ≤ 4 * γ * μ) : ‖tmap G cj M x - tmap G cj M y‖ ≤ 8 * γ * μ * ‖x - y‖ := by
   have hx1 : ‖x.1‖ ≤ 4 * γ * μ := (norm_fst_le x).trans hx
@@ -11214,6 +11216,7 @@ theorem cubic_part (M : R) {x : R × R} (hfix : tmap G cj M x = x) :
   rw [e, mul_add, mul_one, map_add, smul_add, add_sub_cancel_left]
 
 include hγ hG hcj hμ hs in
+omit [CompleteSpace R] in
 theorem rem_small {M : R} (hM : ‖M‖ ≤ μ) {x : R × R} (hx : ‖x‖ ≤ 4 * γ * μ)
     (hfix : tmap G cj M x = x) : ‖x.1 - (2 : ℝ) • G M‖ ≤ 2 * γ * μ * (4 * γ * μ) ^ 2 := by
   rw [cubic_part M hfix]
@@ -11244,6 +11247,7 @@ theorem norm_odd (x : R × R) : ‖((-x.1, x.2) : R × R)‖ = ‖x‖ := by
   rw [norm_neg]
 
 include hγ hG h1 hμ hs in
+omit [CompleteSpace R] in
 theorem shift_diff {M M' : R} {x' : R × R} (hx' : ‖x'‖ ≤ 4 * γ * μ) :
     ‖tmap G cj M x' - tmap G cj M' x'‖ ≤ 3 * γ * ‖M - M'‖ := by
   have hx2 : ‖x'.2‖ ≤ 4 * γ * μ := (norm_snd_le x').trans hx'
@@ -12474,6 +12478,7 @@ theorem growth {F F₁ : ℝ → ℝ} {C D L : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D
         linarith
     have h := mono ⟨le_refl 0, t0.trans tL⟩ ⟨t0, tL⟩ t0
 
+    beta_reduce at h
     rw [mul_zero, mul_zero, neg_zero, Real.exp_zero, mul_one, zero_sub] at h
     have p : Real.exp (-(C * t)) * Real.exp (C * t) = 1 := by
       rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
@@ -12697,6 +12702,7 @@ theorem slice_eq (cG : Continuous G) (hz : ∀ s, R ≤ s → G s = 0) (R0 : 0 <
     have sp : 0 < √(x * x + r * r) := Real.sqrt_pos.2 p
     generalize √(x * x + r * r) = S at sp ⊢
     field_simp
+    ring
 
   have key := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le R0.le cf.continuousOn hd
     (cd.intervalIntegrable 0 R)
@@ -13548,7 +13554,7 @@ theorem d_rr {c x : ℝ} (hx : 0 < x * x + c) : HasDerivAt (rr c) (uu c x) x := 
   refine h2.congr_deriv ?_
   unfold uu rr
   field_simp
-  try ring
+  ring
 
 theorem d_uu {c x : ℝ} (hc : 0 ≤ c) (hx : 0 < x * x + c) : HasDerivAt (uu c) (ww c x) x := by
   have hs : rr c x ≠ 0 := (Real.sqrt_pos.2 hx).ne'
@@ -13559,7 +13565,6 @@ theorem d_uu {c x : ℝ} (hc : 0 ≤ c) (hx : 0 < x * x + c) : HasDerivAt (uu c)
   generalize rr c x = R at hs h2 ⊢
   rw [show c = R * R - x * x by linarith]
   field_simp
-  try ring
 
 theorem d_ww {c x : ℝ} (hx : 0 < x * x + c) :
     HasDerivAt (ww c) (-3 * uu c x * ww c x * vv c x) x := by
@@ -13571,7 +13576,7 @@ theorem d_ww {c x : ℝ} (hx : 0 < x * x + c) :
   unfold uu ww vv
   generalize rr c x = R at hs h3 ⊢
   field_simp
-  try ring
+  ring
 
 theorem d_vv {c x : ℝ} (hx : 0 < x * x + c) :
     HasDerivAt (vv c) (-(uu c x) * vv c x * vv c x) x := by
@@ -13581,7 +13586,7 @@ theorem d_vv {c x : ℝ} (hx : 0 < x * x + c) :
   unfold uu vv
   generalize rr c x = R at hs ⊢
   field_simp
-  try ring
+  ring
 
 /-! ### The chain -/
 
@@ -13642,11 +13647,11 @@ theorem radial_chain (hc : 0 ≤ c) (ρ0 : 0 < ρ)
   · exact dP d0 x (rr_pos ρ0 hx)
   · have p := rr_pos ρ0 hx
     have h := (dP d1 x p).fun_mul (d_uu hc p)
-    exact h.congr_deriv (by unfold g2; (try beta_reduce); ring)
+    exact h.congr_deriv (by unfold g2; ring)
   · have p := rr_pos ρ0 hx
     have dU := d_uu hc p
     have h := ((dP d2 x p).fun_mul (dU.fun_mul dU)).fun_add ((dP d1 x p).fun_mul (d_ww p))
-    exact h.congr_deriv (by unfold g3; (try beta_reduce); ring)
+    exact h.congr_deriv (by unfold g3; ring)
   · have p := rr_pos ρ0 hx
     have dU := d_uu hc p
     have dW := d_ww p
@@ -13654,7 +13659,7 @@ theorem radial_chain (hc : 0 ≤ c) (ρ0 : 0 < ρ)
     have h := (((dP d3 x p).fun_mul ((dU.fun_mul dU).fun_mul dU)).fun_add
       (((dP d2 x p).fun_mul (dU.fun_mul dW)).const_mul 3)).fun_sub
       (((dP d1 x p).fun_mul ((dU.fun_mul dW).fun_mul dV)).const_mul 3)
-    exact h.congr_deriv (by unfold g4; (try beta_reduce); ring)
+    exact h.congr_deriv (by unfold g4; ring)
 
 /-! ### The bound -/
 
@@ -13751,7 +13756,7 @@ theorem radial_bound (hc : 0 ≤ c) (ρ0 : 0 < ρ) {M1 M2 M3 M4 : ℝ}
         12 * (M1 * (1 / ρ * (1 / ρ * (1 / ρ)))) := by
     have ρne : ρ ≠ 0 := ρ0.ne'
     field_simp
-    try ring
+    ring
   rw [e2]
   unfold g4
   have a1 := abs_add_le (Φ4 (rr c x) * (uu c x * uu c x * (uu c x * uu c x)) +
@@ -13868,19 +13873,16 @@ theorem d_load (S : Vary α e H H1 H2 ρ D q) {t : ℝ} (ht : t ∈ Icc 0 e) :
   have a1 : HasDerivAt (fun s : ℝ => 18 * α * H1 s ^ 2) (18 * α * (2 * H1 t * H2 t)) t := by
     have h : HasDerivAt (fun s : ℝ => H1 s ^ 2) (2 * H1 t * H2 t) t := by
       refine ((S.dH1 t ht).fun_pow 2).congr_deriv ?_
-      try beta_reduce
       norm_num
     exact h.const_mul (18 * α)
   have a2 : HasDerivAt (fun s : ℝ => H s ^ 2) (2 * H t * H1 t) t := by
     refine ((S.dH t ht).fun_pow 2).congr_deriv ?_
-    try beta_reduce
     norm_num
   have a3 : HasDerivAt (fun s : ℝ => 18 * α * H1 s ^ 2 + H s ^ 2 + ρ s)
       (18 * α * (2 * H1 t * H2 t) + 2 * H t * H1 t + H t * D t) t :=
     (a1.fun_add a2).fun_add (S.dρ t ht)
   have a4 := a3.fun_div (S.dH t ht) hp
   refine a4.congr_deriv ?_
-  try beta_reduce
   rw [div_eq_iff (pow_ne_zero 2 hp)]
   have i2 : q t * H1 t / H t ^ 2 * H t ^ 2 = q t * H1 t := div_mul_cancel₀ _ (pow_ne_zero 2 hp)
   linear_combination H1 t * S.eqn t ht - i2
@@ -13919,9 +13921,7 @@ theorem load_rate (S : Vary α e H H1 H2 ρ D q) {σ : ℝ → ℝ} {c t : ℝ} 
     (fun x hx => by
       have h1 := load_step S (inn x hx) (hq x hx)
       have h2 := hc x hx
-      try beta_reduce
       linarith)
-  try beta_reduce at h
   rw [mul_zero, sub_zero] at h
   linarith
 
@@ -13932,12 +13932,10 @@ theorem load_falls (S : Vary α e H H1 H2 ρ D q) (hq : ∀ x ∈ Icc 0 e, q x =
   have inn : ∀ x ∈ Icc 0 t, x ∈ Icc 0 e := fun x hx => ⟨hx.1, hx.2.trans ht.2⟩
   have h := load_rate S (σ := fun _ => 0) (c := 0) ht
     (fun x hx => by
-      try beta_reduce
       rw [hq x (inn x hx), mul_zero]
       norm_num)
     (fun x hx => by
       have h1 := hD x (inn x hx)
-      try beta_reduce
       linarith)
   linarith
 
@@ -13979,9 +13977,7 @@ theorem load_growth (S : Vary α e H H1 H2 ρ D q) {V k W σ : ℝ → ℝ}
           (fun y hy => (dV y ⟨hy.1, hy.2.trans hx1.2⟩).fun_neg)
           (fun y hy => by
             have g1 := k0 y ⟨hy.1, hy.2.trans hx1.2⟩
-            try beta_reduce
             linarith)
-        try beta_reduce at g
         linarith
       have E0 := Real.exp_pos (V 0 - V x)
       have E1 : Real.exp (V 0 - V x) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
@@ -13989,13 +13985,11 @@ theorem load_growth (S : Vary α e H H1 H2 ρ D q) {V k W σ : ℝ → ℝ}
         (show -(108 * α * H1 x ^ 2) + D x + q x * H1 x / H x ^ 2 ≤
           k x * load α (H x) (H1 x) (ρ x) + σ x by linarith) E0.le
       have h5 := mul_le_mul_of_nonneg_left E1 (s0 x hx1)
-      try beta_reduce
       have e2 : (k x * load α (H x) (H1 x) (ρ x) + σ x) * Real.exp (V 0 - V x) =
           σ x * Real.exp (V 0 - V x) -
             load α (H x) (H1 x) (ρ x) * (Real.exp (V 0 - V x) * -k x) := by ring
       rw [e2] at h4
       linarith)
-  try beta_reduce at h
   rw [sub_self, Real.exp_zero, mul_one] at h
   have E0 := Real.exp_pos (V t - V 0)
   have h6 := mul_le_mul_of_nonneg_left
@@ -14046,10 +14040,8 @@ theorem scale_low {a : ℝ → ℝ} {h t : ℝ} (ht : 0 ≤ t)
         (sub_nonneg.2 (hh x hx))
       have e : a x * H x * Real.exp (-h * x) + a x * (Real.exp (-h * x) * (-h * 1)) =
           a x * Real.exp (-h * x) * (H x - h) := by ring
-      try beta_reduce
       rw [e]
       linarith)
-  try beta_reduce at g
   rw [mul_zero, Real.exp_zero, mul_one] at g
   have E0 := Real.exp_pos (h * t)
   have k := mul_le_mul_of_nonneg_right (neg_le_neg_iff.1 g) E0.le
@@ -14088,10 +14080,8 @@ theorem conformal_bound {a c : ℝ → ℝ} {h t : ℝ} (ht : 0 ≤ t) (hh0 : 0 
         rw [e1, mul_inv]
         have e3 : h⁻¹ * h = 1 := inv_mul_cancel₀ hh0.ne'
         linear_combination (-((a 0)⁻¹ * (Real.exp (h * x))⁻¹)) * e3
-      try beta_reduce
       rw [e2, ← mul_inv]
       linarith)
-  try beta_reduce at g
   rw [mul_zero, Real.exp_zero, mul_one] at g
   have z := mul_pos p0 (Real.exp_pos (-h * t))
   linarith
