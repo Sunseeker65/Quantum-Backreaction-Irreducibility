@@ -9199,3 +9199,108 @@ end QBIR71
 #print axioms QBIR71.one_volterra
 #print axioms QBIR71.total_volterra
 #print axioms QBIR71.shell_majorant
+
+namespace QBIR72
+open Set QBIR48 QBIR63 QBIR70
+
+-- Actual scalar frequency jets, with no independent jet variables.
+theorem frequency_first (a v : ℝ → ℝ) (m k t : ℝ)
+    (h : HasDerivAt a (v t) t) :
+    HasDerivAt (fun s => k^2+m^2*a s^2) (2*m^2*a t*v t) t := by
+  convert ((h.pow 2).const_mul (m^2)).const_add (k^2) using 1 <;> ring
+
+theorem frequency_second (a v w : ℝ → ℝ) (m t : ℝ)
+    (h : HasDerivAt a (v t) t) (j : HasDerivAt v (w t) t) :
+    HasDerivAt (fun s => 2*m^2*a s*v s) (2*m^2*(v t^2+a t*w t)) t := by
+  convert (h.mul j).const_mul (2*m^2) using 1 <;> ring
+
+theorem frequency_third (a v w u : ℝ → ℝ) (m t : ℝ)
+    (h : HasDerivAt a (v t) t) (j : HasDerivAt v (w t) t) (l : HasDerivAt w (u t) t) :
+    HasDerivAt (fun s => 2*m^2*(v s^2+a s*w s))
+      (2*m^2*(3*v t*w t+a t*u t)) t := by
+  convert ((j.pow 2).add (h.mul l)).const_mul (2*m^2) using 1 <;> ring
+
+theorem frequency_fourth (a v w u z : ℝ → ℝ) (m t : ℝ)
+    (h : HasDerivAt a (v t) t) (j : HasDerivAt v (w t) t)
+    (l : HasDerivAt w (u t) t) (q : HasDerivAt u (z t) t) :
+    HasDerivAt (fun s => 2*m^2*(3*v s*w s+a s*u s))
+      (2*m^2*(3*w t^2+4*v t*u t+a t*z t)) t := by
+  convert (((j.mul l).const_mul 3).add (h.mul q)).const_mul (2*m^2) using 1 <;> ring
+
+-- Uniform jet control is inherited from geometric jets.
+theorem geometric_jets {ι : Type*} {δ : ℝ} (m : ℝ)
+    (a b v v' w w' u u' z z' : ι → ℝ) (hd : 0 ≤ δ)
+    (ha : UniformPair δ a b) (hv : UniformPair δ v v')
+    (hw : UniformPair δ w w') (hu : UniformPair δ u u') (hz : UniformPair δ z z') :
+    UniformPair δ (fun i => 2*m^2*a i*v i) (fun i => 2*m^2*b i*v' i) ∧
+    UniformPair δ (fun i => 2*m^2*(v i^2+a i*w i)) (fun i => 2*m^2*(v' i^2+b i*w' i)) ∧
+    UniformPair δ (fun i => 2*m^2*(3*v i*w i+a i*u i)) (fun i => 2*m^2*(3*v' i*w' i+b i*u' i)) ∧
+    UniformPair δ (fun i => 2*m^2*(3*w i^2+4*v i*u i+a i*z i))
+      (fun i => 2*m^2*(3*w' i^2+4*v' i*u' i+b i*z' i)) := by
+  refine ⟨uniform_scale _ (uniform_mul hd ha hv),uniform_scale _ (uniform_add (uniform_square hd hv) (uniform_mul hd ha hw)),?_,?_⟩
+  · have h := uniform_scale (2*m^2) (uniform_add (uniform_scale 3 (uniform_mul hd hv hw)) (uniform_mul hd ha hu))
+    convert h using 1 <;> ext i <;> ring
+  · have h := uniform_scale (2*m^2) (uniform_add (uniform_add (uniform_scale 3 (uniform_square hd hw)) (uniform_scale 4 (uniform_mul hd hv hu))) (uniform_mul hd ha hz))
+    convert h using 1 <;> ext i <;> ring
+
+theorem geometric_frequency_gap {ι : Type*} {δ : ℝ} (m : ℝ) (k a b : ι → ℝ)
+    (hd : 0 ≤ δ) (ha : UniformPair δ a b) :
+    ∃ J : ℝ, 0 ≤ J ∧ ∀ i, |(k i^2+m^2*a i^2)-(k i^2+m^2*b i^2)| ≤ J*δ := by
+  obtain ⟨J,hJ,h⟩ := uniform_scale (m^2) (uniform_square hd ha)
+  refine ⟨J,hJ,fun i => ?_⟩
+  rw [show k i^2+m^2*a i^2-(k i^2+m^2*b i^2)=m^2*a i^2-m^2*b i^2 by ring]
+  exact (h i).2.2
+
+theorem geometric_frequency_lower (k m a : ℝ) : k^2 ≤ k^2+m^2*a^2 := by
+  have h : 0 ≤ m^2*a^2 := by positivity
+  linarith
+
+-- Matching trial initial data removes the initial error and its difference.
+theorem matched_initial (D A B C P Q R : ℝ) (ha : A=P) (hb : B=Q) (hc : C=R) :
+    QBIR69.energy D (A-P) (B-Q) (C-R)=0 := by simp [QBIR69.energy,ha,hb,hc]
+
+theorem matched_initial_pair (D A B C P Q R A' B' C' P' Q' R' : ℝ)
+    (ha : A=P) (hb : B=Q) (hc : C=R) (ha' : A'=P') (hb' : B'=Q') (hc' : C'=R') :
+    QBIR69.energy D ((A-P)-(A'-P')) ((B-Q)-(B'-Q')) ((C-R)-(C'-R'))=0 := by
+  simp [QBIR69.energy,ha,hb,hc,ha',hb',hc']
+
+-- Exact subtraction of trial dynamics, including the sign of the defects.
+theorem subtract_covariance (A B C P Q R : ℝ → ℝ) (D t F G : ℝ)
+    (ha : HasDerivAt A (2*B t) t) (hb : HasDerivAt B (C t-D*A t) t)
+    (hc : HasDerivAt C (-2*D*B t) t) (hp : HasDerivAt P (2*Q t) t)
+    (hq : HasDerivAt Q (R t-D*P t-F) t) (hr : HasDerivAt R (-2*D*Q t-G) t) :
+    HasDerivAt (fun s => A s-P s) (2*(B t-Q t)) t ∧
+    HasDerivAt (fun s => B s-Q s) ((C t-R t)-D*(A t-P t)+F) t ∧
+    HasDerivAt (fun s => C s-R s) (-2*D*(B t-Q t)+G) t := by
+  refine ⟨?_,?_,?_⟩
+  · convert ha.sub hp using 1 <;> ring
+  · convert hb.sub hq using 1 <;> ring
+  · convert hc.sub hr using 1 <;> ring
+
+-- Trial covariance is positive definite, not merely determinant-normalized.
+theorem trial_positive (W U x y : ℝ) (hW : 0 < W) :
+    0 ≤ x^2/(2*W)+2*x*y*(-U/(4*W^2))+y^2*(W/2+U^2/(8*W^3)) := by
+  have h : x^2/(2*W)+2*x*y*(-U/(4*W^2))+y^2*(W/2+U^2/(8*W^3)) =
+      (x-U*y/(2*W))^2/(2*W)+W*y^2/2 := by field_simp [hW.ne']; ring
+  rw [h]
+  positivity
+
+-- A common initial trial state is determined by the same frequency jets.
+theorem trial_common (W U V Z : ℝ) (h : W=V) (j : U=Z) :
+    (1/(2*W),-U/(4*W^2),W/2+U^2/(8*W^3)) =
+    (1/(2*V),-Z/(4*V^2),V/2+Z^2/(8*V^3)) := by rw [h,j]
+
+end QBIR72
+
+#print axioms QBIR72.frequency_first
+#print axioms QBIR72.frequency_second
+#print axioms QBIR72.frequency_third
+#print axioms QBIR72.frequency_fourth
+#print axioms QBIR72.geometric_jets
+#print axioms QBIR72.geometric_frequency_gap
+#print axioms QBIR72.geometric_frequency_lower
+#print axioms QBIR72.matched_initial
+#print axioms QBIR72.matched_initial_pair
+#print axioms QBIR72.subtract_covariance
+#print axioms QBIR72.trial_positive
+#print axioms QBIR72.trial_common
