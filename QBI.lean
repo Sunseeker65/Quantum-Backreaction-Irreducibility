@@ -15602,3 +15602,152 @@ end QBIR82
 #print axioms QBIR82.memory_family
 #print axioms QBIR82.source_cancel
 #print axioms QBIR82.realized_dimension
+
+
+namespace QBIR84Source
+open Set QBIR48
+
+-- Combine the UV sum with the infrared contribution and local counterterms.
+theorem assembled_pair {ι : Type*} (b : ι → ℝ) (f g : ι → ℝ)
+    (d K L x y u v : ℝ) (hb : Summable b)
+    (h : ∀ i, Pr (b i) d (f i) (g i))
+    (hi : Pr K d x y) (hl : Pr L d u v) :
+    Pr ((∑' i, b i)+K+L) d ((∑' i, f i)+x+u) ((∑' i, g i)+y+v) :=
+  pr_add (pr_add (QBIR52.pr_tsum hb h) hi) hl
+
+theorem assembled_memory {ι α : Type*} (b : ι → ℝ) (r : α → ι → ℝ → ℝ)
+    (ir loc : α → ℝ → ℝ) (g f : α) (t d K L : ℝ) (hb : Summable b)
+    (h : ∀ i, Pr (b i) d (r g i t) (r f i t))
+    (hi : Pr K d (ir g t) (ir f t)) (hl : Pr L d (loc g t) (loc f t)) :
+    |((∑' i, r g i t)+ir g t+loc g t)-((∑' i, r f i t)+ir f t+loc f t)| ≤
+      ((∑' i, b i)+K+L)*d :=
+  (assembled_pair b _ _ d K L _ _ _ _ hb h hi hl).2.2
+
+theorem assembled_continuous {ι α : Type*} (T : ℝ) (b : ι → ℝ)
+    (r : α → ι → ℝ → ℝ) (ir loc : α → ℝ → ℝ) (memory : α → α → ℝ → ℝ)
+    (hb : Summable b) (cont : ∀ g i, ContinuousOn (r g i) (Icc 0 T))
+    (one : ∀ g f t, t ∈ Icc 0 T → ∀ i, Pr (b i) (memory g f t) (r g i t) (r f i t))
+    (hi : ∀ g, ContinuousOn (ir g) (Icc 0 T)) (hl : ∀ g, ContinuousOn (loc g) (Icc 0 T)) (g : α) :
+    ContinuousOn (fun t => (∑' i, r g i t)+ir g t+loc g t) (Icc 0 T) :=
+  (((QBIR71.total_volterra T b r memory hb cont one).1 g).add (hi g)).add (hl g)
+
+theorem weighted_pair {ι : Type*} [Fintype ι] (b : ι → ℝ) (f g w : ι → ℝ)
+    (d W : ℝ) (h : ∀ i, Pr (b i) d (f i) (g i)) (hw : ∀ i, |w i| ≤ W) :
+    Pr (∑ i, W*b i) d (∑ i, w i*f i) (∑ i, w i*g i) :=
+  QBIR52.pr_sum (fun i => pr_scale (h i) (hw i))
+
+theorem inverse_square_pair {K d x y b : ℝ} (hd : 0 ≤ d) (hb : 0 < b)
+    (hx : b ≤ x) (hy : b ≤ y) (h : Pr K d x y) :
+    Pr (2*((b⁻¹+b⁻¹*b⁻¹*K)*(b⁻¹+b⁻¹*b⁻¹*K))) d (x⁻¹*x⁻¹) (y⁻¹*y⁻¹) :=
+  pr_mul hd (pr_inv hd hb hx hy h) (pr_inv hd hb hx hy h)
+
+end QBIR84Source
+
+namespace QBIR84State
+open scoped BigOperators
+
+-- Finite smooth real mode kernels: positivity on arbitrary finite test families.
+def kernel {I X : Type*} [Fintype I] (w : I → ℝ) (f g : I → X → ℝ) (x y : X) : ℝ :=
+  ∑ i, w i*(f i x*f i y+g i x*g i y)
+
+theorem kernel_symm {I X : Type*} [Fintype I] (w : I → ℝ) (f g : I → X → ℝ) (x y : X) :
+    kernel w f g x y = kernel w f g y x := by
+  unfold kernel
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+theorem kernel_diag {I X : Type*} [Fintype I] (w : I → ℝ) (f g : I → X → ℝ)
+    (hw : ∀ i, 0 ≤ w i) (x : X) : 0 ≤ kernel w f g x x := by
+  unfold kernel
+  apply Finset.sum_nonneg
+  intro i _
+  exact mul_nonneg (hw i) (add_nonneg (mul_self_nonneg _) (mul_self_nonneg _))
+
+theorem gram_positive {I : Type*} [Fintype I] (w f g : I → ℝ) (hw : ∀ i, 0 ≤ w i) :
+    0 ≤ ∑ i, w i*(f i^2+g i^2) :=
+  Finset.sum_nonneg fun i _ => mul_nonneg (hw i) (add_nonneg (sq_nonneg _) (sq_nonneg _))
+
+theorem gram_add_positive {I : Type*} [Fintype I] (w f g : I → ℝ) (B : ℝ)
+    (hw : ∀ i, 0 ≤ w i) (hB : 0 ≤ B) : 0 ≤ B+∑ i, w i*(f i^2+g i^2) :=
+  add_nonneg hB (gram_positive w f g hw)
+
+theorem commutator_unchanged (W V K : ℝ) : (W+K)-(V+K)=W-V := by ring
+
+theorem mode_diagonal (q θ : ℝ) : (q*Real.cos θ)^2+(q*Real.sin θ)^2=q^2 := by
+  calc
+    _ = q^2*((Real.sin θ)^2+(Real.cos θ)^2) := by ring
+    _ = _ := by rw [Real.sin_sq_add_cos_sq, mul_one]
+
+theorem mode_kernel (q r θ φ : ℝ) :
+    q*Real.cos θ*(r*Real.cos φ)+q*Real.sin θ*(r*Real.sin φ)=q*r*Real.cos (θ-φ) := by
+  rw [Real.cos_sub]
+  ring
+
+theorem mode_translation (q r θ φ c : ℝ) :
+    q*Real.cos (θ+c)*(r*Real.cos (φ+c))+q*Real.sin (θ+c)*(r*Real.sin (φ+c)) =
+    q*r*Real.cos (θ-φ) := by
+  rw [mode_kernel]
+  congr 1
+  ring
+
+theorem weighted_diagonal {I : Type*} [Fintype I] (w q θ : I → ℝ) :
+    (∑ i, w i*((q i*Real.cos (θ i))^2+(q i*Real.sin (θ i))^2)) = ∑ i, w i*q i^2 := by
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [mode_diagonal]
+
+end QBIR84State
+
+namespace QBIR84Geometry
+open Set
+
+-- Conservation in time, without dividing by the expansion rate.
+theorem density_difference_derivative (a r s : ℝ → ℝ) (t v dr ds A : ℝ)
+    (ha : HasDerivAt a v t) (hr : HasDerivAt r dr t) (hs : HasDerivAt s ds t)
+    (h₁ : a t*dr+v*(4*r t+A)=0) (h₂ : a t*ds+v*(4*s t+A)=0) :
+    HasDerivAt (fun x => (a x)^4*(r x-s x)) 0 t := by
+  have h := (ha.pow 4).mul (hr.sub hs)
+  have e : 4*(a t)^3*v*(r t-s t)+(a t)^4*(dr-ds)=0 := by
+    linear_combination (a t)^3*(h₁-h₂)
+  convert h using 1
+  all_goals first | rfl | (simp; nlinarith [e])
+
+theorem trace_pressure_difference (r s p q : ℝ) (h : -r+3*p = -s+3*q) :
+    p-q=(r-s)/3 := by linarith
+
+theorem trace_density_pressure_unique (r s p q : ℝ) (h : -r+3*p = -s+3*q) (hr : r=s) : p=q := by linarith
+
+theorem trace_source_separation (B m a x y : ℝ) (hm : m ≠ 0) (ha : a ≠ 0)
+    (h : B-m^2/a^2*x=B-m^2/a^2*y) : x=y := by
+  have hn : m^2/a^2 ≠ 0 := div_ne_zero (pow_ne_zero _ hm) (pow_ne_zero _ ha)
+  have e : (m^2/a^2)*(x-y)=0 := by linarith
+  exact sub_eq_zero.mp ((mul_eq_zero.mp e).resolve_left hn)
+
+theorem constraint_source_separation (a g C r s : ℝ) (ha : a ≠ 0) (hg : g ≠ 0)
+    (h : C-g*a^4*r=C-g*a^4*s) : r=s := by
+  have hn : g*a^4 ≠ 0 := mul_ne_zero hg (pow_ne_zero _ ha)
+  have e : (g*a^4)*(r-s)=0 := by linarith
+  exact sub_eq_zero.mp ((mul_eq_zero.mp e).resolve_left hn)
+
+end QBIR84Geometry
+
+#print axioms QBIR84Source.assembled_pair
+#print axioms QBIR84Source.assembled_memory
+#print axioms QBIR84Source.assembled_continuous
+#print axioms QBIR84Source.weighted_pair
+#print axioms QBIR84Source.inverse_square_pair
+#print axioms QBIR84State.kernel_symm
+#print axioms QBIR84State.kernel_diag
+#print axioms QBIR84State.gram_positive
+#print axioms QBIR84State.gram_add_positive
+#print axioms QBIR84State.commutator_unchanged
+#print axioms QBIR84State.mode_diagonal
+#print axioms QBIR84State.mode_kernel
+#print axioms QBIR84State.mode_translation
+#print axioms QBIR84State.weighted_diagonal
+#print axioms QBIR84Geometry.density_difference_derivative
+#print axioms QBIR84Geometry.trace_pressure_difference
+#print axioms QBIR84Geometry.trace_density_pressure_unique
+#print axioms QBIR84Geometry.trace_source_separation
+#print axioms QBIR84Geometry.constraint_source_separation
