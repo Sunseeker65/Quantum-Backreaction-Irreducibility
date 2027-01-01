@@ -8593,7 +8593,9 @@ theorem concrete_residual {ι : Type*} {δ : ℝ}
   have hr := uniform_reciprocal_square k hd hk
   have h := uniform_residual hd hr ha hz hc he hb hu hv
   have hp (i : ι) : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
-  have hn (i : ι) : 0 < (k i)^2/2 := by positivity
+  have hn (i : ι) : 0 < (k i)^2/2 := by
+    have hi := hp i
+    positivity
   have eq1 (i : ι) := residual_factor (k i) (D i) (B i) (a i) (b i) (z i) (c i) (e i)
     (hp i).ne' (lt_of_lt_of_le (hn i) (hD i)).ne' (lt_of_lt_of_le (hn i) (hB i)).ne' (hDB i)
   have eq2 (i : ι) := residual_factor (k i) (H i) (C i) (a' i) (b' i) (z' i) (c' i) (e' i)
@@ -8612,3 +8614,105 @@ end QBIR64
 #print axioms QBIR64.uniform_reciprocal_square
 #print axioms QBIR64.uniform_residual
 #print axioms QBIR64.concrete_residual
+
+namespace QBIR65
+open QBIR48 QBIR60 QBIR61 QBIR62 QBIR63 QBIR64
+
+theorem uniform_correction_jet {ι : Type*} {δ : ℝ}
+    {a a' b b' u u' r r' : ι → ℝ}
+    (hd : 0 ≤ δ) (ha : UniformPair δ a a') (hb : UniformPair δ b b') (hu : UniformPair δ u u') (hr : UniformPair δ r r') :
+    UniformPair δ (fun i => (-1/4)*(b i)*(u i)+(5/16)*(a i)^2*(u i)^2*(r i))
+      (fun i => (-1/4)*(b' i)*(u' i)+(5/16)*(a' i)^2*(u' i)^2*(r' i)) :=
+  uniform_add (uniform_mul hd (uniform_scale (-1/4) hb) hu)
+    (uniform_mul hd (uniform_mul hd (uniform_scale (5/16) (uniform_square hd ha)) (uniform_square hd hu)) hr)
+
+theorem uniform_first_jet {ι : Type*} {δ : ℝ}
+    {a a' b b' c c' u u' r r' : ι → ℝ}
+    (hd : 0 ≤ δ) (ha : UniformPair δ a a') (hb : UniformPair δ b b') (hc : UniformPair δ c c') (hu : UniformPair δ u u') (hr : UniformPair δ r r') :
+    UniformPair δ (fun i => (-1/4)*(c i)*(u i)+(7/8)*(a i)*(b i)*(u i)^2*(r i)-(5/8)*(a i)^3*(u i)^3*(r i)^2)
+      (fun i => (-1/4)*(c' i)*(u' i)+(7/8)*(a' i)*(b' i)*(u' i)^2*(r' i)-(5/8)*(a' i)^3*(u' i)^3*(r' i)^2) :=
+  uniform_sub (uniform_add (uniform_mul hd (uniform_scale (-1/4) hc) hu)
+    (uniform_mul hd (uniform_mul hd (uniform_mul hd (uniform_scale (7/8) ha) hb) (uniform_square hd hu)) hr))
+    (uniform_mul hd (uniform_mul hd (uniform_scale (5/8) (uniform_cube hd ha)) (uniform_cube hd hu)) (uniform_square hd hr))
+
+theorem uniform_second_jet {ι : Type*} {δ : ℝ}
+    {a a' b b' c c' d d' u u' r r' : ι → ℝ}
+    (hd : 0 ≤ δ) (ha : UniformPair δ a a') (hb : UniformPair δ b b') (hc : UniformPair δ c c') (he : UniformPair δ d d') (hu : UniformPair δ u u') (hr : UniformPair δ r r') :
+    UniformPair δ (fun i => (-1/4)*(d i)*(u i)+(9/8*(a i)*(c i)+7/8*(b i)^2)*(u i)^2*(r i)-(29/8)*(a i)^2*(b i)*(u i)^3*(r i)^2+(15/8)*(a i)^4*(u i)^4*(r i)^3)
+      (fun i => (-1/4)*(d' i)*(u' i)+(9/8*(a' i)*(c' i)+7/8*(b' i)^2)*(u' i)^2*(r' i)-(29/8)*(a' i)^2*(b' i)*(u' i)^3*(r' i)^2+(15/8)*(a' i)^4*(u' i)^4*(r' i)^3) :=
+  uniform_add (uniform_sub (uniform_add (uniform_mul hd (uniform_scale (-1/4) he) hu)
+    (uniform_mul hd (uniform_mul hd (uniform_add (uniform_mul hd (uniform_scale (9/8) ha) hc)
+      (uniform_scale (7/8) (uniform_square hd hb))) (uniform_square hd hu)) hr))
+    (uniform_mul hd (uniform_mul hd (uniform_mul hd (uniform_scale (29/8) (uniform_square hd ha)) hb)
+      (uniform_cube hd hu)) (uniform_square hd hr)))
+    (uniform_mul hd (uniform_mul hd (uniform_scale (15/8) (uniform_fourth hd ha)) (uniform_fourth hd hu)) (uniform_cube hd hr))
+
+/-- Uniform bounds for the normalized correction follow from the physical jets. -/
+theorem correction_from_jets {ι : Type*} {δ : ℝ}
+    (k D H a a' b b' : ι → ℝ) (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i)
+    (hD : ∀ i, (k i)^2/2 ≤ D i) (hH : ∀ i, (k i)^2/2 ≤ H i)
+    (ha : UniformPair δ a a') (hb : UniformPair δ b b')
+    (hg : ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |D i-H i| ≤ L*δ) :
+    UniformPair δ (fun i => (k i)^2*QBIR35.correction (D i) (a i) (b i))
+      (fun i => (k i)^2*QBIR35.correction (H i) (a' i) (b' i)) := by
+  obtain ⟨L,hL,hg⟩ := hg
+  have h := uniform_correction_jet hd ha hb
+    (uniform_inverse_frequency k D H hd hL hk hD hH hg)
+    (uniform_reciprocal_square k hd hk)
+  obtain ⟨K,hK,h⟩ := h
+  refine ⟨K,hK,fun i => ?_⟩
+  have hp : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
+  have hs : 0 < (k i)^2/2 := by positivity
+  rw [normalized_correction _ _ _ _ hp.ne' (lt_of_lt_of_le hs (hD i)).ne',
+    normalized_correction _ _ _ _ hp.ne' (lt_of_lt_of_le hs (hH i)).ne']
+  exact h i
+
+/-- Uniform bounds for the normalized correction follow from the physical jets. -/
+theorem first_from_jets {ι : Type*} {δ : ℝ}
+    (k D H a a' b b' c c' : ι → ℝ) (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i)
+    (hD : ∀ i, (k i)^2/2 ≤ D i) (hH : ∀ i, (k i)^2/2 ≤ H i)
+    (ha : UniformPair δ a a') (hb : UniformPair δ b b')
+    (hc : UniformPair δ c c') 
+    (hg : ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |D i-H i| ≤ L*δ) :
+    UniformPair δ (fun i => (k i)^2*QBIR37Jets.jetFirst (D i) (a i) (b i) (c i))
+      (fun i => (k i)^2*QBIR37Jets.jetFirst (H i) (a' i) (b' i) (c' i)) := by
+  obtain ⟨L,hL,hg⟩ := hg
+  have h := uniform_first_jet hd ha hb hc
+    (uniform_inverse_frequency k D H hd hL hk hD hH hg)
+    (uniform_reciprocal_square k hd hk)
+  obtain ⟨K,hK,h⟩ := h
+  refine ⟨K,hK,fun i => ?_⟩
+  have hp : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
+  have hs : 0 < (k i)^2/2 := by positivity
+  rw [normalized_first _ _ _ _ _ hp.ne' (lt_of_lt_of_le hs (hD i)).ne',
+    normalized_first _ _ _ _ _ hp.ne' (lt_of_lt_of_le hs (hH i)).ne']
+  exact h i
+
+/-- Uniform bounds for the normalized correction follow from the physical jets. -/
+theorem second_from_jets {ι : Type*} {δ : ℝ}
+    (k D H a a' b b' c c' d d' : ι → ℝ) (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i)
+    (hD : ∀ i, (k i)^2/2 ≤ D i) (hH : ∀ i, (k i)^2/2 ≤ H i)
+    (ha : UniformPair δ a a') (hb : UniformPair δ b b')
+    (hc : UniformPair δ c c') (he : UniformPair δ d d') 
+    (hg : ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |D i-H i| ≤ L*δ) :
+    UniformPair δ (fun i => (k i)^2*QBIR37Jets.second (D i) (a i) (b i) (c i) (d i))
+      (fun i => (k i)^2*QBIR37Jets.second (H i) (a' i) (b' i) (c' i) (d' i)) := by
+  obtain ⟨L,hL,hg⟩ := hg
+  have h := uniform_second_jet hd ha hb hc he
+    (uniform_inverse_frequency k D H hd hL hk hD hH hg)
+    (uniform_reciprocal_square k hd hk)
+  obtain ⟨K,hK,h⟩ := h
+  refine ⟨K,hK,fun i => ?_⟩
+  have hp : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
+  have hs : 0 < (k i)^2/2 := by positivity
+  rw [normalized_second _ _ _ _ _ _ hp.ne' (lt_of_lt_of_le hs (hD i)).ne',
+    normalized_second _ _ _ _ _ _ hp.ne' (lt_of_lt_of_le hs (hH i)).ne']
+  exact h i
+
+end QBIR65
+#print axioms QBIR65.uniform_correction_jet
+#print axioms QBIR65.uniform_first_jet
+#print axioms QBIR65.uniform_second_jet
+#print axioms QBIR65.correction_from_jets
+#print axioms QBIR65.first_from_jets
+#print axioms QBIR65.second_from_jets
