@@ -8864,7 +8864,8 @@ theorem energy_envelope (k C T t I B E : ℝ) (hk : 0 < k)
     (he : E ≤ Real.exp (C*t)*(I/k^8+B/k^8*t)) :
     E ≤ Real.exp (C*T)*(I+B*T)/k^8 := by
   have h1 : Real.exp (C*t) ≤ Real.exp (C*T) := Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hT hC)
-  have h2 : I+B*t ≤ I+B*T := add_le_add_left (mul_le_mul_of_nonneg_left hT hB) I
+  have h2 : I+B*t ≤ I+B*T := by
+    linarith [mul_le_mul_of_nonneg_left hT hB]
   have h3 : 0 ≤ I+B*t := by positivity
   calc
     E ≤ Real.exp (C*t)*(I/k^8+B/k^8*t) := he
@@ -8909,3 +8910,193 @@ end QBIR68
 #print axioms QBIR68.forcing_envelope
 #print axioms QBIR68.radial_summable
 #print axioms QBIR68.radial_total_gap
+
+namespace QBIR69
+open Set QBIR48 QBIR63 QBIR67 QBIR68
+
+def energy (D X Y Z : ℝ) : ℝ := D^2*X^2+2*D*Y^2+Z^2
+
+theorem energy_nonneg (D X Y Z : ℝ) (hD : 0 ≤ D) : 0 ≤ energy D X Y Z := by
+  unfold energy
+  positivity
+
+theorem tail_pair {ι : Type*} {δ : ℝ} {f g : ι → ℝ} (p : ι → Prop)
+    (h : UniformPair δ f g) : UniformPair δ (fun i : Subtype p => f i.val) (fun i : Subtype p => g i.val) := by
+  obtain ⟨K,hK,h⟩ := h
+  exact ⟨K,hK,fun i => h i.val⟩
+
+theorem tail_gap {ι : Type*} {δ : ℝ} {f g : ι → ℝ} (p : ι → Prop)
+    (h : ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |f i-g i| ≤ L*δ) :
+    ∃ L : ℝ, 0 ≤ L ∧ ∀ i : Subtype p, |f i.val-g i.val| ≤ L*δ := by
+  obtain ⟨L,hL,h⟩ := h
+  exact ⟨L,hL,fun i => h i.val⟩
+
+theorem geometric_envelope (k L E A J δ : ℝ) (hk : 1 ≤ k)
+    (hA : 0 ≤ A) (hJ : 0 ≤ J) (hd : 0 ≤ δ)
+    (hL : |L| ≤ J*δ) (hE : E ≤ A^2/k^8) :
+    8*L^2*E/k^2 ≤ 8*J^2*δ^2*A^2/k^8 := by
+  have hp : 0 < k := lt_of_lt_of_le (by norm_num) hk
+  have hq : 1 ≤ k^2 := by nlinarith
+  have hl : L^2 ≤ (J*δ)^2 := by
+    have hh := mul_nonneg (sub_nonneg.mpr hL) (show 0 ≤ J*δ+|L| by positivity)
+    nlinarith only [hh,sq_abs L]
+  have h1 := mul_le_mul_of_nonneg_left hE (show 0 ≤ 8*L^2 by positivity)
+  have h2 := mul_le_mul_of_nonneg_right hl (show 0 ≤ 8*(A^2/k^8) by positivity)
+  have h3 : 8*L^2*E ≤ 8*J^2*δ^2*A^2/k^8 := by
+    calc
+      _ ≤ 8*L^2*(A^2/k^8) := h1
+      _ ≤ 8*(A^2/k^8)*(J*δ)^2 := by nlinarith only [h2]
+      _ = _ := by ring
+  calc
+    _ ≤ (8*J^2*δ^2*A^2/k^8)/k^2 := div_le_div_of_nonneg_right h3 (sq_nonneg k)
+    _ ≤ _ := by
+      apply (div_le_iff₀ (pow_pos hp 2)).2
+      exact le_mul_of_one_le_right (by positivity) hq
+
+theorem forcing_closed (k D H L U V W F G A J B δ : ℝ)
+    (hk : 1 ≤ k) (hD : 0 ≤ D) (hH : k^2 ≤ H) (hc : D ≤ 2*H)
+    (hA : 0 ≤ A) (hJ : 0 ≤ J) (hd : 0 ≤ δ)
+    (hL : |L| ≤ J*δ) (he : energy H U V W ≤ A^2/k^8)
+    (hf : 4*D*F^2+2*G^2 ≤ B*δ^2/k^8) :
+    2*D*(F-L*U)^2+(G-2*L*V)^2 ≤ (B+8*J^2*A^2)*δ^2/k^8 := by
+  have hp : 0 < k := lt_of_lt_of_le (by norm_num) hk
+  have h := forcing_envelope k D H L U V W F G (A^2/k^8) (B*δ^2/k^8)
+    hp hD hH hc he (by positivity) hf
+  have j := geometric_envelope k L (A^2/k^8) A J δ hk hA hJ hd hL (le_refl _)
+  calc
+    _ ≤ B*δ^2/k^8+8*L^2*(A^2/k^8)/k^2 := h
+    _ ≤ B*δ^2/k^8+8*J^2*δ^2*A^2/k^8 := add_le_add_left j _
+    _ = _ := by ring
+
+theorem energy_amplitude (C T I B : ℝ) (hT : 0 ≤ T) (hI : 0 ≤ I) (hB : 0 ≤ B) :
+    ∃ A : ℝ, 0 ≤ A ∧ A^2 = Real.exp (C*T)*(I+B*T) := by
+  refine ⟨Real.sqrt (Real.exp (C*T)*(I+B*T)), Real.sqrt_nonneg _, ?_⟩
+  exact Real.sq_sqrt (by positivity)
+
+theorem propagated_amplitude (k C T t I B E : ℝ) (hk : 0 < k)
+    (hC : 0 ≤ C) (ht : 0 ≤ t) (hT : t ≤ T) (hI : 0 ≤ I) (hB : 0 ≤ B)
+    (he : E ≤ Real.exp (C*t)*(I/k^8+B/k^8*t)) :
+    E ≤ (Real.sqrt (Real.exp (C*T)*(I+B*T)))^2/k^8 := by
+  have ht' : 0 ≤ T := ht.trans hT
+  rw [Real.sq_sqrt (show 0 ≤ Real.exp (C*T)*(I+B*T) by exact mul_nonneg (Real.exp_pos _).le (add_nonneg hI (mul_nonneg hB ht')))]
+  exact energy_envelope k C T t I B E hk hC ht hT hI hB he
+
+theorem zero_initial_amplitude (k C T t B E : ℝ) (hk : 0 < k)
+    (hC : 0 ≤ C) (ht : 0 ≤ t) (hT : t ≤ T) (hB : 0 ≤ B)
+    (he : E ≤ Real.exp (C*t)*(B/k^8*t)) :
+    E ≤ Real.exp (C*T)*(B*T)/k^8 := by
+  have h := energy_envelope k C T t 0 B E hk hC ht hT (le_refl 0) hB (by simpa using he)
+  simpa using h
+
+end QBIR69
+#print axioms QBIR69.energy_nonneg
+#print axioms QBIR69.tail_pair
+#print axioms QBIR69.tail_gap
+#print axioms QBIR69.geometric_envelope
+#print axioms QBIR69.forcing_closed
+#print axioms QBIR69.energy_amplitude
+#print axioms QBIR69.propagated_amplitude
+#print axioms QBIR69.zero_initial_amplitude
+
+namespace QBIR70
+open Set QBIR48 QBIR68 QBIR69
+
+theorem mode_energy (k M T t I B : ℝ) (D X Y Z d F G : ℝ → ℝ)
+    (hk : 0 < k) (hM : 0 ≤ M) (ht : 0 ≤ t) (hT : t ≤ T)
+    (hI : 0 ≤ I) (hB : 0 ≤ B)
+    (hd : ∀ s, HasDerivAt D (d s) s)
+    (hx : ∀ s, HasDerivAt X (2*Y s) s)
+    (hy : ∀ s, HasDerivAt Y (Z s-D s*X s+F s) s)
+    (hz : ∀ s, HasDerivAt Z (-2*D s*Y s+G s) s)
+    (hp : ∀ s ∈ Icc 0 t, 0 ≤ D s)
+    (hm : ∀ s ∈ Icc 0 t, d s ≤ M*D s)
+    (hi : energy (D 0) (X 0) (Y 0) (Z 0) ≤ I/k^8)
+    (hf : ∀ s ∈ Icc 0 t, 2*D s*(F s)^2+(G s)^2 ≤ B/k^8) :
+    energy (D t) (X t) (Y t) (Z t) ≤
+      (Real.sqrt (Real.exp ((2*M+1)*T)*(I+B*T)))^2/k^8 := by
+  have h := QBIR58.covariance_integrated D X Y Z d F G M (B/k^8) t hM
+    (by positivity) ht hd hx hy hz hp hm hf
+  apply propagated_amplitude k (2*M+1) T t I B _ hk (by linarith) ht hT hI hB
+  unfold energy at hi ⊢
+  exact h.trans (mul_le_mul_of_nonneg_left (by linarith only [hi]) (Real.exp_pos _).le)
+
+theorem mode_gap_energy (k M T t I B A J δ : ℝ)
+    (D H X Y Z U V W d F G P Q : ℝ → ℝ)
+    (hk : 1 ≤ k) (hM : 0 ≤ M) (ht : 0 ≤ t) (hT : t ≤ T)
+    (hI : 0 ≤ I) (hB : 0 ≤ B) (hA : 0 ≤ A) (hJ : 0 ≤ J) (hδ : 0 ≤ δ)
+    (hd : ∀ s, HasDerivAt D (d s) s)
+    (hx : ∀ s, HasDerivAt X (2*Y s) s)
+    (hy : ∀ s, HasDerivAt Y (Z s-D s*X s+F s) s)
+    (hz : ∀ s, HasDerivAt Z (-2*D s*Y s+G s) s)
+    (hu : ∀ s, HasDerivAt U (2*V s) s)
+    (hv : ∀ s, HasDerivAt V (W s-H s*U s+P s) s)
+    (hw : ∀ s, HasDerivAt W (-2*H s*V s+Q s) s)
+    (hp : ∀ s ∈ Icc 0 t, 0 ≤ D s)
+    (hm : ∀ s ∈ Icc 0 t, d s ≤ M*D s)
+    (hh : ∀ s ∈ Icc 0 t, k^2 ≤ H s)
+    (hc : ∀ s ∈ Icc 0 t, D s ≤ 2*H s)
+    (hg : ∀ s ∈ Icc 0 t, |D s-H s| ≤ J*δ)
+    (he : ∀ s ∈ Icc 0 t, energy (H s) (U s) (V s) (W s) ≤ A^2/k^8)
+    (hi : energy (D 0) (X 0-U 0) (Y 0-V 0) (Z 0-W 0) ≤ I*δ^2/k^8)
+    (hf : ∀ s ∈ Icc 0 t, 4*D s*(F s-P s)^2+2*(G s-Q s)^2 ≤ B*δ^2/k^8) :
+    energy (D t) (X t-U t) (Y t-V t) (Z t-W t) ≤
+      Real.exp ((2*M+1)*T)*(I+(B+8*J^2*A^2)*T)*δ^2/k^8 := by
+  have hk' : 0 < k := lt_of_lt_of_le (by norm_num) hk
+  let b := B+8*J^2*A^2
+  have hb : 0 ≤ b := by dsimp [b]; positivity
+  have h := QBIR59.integrated_difference D H X Y Z U V W d F G P Q M (b*δ^2/k^8) t
+    hM (by positivity) ht hd hx hy hz hu hv hw hp hm (fun s hs =>
+      forcing_closed k (D s) (H s) (D s-H s) (U s) (V s) (W s) (F s-P s) (G s-Q s)
+        A J B δ hk (hp s hs) (hh s hs) (hc s hs) hA hJ hδ (hg s hs) (he s hs) (hf s hs))
+  have h' : energy (D t) (X t-U t) (Y t-V t) (Z t-W t) ≤
+      Real.exp ((2*M+1)*t)*(I*δ^2/k^8+b*δ^2/k^8*t) := by
+    unfold energy at hi ⊢
+    exact h.trans (mul_le_mul_of_nonneg_left (by linarith only [hi]) (Real.exp_pos _).le)
+  have r := energy_envelope k (2*M+1) T t (I*δ^2) (b*δ^2) _ hk' (by linarith)
+    ht hT (by positivity) (by positivity) h'
+  dsimp [b] at r
+  calc
+    _ ≤ _ := r
+    _ = _ := by ring
+
+theorem gap_amplitude (C T I B δ k E : ℝ) (hT : 0 ≤ T) (hI : 0 ≤ I) (hB : 0 ≤ B)
+    (he : E ≤ Real.exp (C*T)*(I+B*T)*δ^2/k^8) :
+    E ≤ (Real.sqrt (Real.exp (C*T)*(I+B*T))*δ)^2/k^8 := by
+  rw [mul_pow, Real.sq_sqrt (show 0 ≤ Real.exp (C*T)*(I+B*T) by positivity)]
+  exact he
+
+theorem residual_square (k R B δ : ℝ) (hk : 0 < k) (hB : 0 ≤ B) (hδ : 0 ≤ δ)
+    (h : |R| ≤ B*δ/k^4) : R^2 ≤ B^2*δ^2/k^8 := by
+  have hh := mul_nonneg (sub_nonneg.mpr h) (show 0 ≤ B*δ/k^4+|R| by positivity)
+  have hq : R^2 ≤ (B*δ/k^4)^2 := by nlinarith only [hh,sq_abs R]
+  calc
+    _ ≤ _ := hq
+    _ = _ := by ring
+
+theorem frequency_comparable (k D H J δ : ℝ) (hH : k^2 ≤ H)
+    (hg : |D-H| ≤ J*δ) (ht : J*δ ≤ k^2) : D ≤ 2*H := by
+  linarith [le_abs_self (D-H)]
+
+theorem derivative_ratio (k D d M : ℝ) (hk : 1 ≤ k) (hD : k^2 ≤ D)
+    (hM : 0 ≤ M) (hd : d ≤ M) : d ≤ M*D := by
+  have h : 1 ≤ D := by nlinarith
+  exact hd.trans (by simpa using mul_le_mul_of_nonneg_left h hM)
+
+theorem zero_energy (D X Y Z : ℝ) (hD : 0 < D) (h : energy D X Y Z ≤ 0) : X = 0 := by
+  unfold energy at h
+  have h1 : 0 ≤ 2*D*Y^2 := by positivity
+  have h2 : D^2*X^2 ≤ 0 := by nlinarith only [h,h1,sq_nonneg Z]
+  by_contra hn
+  have hh := mul_pos (pow_pos hD 2) (pow_pos (abs_pos.mpr hn) 2)
+  rw [sq_abs] at hh
+  exact (not_lt_of_ge h2) hh
+
+end QBIR70
+
+#print axioms QBIR70.mode_energy
+#print axioms QBIR70.mode_gap_energy
+#print axioms QBIR70.gap_amplitude
+#print axioms QBIR70.residual_square
+#print axioms QBIR70.frequency_comparable
+#print axioms QBIR70.derivative_ratio
+#print axioms QBIR70.zero_energy
