@@ -9207,25 +9207,27 @@ open Set QBIR48 QBIR63 QBIR70
 theorem frequency_first (a v : ℝ → ℝ) (m k t : ℝ)
     (h : HasDerivAt a (v t) t) :
     HasDerivAt (fun s => k^2+m^2*a s^2) (2*m^2*a t*v t) t := by
-  convert ((h.pow 2).const_mul (m^2)).const_add (k^2) using 1 <;> ring
+  convert ((h.pow 2).const_mul (m^2)).const_add (k^2) using 1; ring
 
 theorem frequency_second (a v w : ℝ → ℝ) (m t : ℝ)
     (h : HasDerivAt a (v t) t) (j : HasDerivAt v (w t) t) :
     HasDerivAt (fun s => 2*m^2*a s*v s) (2*m^2*(v t^2+a t*w t)) t := by
-  convert (h.mul j).const_mul (2*m^2) using 1 <;> ring
+  convert (h.mul j).const_mul (2*m^2) using 1
+  all_goals first | ring | (ext s; simp only [Pi.mul_apply, Pi.add_apply]; ring)
 
 theorem frequency_third (a v w u : ℝ → ℝ) (m t : ℝ)
     (h : HasDerivAt a (v t) t) (j : HasDerivAt v (w t) t) (l : HasDerivAt w (u t) t) :
     HasDerivAt (fun s => 2*m^2*(v s^2+a s*w s))
       (2*m^2*(3*v t*w t+a t*u t)) t := by
-  convert ((j.pow 2).add (h.mul l)).const_mul (2*m^2) using 1 <;> ring
+  convert ((j.pow 2).add (h.mul l)).const_mul (2*m^2) using 1; ring
 
 theorem frequency_fourth (a v w u z : ℝ → ℝ) (m t : ℝ)
     (h : HasDerivAt a (v t) t) (j : HasDerivAt v (w t) t)
     (l : HasDerivAt w (u t) t) (q : HasDerivAt u (z t) t) :
     HasDerivAt (fun s => 2*m^2*(3*v s*w s+a s*u s))
       (2*m^2*(3*w t^2+4*v t*u t+a t*z t)) t := by
-  convert (((j.mul l).const_mul 3).add (h.mul q)).const_mul (2*m^2) using 1 <;> ring
+  convert (((j.mul l).const_mul 3).add (h.mul q)).const_mul (2*m^2) using 1
+  all_goals first | ring | (ext s; simp only [Pi.mul_apply, Pi.add_apply]; ring)
 
 -- Uniform jet control is inherited from geometric jets.
 theorem geometric_jets {ι : Type*} {δ : ℝ} (m : ℝ)
@@ -9237,7 +9239,8 @@ theorem geometric_jets {ι : Type*} {δ : ℝ} (m : ℝ)
     UniformPair δ (fun i => 2*m^2*(3*v i*w i+a i*u i)) (fun i => 2*m^2*(3*v' i*w' i+b i*u' i)) ∧
     UniformPair δ (fun i => 2*m^2*(3*w i^2+4*v i*u i+a i*z i))
       (fun i => 2*m^2*(3*w' i^2+4*v' i*u' i+b i*z' i)) := by
-  refine ⟨uniform_scale _ (uniform_mul hd ha hv),uniform_scale _ (uniform_add (uniform_square hd hv) (uniform_mul hd ha hw)),?_,?_⟩
+  refine ⟨?_,uniform_scale _ (uniform_add (uniform_square hd hv) (uniform_mul hd ha hw)),?_,?_⟩
+  · simpa only [mul_assoc] using uniform_scale (2*m^2) (uniform_mul hd ha hv)
   · have h := uniform_scale (2*m^2) (uniform_add (uniform_scale 3 (uniform_mul hd hv hw)) (uniform_mul hd ha hu))
     convert h using 1 <;> ext i <;> ring
   · have h := uniform_scale (2*m^2) (uniform_add (uniform_add (uniform_scale 3 (uniform_square hd hw)) (uniform_scale 4 (uniform_mul hd hv hu))) (uniform_mul hd ha hz))
@@ -9273,9 +9276,9 @@ theorem subtract_covariance (A B C P Q R : ℝ → ℝ) (D t F G : ℝ)
     HasDerivAt (fun s => B s-Q s) ((C t-R t)-D*(A t-P t)+F) t ∧
     HasDerivAt (fun s => C s-R s) (-2*D*(B t-Q t)+G) t := by
   refine ⟨?_,?_,?_⟩
-  · convert ha.sub hp using 1 <;> ring
-  · convert hb.sub hq using 1 <;> ring
-  · convert hc.sub hr using 1 <;> ring
+  · convert ha.sub hp using 1; ring
+  · convert hb.sub hq using 1; ring
+  · convert hc.sub hr using 1; ring
 
 -- Trial covariance is positive definite, not merely determinant-normalized.
 theorem trial_positive (W U x y : ℝ) (hW : 0 < W) :
@@ -9309,7 +9312,7 @@ namespace QBIR73
 open QBIR48 QBIR63 QBIR64
 
 -- Normalized square-root frequency: the denominator stays uniformly away from zero.
-theorem root_lower (k W : ℝ) (hk : 1 ≤ k) (hW : 0 < W)
+theorem root_lower (k W : ℝ) (_hk : 1 ≤ k) (hW : 0 < W)
     (h : k^2/2 ≤ W^2) : k/2 ≤ W := by
   by_contra hn
   have hl : W < k/2 := lt_of_not_ge hn
@@ -9323,9 +9326,9 @@ theorem root_ratio (k W : ℝ) (hk : 1 ≤ k) (hW : k/2 ≤ W) :
 
 theorem root_gap (k W V L δ : ℝ) (hk : 1 ≤ k) (hW : k/2 ≤ W)
     (hV : k/2 ≤ V) (hg : |W^2-V^2| ≤ L*δ) :
-    |W-V|*k ≤ L*δ := by
+    |W-V| *k ≤ L*δ := by
   have hp : 0 ≤ W+V := by linarith
-  have he : |W^2-V^2|=|W-V|*(W+V) := by
+  have he : |W^2-V^2| = |W-V| *(W+V) := by
     rw [show W^2-V^2=(W-V)*(W+V) by ring,abs_mul,abs_of_nonneg hp]
   rw [he] at hg
   exact (mul_le_mul_of_nonneg_left (show k ≤ W+V by linarith) (abs_nonneg _)).trans hg
@@ -9336,7 +9339,7 @@ theorem root_ratio_gap (k W V L δ : ℝ) (hk : 1 ≤ k) (hW : k/2 ≤ W)
   have wp : 0 < W := by linarith
   have vp : 0 < V := by linarith
   have kp : 0 ≤ k := by linarith
-  have he : k/W-k/V=k*(V-W)/(W*V) := by field_simp [wp.ne',vp.ne']; ring
+  have he : k/W-k/V=k*(V-W)/(W*V) := by field_simp [wp.ne',vp.ne']
   rw [he,abs_div,abs_mul,abs_of_nonneg kp,abs_of_pos (mul_pos wp vp),abs_sub_comm V W]
   apply (div_le_iff₀ (mul_pos wp vp)).2
   have h := root_gap k W V L δ hk hW hV hg
@@ -9344,7 +9347,7 @@ theorem root_ratio_gap (k W V L δ : ℝ) (hk : 1 ≤ k) (hW : k/2 ≤ W)
     have h1 := mul_le_mul hW hV (show 0 ≤ k/2 by linarith) wp.le
     nlinarith [sq_nonneg (k-1)]
   have hj := mul_le_mul_of_nonneg_left hv (show 0 ≤ 4*L*δ by positivity)
-  linarith [show k*|W-V|=|W-V|*k by ring]
+  linarith [show k * |W-V|=|W-V| *k by ring]
 
 theorem uniform_root_ratio {ι : Type*} {δ L : ℝ} (k W V : ι → ℝ)
     (hd : 0 ≤ δ) (hL : 0 ≤ L) (hk : ∀ i, 1 ≤ k i)
@@ -9362,11 +9365,11 @@ theorem uniform_root_ratio {ι : Type*} {δ L : ℝ} (k W V : ι → ℝ)
 
 -- Actual WKB defects, normalized before taking differences.
 theorem mixed_normalized (k W R : ℝ) (hW : W ≠ 0) :
-    k^5*(R/(2*W))=(1/2)*(k/W)*(k^4*R) := by field_simp [hW]; ring
+    k^5*(R/(2*W))=(1/2)*(k/W)*(k^4*R) := by field_simp [hW]
 
 theorem momentum_normalized (k W U R : ℝ) (hk : k ≠ 0) (hW : W ≠ 0) :
     k^4*(-U/(2*W^2)*R)=(-1/2)*U*(k/W)^2*(1/k^2)*(k^4*R) := by
-  field_simp [hk,hW]; ring
+  field_simp [hk,hW]
 
 theorem uniform_mixed {ι : Type*} {δ : ℝ} (k W V R S : ι → ℝ)
     (hd : 0 ≤ δ) (hw : ∀ i, W i ≠ 0) (hv : ∀ i, V i ≠ 0)
@@ -9405,9 +9408,9 @@ theorem normalized_square_bound (k x A : ℝ) (hk : 0 < k) (hA : 0 ≤ A)
 
 theorem normalized_mixed_square (k x A : ℝ) (hk : 0 < k) (hA : 0 ≤ A)
     (h : |k^5*x| ≤ A) : k^2*x^2 ≤ A^2/k^8 := by
-  have h' : |k^4*(k*x)| ≤ A := by convert h using 1 <;> ring_nf
+  have h' : |k^4*(k*x)| ≤ A := by convert h using 1; ring_nf
   have p := normalized_square_bound k (k*x) A hk hA h'
-  convert p using 1 <;> ring
+  convert p using 1; ring
 
 theorem forcing_from_normalized (k D F G A C N : ℝ) (hk : 0 < k)
     (hA : 0 ≤ A) (hC : 0 ≤ C) (hN : 0 ≤ N) (hD : D ≤ N*k^2)
@@ -9435,3 +9438,156 @@ end QBIR73
 #print axioms QBIR73.normalized_square_bound
 #print axioms QBIR73.normalized_mixed_square
 #print axioms QBIR73.forcing_from_normalized
+
+namespace QBIR74
+open QBIR48 QBIR63 QBIR64 QBIR65 QBIR66 QBIR73
+
+-- Normalize the actual residual, retaining both amplitude and difference.
+theorem normalized_residual {ι : Type*} {δ : ℝ}
+    (k D H B C a a' b b' z z' c c' e e' : ι → ℝ)
+    (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i)
+    (hD : ∀ i, (k i)^2/2 ≤ D i) (hH : ∀ i, (k i)^2/2 ≤ H i)
+    (hB : ∀ i, (k i)^2/2 ≤ B i) (hC : ∀ i, (k i)^2/2 ≤ C i)
+    (hDB : ∀ i, B i = D i+z i/(k i)^2) (hHC : ∀ i, C i = H i+z' i/(k i)^2)
+    (ha : UniformPair δ a a') (hb : UniformPair δ b b') (hz : UniformPair δ z z')
+    (hc : UniformPair δ c c') (he : UniformPair δ e e')
+    (hg : ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |D i-H i| ≤ L*δ)
+    (hj : ∃ L : ℝ, 0 ≤ L ∧ ∀ i, |B i-C i| ≤ L*δ) :
+    UniformPair δ
+      (fun i => (k i)^4*(QBIR35.correction (B i) (a i+c i/(k i)^2) (b i+e i/(k i)^2)-QBIR35.correction (D i) (a i) (b i)))
+      (fun i => (k i)^4*(QBIR35.correction (C i) (a' i+c' i/(k i)^2) (b' i+e' i/(k i)^2)-QBIR35.correction (H i) (a' i) (b' i))) := by
+  obtain ⟨L,hL,hg⟩ := hg
+  obtain ⟨J,hJ,hj⟩ := hj
+  have hv := uniform_inverse_frequency k D H hd hL hk hD hH hg
+  have hu := uniform_inverse_frequency k B C hd hJ hk hB hC hj
+  have hr := uniform_reciprocal_square k hd hk
+  obtain ⟨K,hK,h⟩ := uniform_residual hd hr ha hz hc he hb hu hv
+  refine ⟨K,hK,fun i => ?_⟩
+  have hp : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
+  have hn : 0 < (k i)^2/2 := by positivity
+  have eq1 := QBIR60.residual_factor (k i) (D i) (B i) (a i) (b i) (z i) (c i) (e i)
+    hp.ne' (lt_of_lt_of_le hn (hD i)).ne' (lt_of_lt_of_le hn (hB i)).ne' (hDB i)
+  have eq2 := QBIR60.residual_factor (k i) (H i) (C i) (a' i) (b' i) (z' i) (c' i) (e' i)
+    hp.ne' (lt_of_lt_of_le hn (hH i)).ne' (lt_of_lt_of_le hn (hC i)).ne' (hHC i)
+  dsimp only
+  rw [eq1,eq2]
+  convert h i using 1 <;> ring
+
+-- The reciprocal of k is a bounded common multiplier.
+theorem reciprocal_pair {ι : Type*} {δ : ℝ} (k : ι → ℝ)
+    (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i) :
+    UniformPair δ (fun i => 1/k i) (fun i => 1/k i) := by
+  refine ⟨1,by norm_num,fun i => ?_⟩
+  have hp : 0 < k i := lt_of_lt_of_le (by norm_num) (hk i)
+  have h : 1/k i ≤ 1 := (div_le_iff₀ hp).2 (by simpa using hk i)
+  change Pr 1 δ (1/k i) (1/k i)
+  rw [show |1/k i| = 1/k i by exact abs_of_nonneg (by positivity)]
+  exact ⟨h,h,by simpa using hd⟩
+
+-- A derivative of the square root is controlled by the corrected jet.
+theorem root_derivative (W B : ℝ → ℝ) (t b : ℝ)
+    (hw : HasDerivAt W (deriv W t) t) (hb : HasDerivAt B b t)
+    (he : ∀ s, W s^2 = B s) (hp : W t ≠ 0) :
+    deriv W t = b/(2*W t) := by
+  have h := hw.pow 2
+  have hf : (fun s => W s^2) = B := funext he
+  rw [hf] at h
+  have j := h.unique hb
+  apply (eq_div_iff (mul_ne_zero (by norm_num) hp)).2
+  nlinarith
+
+theorem corrected_first_pair {ι : Type*} {δ : ℝ} (k a a' c c' : ι → ℝ)
+    (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i) (ha : UniformPair δ a a')
+    (hc : UniformPair δ c c') :
+    UniformPair δ (fun i => a i+c i/(k i)^2) (fun i => a' i+c' i/(k i)^2) := by
+  simpa only [div_eq_mul_inv,one_mul] using uniform_add ha (uniform_mul hd hc (uniform_reciprocal_square k hd hk))
+
+theorem root_first_pair {ι : Type*} {δ : ℝ} (k W V b c : ι → ℝ)
+    (hd : 0 ≤ δ) (hk : ∀ i, 1 ≤ k i) (hw : ∀ i, W i ≠ 0) (hv : ∀ i, V i ≠ 0)
+    (h : UniformPair δ (fun i => k i/W i) (fun i => k i/V i)) (j : UniformPair δ b c) :
+    UniformPair δ (fun i => b i/(2*W i)) (fun i => c i/(2*V i)) := by
+  have p := uniform_mul hd (uniform_mul hd (uniform_scale (1/2) j) h) (reciprocal_pair k hd hk)
+  convert p using 1
+  · ext i; have hp : k i ≠ 0 := ne_of_gt (lt_of_lt_of_le (by norm_num) (hk i)); field_simp [hp,hw i]
+  · ext i; have hp : k i ≠ 0 := ne_of_gt (lt_of_lt_of_le (by norm_num) (hk i)); field_simp [hp,hv i]
+
+-- Convert the normalized pair to both forcing bounds, including differences.
+theorem forcing_pair {ι : Type*} {δ : ℝ} (k D H F P G Q : ι → ℝ) (N : ℝ)
+    (hd : 0 ≤ δ) (hk : ∀ i, 0 < k i) (hN : 0 ≤ N)
+    (hD : ∀ i, D i ≤ N*(k i)^2) (hH : ∀ i, H i ≤ N*(k i)^2)
+    (hf : UniformPair δ (fun i => (k i)^5*F i) (fun i => (k i)^5*P i))
+    (hg : UniformPair δ (fun i => (k i)^4*G i) (fun i => (k i)^4*Q i)) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ i,
+      2*D i*(F i)^2+(G i)^2 ≤ B/(k i)^8 ∧
+      2*H i*(P i)^2+(Q i)^2 ≤ B/(k i)^8 ∧
+      4*D i*(F i-P i)^2+2*(G i-Q i)^2 ≤ B*δ^2/(k i)^8 := by
+  obtain ⟨A,hA,hf⟩ := hf
+  obtain ⟨C,hC,hg⟩ := hg
+  let B := 2*N*A^2+C^2
+  have hB : 0 ≤ B := by dsimp [B]; positivity
+  refine ⟨2*B,by positivity,fun i => ?_⟩
+  have p := forcing_from_normalized (k i) (D i) (F i) (G i) A C N (hk i) hA hC hN (hD i) (hf i).1 (hg i).1
+  have q := forcing_from_normalized (k i) (H i) (P i) (Q i) A C N (hk i) hA hC hN (hH i) (hf i).2.1 (hg i).2.1
+  have f : |(k i)^5*(F i-P i)| ≤ A*δ := by rw [mul_sub]; exact (hf i).2.2
+  have g : |(k i)^4*(G i-Q i)| ≤ C*δ := by rw [mul_sub]; exact (hg i).2.2
+  have r := forcing_from_normalized (k i) (D i) (F i-P i) (G i-Q i) (A*δ) (C*δ) N (hk i) (by positivity) (by positivity) hN (hD i) f g
+  have hle : B/(k i)^8 ≤ (2*B)/(k i)^8 := div_le_div_of_nonneg_right (by linarith) (by positivity)
+  refine ⟨p.trans hle,q.trans hle,?_⟩
+  calc
+    _ = 2*(2*D i*(F i-P i)^2+(G i-Q i)^2) := by ring
+    _ ≤ 2*((2*N*(A*δ)^2+(C*δ)^2)/(k i)^8) := mul_le_mul_of_nonneg_left r (by norm_num)
+    _ = _ := by dsimp [B]; ring
+
+-- Geometric frequency upper bound for the weighted covariance energy.
+theorem frequency_upper (k m a A : ℝ) (hk : 1 ≤ k) (ha : |a| ≤ A) :
+    k^2+m^2*a^2 ≤ (1+m^2*A^2)*k^2 := by
+  have hA : 0 ≤ A := (abs_nonneg a).trans ha
+  have h := mul_le_mul ha ha (abs_nonneg a) hA
+  rw [← pow_two, sq_abs, ← pow_two] at h
+  have j := mul_le_mul_of_nonneg_left h (sq_nonneg m)
+  have q : 1 ≤ k^2 := by nlinarith [sq_nonneg (k-1)]
+  have r := mul_le_mul_of_nonneg_left q (show 0 ≤ m^2*A^2 by positivity)
+  nlinarith
+
+-- Geometric derivative bound, with no frequency-dependent constant.
+theorem frequency_derivative_bound (k m a v A V : ℝ) (hk : 1 ≤ k)
+    (ha : |a| ≤ A) (hv : |v| ≤ V) :
+    |2*m^2*a*v| ≤ (2*m^2*A*V)*(k^2+m^2*a^2) := by
+  have hA := (abs_nonneg a).trans ha
+  have hV := (abs_nonneg v).trans hv
+  have h := mul_le_mul ha hv (abs_nonneg v) hA
+  have j := mul_le_mul_of_nonneg_left h (show 0 ≤ 2*m^2 by positivity)
+  have q : 1 ≤ k^2+m^2*a^2 := by nlinarith [sq_nonneg (k-1), show 0 ≤ m^2*a^2 by positivity]
+  have r := mul_le_mul_of_nonneg_left q (show 0 ≤ 2*m^2*A*V by positivity)
+  rw [abs_mul,abs_mul,abs_of_nonneg (show 0 ≤ 2*m^2 by positivity)]
+  nlinarith
+
+-- On a common ultraviolet tail the two geometric frequencies are comparable.
+theorem frequency_comparison (k m a b A : ℝ) (ha : |a| ≤ A)
+    (hk : m^2*A^2 ≤ k^2) : k^2+m^2*a^2 ≤ 2*(k^2+m^2*b^2) := by
+  have hA := (abs_nonneg a).trans ha
+  have h := mul_le_mul ha ha (abs_nonneg a) hA
+  rw [← pow_two,sq_abs,← pow_two] at h
+  have j := mul_le_mul_of_nonneg_left h (sq_nonneg m)
+  nlinarith [show 0 ≤ m^2*b^2 by positivity]
+
+-- The actual WKB residual is the difference of the two correction levels.
+theorem residual_identity (D B a b W U V : ℝ) (hW : W ≠ 0)
+    (hB : B=W^2) (ha : a=2*W*U) (hb : b=2*U^2+2*W*V) :
+    D-W^2-V/(2*W)+3*U^2/(4*W^2)=D-B+QBIR35.correction B a b := by
+  rw [hB,ha,hb]
+  unfold QBIR35.correction
+  field_simp [hW]
+  ring
+
+end QBIR74
+#print axioms QBIR74.normalized_residual
+#print axioms QBIR74.reciprocal_pair
+#print axioms QBIR74.root_derivative
+#print axioms QBIR74.corrected_first_pair
+#print axioms QBIR74.root_first_pair
+#print axioms QBIR74.forcing_pair
+#print axioms QBIR74.frequency_upper
+#print axioms QBIR74.frequency_derivative_bound
+#print axioms QBIR74.frequency_comparison
+#print axioms QBIR74.residual_identity
