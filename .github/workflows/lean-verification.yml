@@ -1,4 +1,4 @@
-name: QBI modular formal verification R91 corrected
+name: QBI modular verification R94
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
           test: false
           lint: false
           use-mathlib-cache: true
-      - name: Generate modules and cache key
+      - name: Generate modules
         id: split
         run: python3 split_qbi.py 0 >> "$GITHUB_OUTPUT"
       - name: Restore verified module
@@ -34,16 +34,952 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: stage-cache
-          key: qbi-r91-${{ runner.os }}-00-${{ steps.split.outputs.key }}
-      - name: Compile and audit stage 00
+          key: qbi-r94-${{ runner.os }}-00-${{ steps.split.outputs.key }}
+      - name: Compile and audit
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p checkpoint stage-cache verification
           if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
             set +e
-            LEAN_PATH="$PWD/checkpoint${LEAN_PATH:+:$LEAN_PATH}" lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage00.olean QBIStage00.lean' > stage-cache/lean.log 2>&1
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage00.olean QBIStage00.lean' > stage-cache/lean.log 2>&1
             status=$?
             set -e
             echo "$status" > stage-cache/exit.txt
           fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage00.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage00.olean
+          cp stage-cache/QBIStage00.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage00.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-00-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-00
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-00
+          path: checkpoint/
+          if-no-files-found: error
+  stage01:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    needs: stage00
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | grep -F 'version 4.36.0'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Generate modules
+        id: split
+        run: python3 split_qbi.py 1 >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-00
+          path: checkpoint
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-01-${{ steps.split.outputs.key }}
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage01.olean QBIStage01.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage01.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage01.olean
+          cp stage-cache/QBIStage01.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage01.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-01-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-01
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-01
+          path: checkpoint/
+          if-no-files-found: error
+  stage02:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    needs: stage01
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | grep -F 'version 4.36.0'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Generate modules
+        id: split
+        run: python3 split_qbi.py 2 >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-01
+          path: checkpoint
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-02-${{ steps.split.outputs.key }}
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage02.olean QBIStage02.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage02.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage02.olean
+          cp stage-cache/QBIStage02.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage02.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-02-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-02
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-02
+          path: checkpoint/
+          if-no-files-found: error
+  stage03:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    needs: stage02
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | grep -F 'version 4.36.0'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Generate modules
+        id: split
+        run: python3 split_qbi.py 3 >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-02
+          path: checkpoint
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-03-${{ steps.split.outputs.key }}
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage03.olean QBIStage03.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage03.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage03.olean
+          cp stage-cache/QBIStage03.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage03.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-03-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-03
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-03
+          path: checkpoint/
+          if-no-files-found: error
+  stage04:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    needs: stage03
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | grep -F 'version 4.36.0'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Generate modules
+        id: split
+        run: python3 split_qbi.py 4 >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-03
+          path: checkpoint
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-04-${{ steps.split.outputs.key }}
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage04.olean QBIStage04.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage04.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage04.olean
+          cp stage-cache/QBIStage04.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage04.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-04-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-04
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-04
+          path: checkpoint/
+          if-no-files-found: error
+  stage05:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    needs: stage04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | grep -F 'version 4.36.0'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Generate modules
+        id: split
+        run: python3 split_qbi.py 5 >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-04
+          path: checkpoint
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-05-${{ steps.split.outputs.key }}
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage05.olean QBIStage05.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage05.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage05.olean
+          cp stage-cache/QBIStage05.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage05.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-05-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-05
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-05
+          path: checkpoint/
+          if-no-files-found: error
+  stage06:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    needs: stage05
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | grep -F 'version 4.36.0'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Generate modules
+        id: split
+        run: python3 split_qbi.py 6 >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-05
+          path: checkpoint
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-06-${{ steps.split.outputs.key }}
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage06.olean QBIStage06.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage06.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage06.olean
+          cp stage-cache/QBIStage06.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage06.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-06-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-06
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-06
+          path: checkpoint/
+          if-no-files-found: error
+  stage07:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    needs: stage06
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | grep -F 'version 4.36.0'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Generate modules
+        id: split
+        run: python3 split_qbi.py 7 >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-06
+          path: checkpoint
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-07-${{ steps.split.outputs.key }}
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage07.olean QBIStage07.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage07.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage07.olean
+          cp stage-cache/QBIStage07.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage07.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-07-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-07
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-07
+          path: checkpoint/
+          if-no-files-found: error
+  stage08:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    needs: stage07
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | grep -F 'version 4.36.0'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Generate modules
+        id: split
+        run: python3 split_qbi.py 8 >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-07
+          path: checkpoint
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-08-${{ steps.split.outputs.key }}
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage08.olean QBIStage08.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage08.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage08.olean
+          cp stage-cache/QBIStage08.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage08.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-08-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-08
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-08
+          path: checkpoint/
+          if-no-files-found: error
+  stage09:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    needs: stage08
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | grep -F 'version 4.36.0'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Generate modules
+        id: split
+        run: python3 split_qbi.py 9 >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-08
+          path: checkpoint
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-09-${{ steps.split.outputs.key }}
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage09.olean QBIStage09.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage09.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage09.olean
+          cp stage-cache/QBIStage09.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage09.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-09-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-09
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-09
+          path: checkpoint/
+          if-no-files-found: error
+  stage10:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    needs: stage09
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | grep -F 'version 4.36.0'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Generate modules
+        id: split
+        run: python3 split_qbi.py 10 >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-09
+          path: checkpoint
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-10-${{ steps.split.outputs.key }}
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage10.olean QBIStage10.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage10.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage10.olean
+          cp stage-cache/QBIStage10.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage10.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-10-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-10
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-10
+          path: checkpoint/
+          if-no-files-found: error
+  stage11:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    needs: stage10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | grep -F 'version 4.36.0'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Generate modules
+        id: split
+        run: python3 split_qbi.py 11 >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-10
+          path: checkpoint
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-11-${{ steps.split.outputs.key }}
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage11.olean QBIStage11.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage11.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage11.olean
+          cp stage-cache/QBIStage11.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage11.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-11-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-11
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-11
+          path: checkpoint/
+          if-no-files-found: error
+  stage12:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    needs: stage11
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v elan >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | grep -F 'version 4.36.0'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Generate modules
+        id: split
+        run: python3 split_qbi.py 12 >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-11
+          path: checkpoint
+      - name: Restore verified module
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-12-${{ steps.split.outputs.key }}
+      - name: Compile and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint stage-cache verification
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            set +e
+            lake env bash -c 'export LEAN_PATH="$PWD/checkpoint:$LEAN_PATH"; timeout --signal=TERM --kill-after=30s 85m lean -o stage-cache/QBIStage12.olean QBIStage12.lean' > stage-cache/lean.log 2>&1
+            status=$?
+            set -e
+            echo "$status" > stage-cache/exit.txt
+          fi
+          cp stage-cache/lean.log verification/lean.log
+          cp stage-cache/exit.txt verification/exit.txt
+          cp QBI.lean QBI.original
+          trap 'mv QBI.original QBI.lean' EXIT
+          cp QBIStage12.lean QBI.lean
+          python3 -u report.py
+          test -s stage-cache/QBIStage12.olean
+          cp stage-cache/QBIStage12.olean checkpoint/
+          cp stage-cache/lean.log checkpoint/stage12.log
+      - uses: actions/cache/save@v4
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: stage-cache
+          key: qbi-r94-${{ runner.os }}-12-${{ steps.split.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-12
+          path: verification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-12
+          path: checkpoint/
+          if-no-files-found: error
+  final-audit:
+    needs: stage12
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-12
+          path: checkpoint
+      - name: Audit all 11366 registrations
+        run: |
+          set -euo pipefail
+          mkdir -p verification
+          test "$(find checkpoint -name 'stage*.log' | wc -l)" -eq 13
+          cat checkpoint/stage*.log > verification/lean.log
+          echo 0 > verification/exit.txt
+          python3 -u report.py
+          python3 -c 'import json; r=json.load(open("verification/verification.json")); assert r["green"] and r["expected"] == 11366'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qbi-final-verification
+          path: verification/
