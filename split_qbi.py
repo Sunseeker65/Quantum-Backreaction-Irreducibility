@@ -35,7 +35,14 @@ for i, count in enumerate(COUNTS):
         header += f"set_option synthInstance.maxHeartbeats {50000 if i < 5 else 600000}\n"
         header += "set_option linter.unusedVariables false\n"
         header += "set_option linter.unnecessarySeqFocus false\n"
-    footer = ""
+    if i == 12:
+        header += "section\n"
+        footer = ""
+    else:
+        footer = ""
+    if i == 12:
+        assert body.endswith("end QBIR88Hadamard\n")
+        body = body[:-len("end QBIR88Hadamard\n")] + "end\nend QBIR88Hadamard\n"
     P(f"QBIStage{i:02d}.lean").write_text(header + body + footer, encoding="utf-8")
 if len(sys.argv) > 1:
     i = int(sys.argv[1])
